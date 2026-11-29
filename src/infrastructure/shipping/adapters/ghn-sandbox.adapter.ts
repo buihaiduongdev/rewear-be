@@ -44,9 +44,9 @@ const previewSchema = z.object({
 
 @Injectable()
 export class GhnSandboxAdapter {
-  private config() {
+  private config(ghnShopId?: number) {
     const token = process.env.GHN_SANDBOX_TOKEN;
-    const shop = Number(process.env.GHN_SANDBOX_SHOP_ID);
+    const shop = ghnShopId ?? Number(process.env.GHN_SANDBOX_SHOP_ID);
     if (
       process.env.GHN_SANDBOX_ENABLED !== 'true' ||
       !token ||
@@ -63,7 +63,7 @@ export class GhnSandboxAdapter {
     body?: unknown,
     ghnShopId?: number,
   ) {
-    const { token, shop } = this.config();
+    const { token, shop } = this.config(ghnShopId);
     try {
       const response = await fetch(`${origin}${path}`, {
         method: body === undefined ? 'GET' : 'POST',
@@ -94,7 +94,7 @@ export class GhnSandboxAdapter {
     input: CarrierQuoteInput,
     _signal: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    this.config();
+    this.config(input.ghnShopId);
     if (
       !Number.isSafeInteger(input.value) ||
       input.value < 0 ||

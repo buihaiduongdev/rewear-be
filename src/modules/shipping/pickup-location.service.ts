@@ -151,6 +151,14 @@ export class PickupLocationService {
   }
 
   async connectGhn(shopId: string, input?: ConnectGhnShopInput) {
+    let registration: Awaited<ReturnType<GhnShopClient['prepareRegistration']>>;
+    try {
+      registration = await this.ghn.prepareRegistration();
+    } catch {
+      throw new ServiceUnavailableException(
+        'GHN registration unavailable; check platform shipping account configuration',
+      );
+    }
     const prepared = await this.db.transaction(async (manager) => {
       const shop = await manager.findOneOrFail(Shop, {
         where: { id: shopId },
@@ -184,7 +192,7 @@ export class PickupLocationService {
     });
     let result: Awaited<ReturnType<GhnShopClient['create']>>;
     try {
-      result = await this.ghn.create(prepared);
+      result = await this.ghn.create(prepared, registration);
     } catch {
       result = { status: 'UNKNOWN' };
     }
