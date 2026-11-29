@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 
 import { StorageService } from '@/infrastructure/storage';
 import { ConfigService } from '@/modules/config';
@@ -88,19 +88,53 @@ export class MediaService {
       where: { id: mediaId },
       lock: { mode: 'pessimistic_write' },
     });
+    this.assertAttachable(media, userId, visibility, maxBytes);
+    media.isAttached = true;
+    return manager.save(media);
+  }
+
+  async verifyMedias(
+    manager: EntityManager,
+    userId: string,
+    mediaIds: string[],
+    maxBytes?: number,
+    visibility: 'public' | 'private' = 'public',
+  ) {
+    if (!mediaIds.length) return [];
+    const uniqueIds = [...new Set(mediaIds)];
+    const rows = await manager.find(Media, {
+      where: { id: In(uniqueIds) },
+      lock: { mode: 'pessimistic_write' },
+    });
+    const byId = new Map(rows.map((m) => [m.id, m]));
+    const ordered = mediaIds.map((id) => {
+      const media = byId.get(id);
+      this.assertAttachable(media, userId, visibility, maxBytes);
+      return media;
+    });
+    await manager.update(Media, { id: In(uniqueIds) }, { isAttached: true });
+    return ordered;
+  }
+
+  private assertAttachable(
+    media: Media | null | undefined,
+    userId: string,
+    visibility: 'public' | 'private',
+    maxBytes?: number,
+  ): asserts media is Media {
     if (
       !media ||
       media.uploadedById !== userId ||
       media.retiredAt ||
       media.isAttached ||
       media.visibility !== visibility
-    )
+    ) {
       throw new NotFoundException(
         'Upload ticket not found or already attached',
       );
-    if (maxBytes !== undefined && media.sizeBytes > maxBytes)
+    }
+    if (maxBytes !== undefined && media.sizeBytes > maxBytes) {
       throw new BadRequestException('Image exceeds the maximum allowed size');
-    media.isAttached = true;
-    return manager.save(media);
+    }
   }
 }

@@ -173,9 +173,9 @@ describe('Seed data (PostgreSQL)', () => {
       outbox,
       {} as never,
     );
-    const conversations = await chat.list(buyer.id, { limit: 20, offset: 0 });
+    const conversations = await chat.listConversations(buyer.id, { limit: 20, offset: 0 });
     expect(conversations.items).toHaveLength(3);
-    const sellerConversations = await chat.list(seed.users[2].id, {
+    const sellerConversations = await chat.listConversations(seed.users[2].id, {
       limit: 20,
       offset: 0,
     });

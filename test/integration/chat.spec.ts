@@ -31,8 +31,8 @@ describe('Buyer–Shop chat PostgreSQL', () => {
   it('creates one conversation per buyer/Shop even under concurrent retries', async () => {
     const f = await adjudicationFixture(database.dataSource);
     const [a, b] = await Promise.all([
-      service.open(f.buyer.id, f.shop.id),
-      service.open(f.buyer.id, f.shop.id),
+      service.openConversation(f.buyer.id, f.shop.id),
+      service.openConversation(f.buyer.id, f.shop.id),
     ]);
     expect(a.id).toBe(b.id);
     expect(
@@ -45,11 +45,11 @@ describe('Buyer–Shop chat PostgreSQL', () => {
   it('enforces participants and current Shop permissions on read and send', async () => {
     const f = await adjudicationFixture(database.dataSource);
     const other = await adjudicationFixture(database.dataSource);
-    const thread = await service.open(f.buyer.id, f.shop.id);
+    const thread = await service.openConversation(f.buyer.id, f.shop.id);
     await expect(
-      service.messages(other.buyer.id, thread.id, { limit: 50, offset: 0 }),
+      service.listMessages(other.buyer.id, thread.id, { limit: 50, offset: 0 }),
     ).rejects.toThrow('Chat access denied');
-    await service.send(f.owner.id, thread.id, {
+    await service.sendMessage(f.owner.id, thread.id, {
       text: 'Shop trả lời',
       mediaIds: [],
     });
@@ -58,24 +58,24 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       shopId: f.shop.id,
     });
     await expect(
-      service.messages(f.owner.id, thread.id, { limit: 50, offset: 0 }),
+      service.listMessages(f.owner.id, thread.id, { limit: 50, offset: 0 }),
     ).rejects.toThrow('Chat access denied');
   });
   it('tracks unread count and marks conversation read using timestamps', async () => {
     const f = await adjudicationFixture(database.dataSource);
-    const thread = await service.open(f.buyer.id, f.shop.id);
-    await service.send(f.buyer.id, thread.id, {
+    const thread = await service.openConversation(f.buyer.id, f.shop.id);
+    await service.sendMessage(f.buyer.id, thread.id, {
       text: 'Xin chào',
       mediaIds: [],
     });
-    expect((await service.detail(f.owner.id, thread.id)).unreadCount).toBe(1);
-    await service.send(f.owner.id, thread.id, {
+    expect((await service.getConversation(f.owner.id, thread.id)).unreadCount).toBe(1);
+    await service.sendMessage(f.owner.id, thread.id, {
       text: 'Chào bạn',
       mediaIds: [],
     });
-    expect((await service.detail(f.buyer.id, thread.id)).unreadCount).toBe(1);
-    await service.read(f.buyer.id, thread.id);
-    expect((await service.detail(f.buyer.id, thread.id)).unreadCount).toBe(0);
+    expect((await service.getConversation(f.buyer.id, thread.id)).unreadCount).toBe(1);
+    await service.markAsRead(f.buyer.id, thread.id);
+    expect((await service.getConversation(f.buyer.id, thread.id)).unreadCount).toBe(0);
     expect(
       await database.dataSource.manager.countBy(ChatMessage, {
         conversationId: thread.id,
@@ -85,14 +85,14 @@ describe('Buyer–Shop chat PostgreSQL', () => {
   it('allows only explicitly granted Staff to read/send as Shop and revokes their central notices', async () => {
     const db = database.dataSource;
     const f = await adjudicationFixture(db);
-    const thread = await service.open(f.buyer.id, f.shop.id);
+    const thread = await service.openConversation(f.buyer.id, f.shop.id);
     const member = await db.manager.findOneByOrFail(ShopMember, {
       userId: f.owner.id,
     });
     await db.manager.update(ShopMember, member.id, {
       memberRole: ShopMemberRole.STAFF,
     });
-    await expect(service.detail(f.owner.id, thread.id)).rejects.toThrow(
+    await expect(service.getConversation(f.owner.id, thread.id)).rejects.toThrow(
       'Chat access denied',
     );
     const role = await db.manager.save(
@@ -113,11 +113,11 @@ describe('Buyer–Shop chat PostgreSQL', () => {
         permissionKey: SHOP_PERMISSIONS.CHAT_MANAGE,
       }),
     );
-    await service.send(f.buyer.id, thread.id, {
+    await service.sendMessage(f.buyer.id, thread.id, {
       text: 'Hỗ trợ giúp tôi',
       mediaIds: [],
     });
-    expect((await service.detail(f.owner.id, thread.id)).side).toBe('SHOP');
+    expect((await service.getConversation(f.owner.id, thread.id)).side).toBe('SHOP');
     expect(
       await db.getRepository(OutboxEvent).countBy({
         eventType: EVENT_TYPES.CHAT_MESSAGE_CREATED,
@@ -126,7 +126,7 @@ describe('Buyer–Shop chat PostgreSQL', () => {
     ).toBe(1);
     await db.manager.delete(ShopRolePermission, { roleId: role.id });
     await expect(
-      service.send(f.owner.id, thread.id, {
+      service.sendMessage(f.owner.id, thread.id, {
         text: 'Không còn quyền',
         mediaIds: [],
       }),
@@ -135,13 +135,13 @@ describe('Buyer–Shop chat PostgreSQL', () => {
   it('paginates messages and preserves support chat when the Shop stops new business', async () => {
     const db = database.dataSource;
     const f = await adjudicationFixture(db);
-    const thread = await service.open(f.buyer.id, f.shop.id);
+    const thread = await service.openConversation(f.buyer.id, f.shop.id);
     for (let i = 0; i < 4; i++)
-      await service.send(f.buyer.id, thread.id, {
+      await service.sendMessage(f.buyer.id, thread.id, {
         text: `Message ${i}`,
         mediaIds: [],
       });
-    const latest = await service.messages(f.buyer.id, thread.id, {
+    const latest = await service.listMessages(f.buyer.id, thread.id, {
       limit: 2,
       offset: 0,
     });
@@ -150,7 +150,7 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       'Message 3',
     ]);
     expect(latest.total).toBe(4);
-    const older = await service.messages(f.buyer.id, thread.id, {
+    const older = await service.listMessages(f.buyer.id, thread.id, {
       limit: 2,
       offset: 2,
     });
@@ -159,8 +159,8 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       'Message 1',
     ]);
     await db.manager.update(Shop, f.shop.id, { status: ShopStatus.INACTIVE });
-    expect((await service.open(f.buyer.id, f.shop.id)).id).toBe(thread.id);
-    await service.send(f.owner.id, thread.id, {
+    expect((await service.openConversation(f.buyer.id, f.shop.id)).id).toBe(thread.id);
+    await service.sendMessage(f.owner.id, thread.id, {
       text: 'Tiếp tục hỗ trợ đơn cũ',
       mediaIds: [],
     });
