@@ -4,12 +4,20 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { StorageModule } from '@/infrastructure/storage';
 
 import { ShopFollow } from './entities/shop-follow.entity';
-import { ShopFollowController } from './shop-follow.controller';
+import {
+  FollowedShopsController,
+  ShopFollowAliasController,
+  ShopFollowController,
+} from './shop-follow.controller';
 import { ShopFollowService } from './shop-follow.service';
 
 @Module({
   imports: [StorageModule, TypeOrmModule.forFeature([ShopFollow])],
-  controllers: [ShopFollowController],
+  controllers: [
+    ShopFollowController,
+    FollowedShopsController,
+    ShopFollowAliasController,
+  ],
   providers: [ShopFollowService],
   exports: [ShopFollowService],
 })

@@ -1419,3 +1419,11 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Build); `pnpm test:unit` pass 62/62 suites (352/352 tests); `pnpm test:payment:core` pass 20/20 tests.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #87; branch `refactor/sync-clean-auxiliary-modules`.
+
+### 2026-11-29 — Canonical shop follow API cho FE issue #31
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ.
+- **Phạm vi:** Thêm GET users/me/followed-shops và GET/PUT/DELETE shops/:shopId/follow, giữ routes cũ, dùng chung service/schema/authentication.
+- **Kiểm chứng:** Route-contract regression red→green; 64 unit suites / 361 tests, TypeScript, Oxlint và Nest build đạt. FE cập nhật riêng Follow Shop OpenAPI và sinh lại Orval clients/models.
+- **Giới hạn:** Các case HTTP e2e auth/privacy/pagination đã bổ sung nhưng chưa chạy được do PostgreSQL authentication và Redis của test environment. Không reset database phát triển; chưa commit/push/merge.
+- **Publication verification:** Publication snapshot: 63 unit suites / 353 tests, TypeScript, Oxlint and Nest build pass. Database e2e remains blocked by test environment dependencies.

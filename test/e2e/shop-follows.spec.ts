@@ -153,12 +153,78 @@ describe('Follow Shop HTTP', () => {
       .expect(200);
     expect(empty.body.data.items).toHaveLength(0);
   });
+  it('exposes private canonical aliases with validated pagination', async () => {
+    const server = app.getHttpServer();
+    const path = `/api/shops/${f.shop.id}/follow`;
+    for (const method of ['get', 'put', 'delete'] as const)
+      await request(server)[method](path).expect(401);
+    await request(server).get('/api/users/me/followed-shops').expect(401);
+    await request(server)
+      .put(path)
+      .auth(token(f.buyer), { type: 'bearer' })
+      .send({ userId: outsider.id })
+      .expect(400);
+    await request(server)
+      .put(path)
+      .auth(token(f.buyer), { type: 'bearer' })
+      .send({})
+      .expect(200);
+    for (const query of ['limit=101', 'offset=-1'])
+      await request(server)
+        .get(`/api/users/me/followed-shops?${query}`)
+        .auth(token(f.buyer), { type: 'bearer' })
+        .expect(400);
+    const page = await request(server)
+      .get('/api/users/me/followed-shops?limit=1&offset=0')
+      .auth(token(f.buyer), { type: 'bearer' })
+      .expect(200);
+    expect(page.body.data).toMatchObject({
+      totalCount: 1,
+      limit: 1,
+      offset: 0,
+    });
+    expect(page.body.data.items[0]).toEqual({
+      shopId: f.shop.id,
+      followedAt: expect.any(String),
+      shop: {
+        id: f.shop.id,
+        name: expect.any(String),
+        status: expect.any(String),
+      },
+    });
+    const nextPage = await request(server)
+      .get('/api/users/me/followed-shops?limit=1&offset=1')
+      .auth(token(f.buyer), { type: 'bearer' })
+      .expect(200);
+    expect(nextPage.body.data).toMatchObject({
+      items: [],
+      totalCount: 1,
+      limit: 1,
+      offset: 1,
+    });
+    const privatePage = await request(server)
+      .get('/api/users/me/followed-shops')
+      .auth(token(outsider), { type: 'bearer' })
+      .expect(200);
+    expect(privatePage.body.data.items).toEqual([]);
+    await request(server)
+      .delete(path)
+      .auth(token(outsider), { type: 'bearer' })
+      .expect(200);
+    const state = await request(server)
+      .get(path)
+      .auth(token(f.buyer), { type: 'bearer' })
+      .expect(200);
+    expect(state.body.data.following).toBe(true);
+  });
   it('generates Follow Shop OpenAPI contracts', () => {
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder().build(),
     );
     expect(doc.paths).toHaveProperty('/api/shop-follows');
+    expect(doc.paths).toHaveProperty('/api/users/me/followed-shops');
+    expect(doc.paths).toHaveProperty('/api/shops/{shopId}/follow');
     expect(doc.paths).toHaveProperty('/api/shop-follows/products');
     expect(doc.paths).toHaveProperty('/api/shop-follows/shops/{shopId}');
   });

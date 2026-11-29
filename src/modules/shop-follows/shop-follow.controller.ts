@@ -72,3 +72,56 @@ export class ShopFollowController {
     return this.shopFollowService.unfollow(user.id, shopId);
   }
 }
+
+@ApiTags('Follow Shop')
+@ApiBearerAuth()
+@AuthenticatedAccess()
+@Controller('users/me/followed-shops')
+export class FollowedShopsController {
+  constructor(private readonly shopFollowService: ShopFollowService) {}
+
+  @Get()
+  @Serialize(shopFollowPageSchema)
+  list(
+    @CurrentUser() user: User,
+    @Query({ schema: shopFollowQuerySchema }) query: ShopFollowQuery,
+  ) {
+    return this.shopFollowService.list(user.id, query);
+  }
+}
+
+@ApiTags('Follow Shop')
+@ApiBearerAuth()
+@AuthenticatedAccess()
+@Controller('shops/:shopId/follow')
+export class ShopFollowAliasController {
+  constructor(private readonly shopFollowService: ShopFollowService) {}
+
+  @Get()
+  @Serialize(shopFollowStateSchema)
+  state(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+  ) {
+    return this.shopFollowService.state(user.id, shopId);
+  }
+
+  @Put()
+  @Serialize(shopFollowStateSchema)
+  follow(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Body({ schema: shopFollowInputSchema }) _input: Record<string, never>,
+  ) {
+    return this.shopFollowService.follow(user.id, shopId);
+  }
+
+  @Delete()
+  @Serialize(shopFollowStateSchema)
+  unfollow(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+  ) {
+    return this.shopFollowService.unfollow(user.id, shopId);
+  }
+}
