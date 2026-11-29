@@ -1430,4 +1430,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ hẳn cơ chế tách `mode` trên môi trường sandbox thống nhất để tránh lệch giữa nguồn tiền COD và xác nhận giao hàng, rà soát thay đổi và kiểm tra toàn bộ bộ kiểm thử trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint 0 warnings/errors, Prettier, TypeScript, Build); `DB_SSL=false DB_NAME=rewear_test pnpm test` pass 20/20 payment core tests và 104/104 suites (543/543 tests); `DB_SSL=false DB_NAME=rewear_test pnpm test:e2e` pass 12/12 suites (30/30 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** branch `refactor/unify-sandbox-flow`.
+- **Minh chứng:** PR #90, branch `refactor/unify-sandbox-flow`, commit `093e597`.
