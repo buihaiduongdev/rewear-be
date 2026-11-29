@@ -1419,3 +1419,15 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Build); `pnpm test:unit` pass 62/62 suites (352/352 tests); `pnpm test:payment:core` pass 20/20 tests.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #87; branch `refactor/sync-clean-auxiliary-modules`.
+
+### 2026-11-29 — Gỡ bỏ chế độ SIMULATION/EVIDENCE và thống nhất luồng ví, xu, COD, đánh giá
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ hoàn toàn phân tách `mode` (`SIMULATION` / `EVIDENCE`) và các cột `simulationBalance` / `simulationHeldBalance` trên toàn bộ backend (`wallet`, `coins`, `checkout`, `payment`, `order`, `cod`, `dispute`, `ratings`, `shop-finance`, `seed`) để hệ thống vận hành trên một luồng sandbox thống nhất, đồng thời dọn gọn các phần phụ trợ (`shop-follows`, `wishlist`, `user`, `auth`, `chat`).
+- **Prompt chính:** Gỡ bỏ hoàn toàn phân tách `mode` (`SIMULATION` / `EVIDENCE`) và `simulationBalance` / `simulationHeldBalance` trên toàn bộ các phân hệ ví, xu, thanh toán, đơn hàng, COD, khiếu nại, đánh giá và tài chính cửa hàng; thống nhất về một luồng xử lý duy nhất và cập nhật đồng bộ toàn bộ kiểm thử unit, integration và E2E.
+- **Đầu ra AI được sử dụng:** Gỡ bỏ cột `mode` và `simulationBalance`/`simulationHeldBalance` khỏi các entity, schema, service và controller liên quan; tách `consumeOrderCoins` để tự động khấu trừ xu COD khi ghi nhận giao hàng thành công; cập nhật `initial-data.seed.ts` và toàn bộ các bộ kiểm thử unit, integration và E2E.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ hẳn cơ chế tách `mode` trên môi trường sandbox thống nhất để tránh lệch giữa nguồn tiền COD và xác nhận giao hàng, rà soát thay đổi và kiểm tra toàn bộ bộ kiểm thử trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint 0 warnings/errors, Prettier, TypeScript, Build); `DB_SSL=false DB_NAME=rewear_test pnpm test` pass 20/20 payment core tests và 104/104 suites (543/543 tests); `DB_SSL=false DB_NAME=rewear_test pnpm test:e2e` pass 12/12 suites (30/30 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** branch `refactor/unify-sandbox-flow`.

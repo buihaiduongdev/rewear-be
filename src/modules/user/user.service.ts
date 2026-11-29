@@ -115,10 +115,6 @@ export class UserService {
     return query.getOne();
   }
 
-  async findOneByEmail(email: string): Promise<User | null> {
-    return this.findByEmail(email, true);
-  }
-
   async findOrCreateByOAuth(profile: OAuthProfile): Promise<User> {
     const byProvider = await this.userRepository.findOneBy({
       provider: profile.provider,

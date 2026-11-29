@@ -3,7 +3,6 @@ import z from 'zod';
 import { dateTimeSchema } from '@/common/schemas';
 import { vndAmountSchema } from '@/common/schemas/money.schema';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 
 import {
   COD_CANCELLATION_REASON,
@@ -33,7 +32,6 @@ export type CancelCodInput = z.infer<typeof cancelCodSchema>;
 
 export const resolveCodReturnSchema = z.strictObject({
   fault: z.enum(COD_FAULT_PARTY),
-  mode: z.enum(RECONCILIATION_MODE).default(RECONCILIATION_MODE.SIMULATION),
   sellable: z.boolean().default(true),
   reason: trimmedTextSchema.min(1).max(1000),
 });

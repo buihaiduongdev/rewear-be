@@ -2,7 +2,6 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 
 import {
   ORDER_CANCEL_STATE,
@@ -42,7 +41,6 @@ export const acceptOrderSchema = z.strictObject({});
 
 export const verifyDeliverySchema = z.strictObject({
   deliveredAt: z.iso.datetime({ offset: true }),
-  mode: z.enum(RECONCILIATION_MODE),
   reason: trimmedTextSchema.min(1).max(1000),
   evidence: trimmedTextSchema.min(1).max(2000),
 });
@@ -50,7 +48,6 @@ export type VerifyDeliveryInput = z.output<typeof verifyDeliverySchema>;
 
 export const orderSchema = z.object({
   coinDiscount: z.number().int().nonnegative().default(0),
-  coinMode: z.enum(RECONCILIATION_MODE).nullable().default(null),
   id: z.uuid(),
   orderCode: z.string().regex(/^RW-[0-9A-F]{10}$/),
   paymentId: z.uuid().nullable(),

@@ -2,8 +2,6 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { vndAmountSchema } from '@/common/schemas/money.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 import {
   PAYOUT_SOURCE_KIND,
@@ -16,7 +14,6 @@ export type PayoutSource = {
   sourceId: string;
   orderId: string;
   amount: number;
-  mode: ReconciliationMode;
 };
 
 const text = z.string().trim().min(1).max(2000);
@@ -44,7 +41,6 @@ export type BankAccountInput = z.infer<typeof bankAccountInputSchema>;
 export const payoutRequestSchema = z
   .object({
     requestId: z.string().trim().min(1).max(100),
-    mode: z.enum(RECONCILIATION_MODE).default(RECONCILIATION_MODE.EVIDENCE),
     amount: vndAmountSchema.positive(),
     bankAccountId: z.uuid(),
   })
@@ -109,7 +105,6 @@ export const payoutViewSchema = z.object({
   shopId: z.uuid(),
   ownerId: z.uuid(),
   requestId: z.string(),
-  mode: z.enum(RECONCILIATION_MODE),
   status: z.enum(PAYOUT_STATUS),
   amount: vndAmountSchema,
   bankAccountId: z.uuid(),

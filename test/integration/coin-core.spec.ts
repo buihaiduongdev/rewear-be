@@ -26,27 +26,15 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
 
   afterAll(async () => database?.destroy());
 
-  async function grant(
-    buyerId: string,
-    amount = 100,
-    mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
-  ) {
+  async function grant(buyerId: string, amount = 100) {
     return database.dataSource.transaction((manager) =>
-      coins.grantPurchaseReward(
-        manager,
-        buyerId,
-        randomUUID(),
-        amount,
-        mode,
-        now,
-      ),
+      coins.grantPurchaseReward(manager, buyerId, randomUUID(), amount, now),
     );
   }
 
-  it('isolates modes, enforces 10% cap, preserves checkout deadline, and burns once with order debit proof', async () => {
+  it('enforces 10% cap, preserves checkout deadline, and burns once with order debit proof', async () => {
     const buyerId = randomUUID();
     const checkoutId = randomUUID();
-    await grant(buyerId, 100, 'SIMULATION');
 
     const checkout = {
       id: checkoutId,
@@ -57,68 +45,32 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
 
     await expect(
       database.dataSource.transaction((manager) =>
-        coins.reserveCheckoutCoins(
-          manager,
-          checkout,
-          50,
-          'EVIDENCE',
-          randomUUID(),
-          now,
-        ),
+        coins.reserveCheckoutCoins(manager, checkout, 50, randomUUID(), now),
       ),
     ).rejects.toThrow('Insufficient');
 
-    await grant(buyerId, 200, 'EVIDENCE');
+    await grant(buyerId, 200);
 
     await expect(
       database.dataSource.transaction((manager) =>
-        coins.reserveCheckoutCoins(
-          manager,
-          checkout,
-          101,
-          'EVIDENCE',
-          randomUUID(),
-          now,
-        ),
+        coins.reserveCheckoutCoins(manager, checkout, 101, randomUUID(), now),
       ),
     ).rejects.toThrow('10%');
 
     await database.dataSource.transaction((manager) =>
-      coins.reserveCheckoutCoins(
-        manager,
-        checkout,
-        50,
-        'EVIDENCE',
-        randomUUID(),
-        now,
-      ),
+      coins.reserveCheckoutCoins(manager, checkout, 50, randomUUID(), now),
     );
 
     const order = {
       id: randomUUID(),
       buyerId,
       coinDiscount: 50,
-      coinMode: 'EVIDENCE' as const,
     } as Order;
 
     await database.dataSource.transaction(async (manager) => {
-      await coins.consumeCheckoutCoins(
-        manager,
-        checkout.id,
-        [order],
-        'EVIDENCE',
-        now,
-      );
-      await coins.consumeCheckoutCoins(
-        manager,
-        checkout.id,
-        [order],
-        'EVIDENCE',
-        now,
-      );
-      expect(await verifiedOrderCoinDebit(manager, order, 'EVIDENCE')).toBe(
-        true,
-      );
+      await coins.consumeCheckoutCoins(manager, checkout.id, [order], now);
+      await coins.consumeCheckoutCoins(manager, checkout.id, [order], now);
+      expect(await verifiedOrderCoinDebit(manager, order)).toBe(true);
     });
 
     expect(
@@ -128,8 +80,6 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     ).toMatchObject({
       balance: 150,
       heldBalance: 0,
-      simulationBalance: 100,
-      simulationHeldBalance: 0,
     });
     expect(
       await database.dataSource.manager.countBy(CoinOrderDebit, {
@@ -148,24 +98,10 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     const rewardOrderId = randomUUID();
     const [r1, r2] = await Promise.all([
       database.dataSource.transaction((manager) =>
-        coins.grantPurchaseReward(
-          manager,
-          buyerId,
-          rewardOrderId,
-          200,
-          'EVIDENCE',
-          now,
-        ),
+        coins.grantPurchaseReward(manager, buyerId, rewardOrderId, 200, now),
       ),
       database.dataSource.transaction((manager) =>
-        coins.grantPurchaseReward(
-          manager,
-          buyerId,
-          rewardOrderId,
-          200,
-          'EVIDENCE',
-          now,
-        ),
+        coins.grantPurchaseReward(manager, buyerId, rewardOrderId, 200, now),
       ),
     ]);
     expect(r1.id).toBe(r2.id);
@@ -180,14 +116,12 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
       id: randomUUID(),
       buyerId,
       coinDiscount: 200,
-      coinMode: 'EVIDENCE' as const,
     };
     await database.dataSource.transaction(async (manager) => {
       await coins.reserveCheckoutCoins(
         manager,
         checkout,
         200,
-        'EVIDENCE',
         randomUUID(),
         now,
       );
@@ -196,10 +130,10 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
 
     const [d1, d2] = await Promise.all([
       database.dataSource.transaction((manager) =>
-        coins.consumeOrderCoins(manager, codOrder, 'EVIDENCE', now),
+        coins.consumeOrderCoins(manager, codOrder, now),
       ),
       database.dataSource.transaction((manager) =>
-        coins.consumeOrderCoins(manager, codOrder, 'EVIDENCE', now),
+        coins.consumeOrderCoins(manager, codOrder, now),
       ),
     ]);
     expect(d1?.id).toBe(d2?.id);
@@ -221,24 +155,10 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     };
 
     await database.dataSource.transaction((manager) =>
-      coins.reserveCheckoutCoins(
-        manager,
-        checkout,
-        30,
-        'EVIDENCE',
-        randomUUID(),
-        now,
-      ),
+      coins.reserveCheckoutCoins(manager, checkout, 30, randomUUID(), now),
     );
     await database.dataSource.transaction((manager) =>
-      coins.reserveCheckoutCoins(
-        manager,
-        checkout,
-        60,
-        'EVIDENCE',
-        randomUUID(),
-        now,
-      ),
+      coins.reserveCheckoutCoins(manager, checkout, 60, randomUUID(), now),
     );
 
     const held = await database.dataSource.manager.findBy(CoinReservation, {
@@ -272,7 +192,6 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
       id: randomUUID(),
       buyerId,
       coinDiscount: 100,
-      coinMode: 'EVIDENCE' as const,
     };
 
     await database.dataSource.transaction(async (manager) => {
@@ -280,7 +199,6 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
         manager,
         checkout,
         100,
-        'EVIDENCE',
         randomUUID(),
         now,
       );
@@ -317,16 +235,10 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
         manager,
         checkout,
         70,
-        'EVIDENCE',
         randomUUID(),
         now,
       );
-      const deducted = await coins.clawbackCoins(
-        manager,
-        buyerId,
-        100,
-        'EVIDENCE',
-      );
+      const deducted = await coins.clawbackCoins(manager, buyerId, 100);
       expect(deducted).toBe(30);
     });
 

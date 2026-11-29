@@ -85,9 +85,9 @@ describe('Chat private media PostgreSQL', () => {
   }
   it('attaches owned media once and never exposes storage keys in messages', async () => {
     const f = await fixture();
-    await expect(service.getMediaDownloadUrl(f.buyer.id, f.upload.id)).rejects.toThrow(
-      'Attached chat media not found',
-    );
+    await expect(
+      service.getMediaDownloadUrl(f.buyer.id, f.upload.id),
+    ).rejects.toThrow('Attached chat media not found');
     const sent = await service.sendMessage(f.buyer.id, f.thread.id, {
       mediaIds: [f.upload.id],
     });
@@ -103,9 +103,9 @@ describe('Chat private media PostgreSQL', () => {
         mediaIds: [f.upload.id],
       }),
     ).rejects.toThrow('Upload ticket not found or already attached');
-    expect(await service.getMediaDownloadUrl(f.owner.id, f.upload.id)).toHaveProperty(
-      'url',
-    );
+    expect(
+      await service.getMediaDownloadUrl(f.owner.id, f.upload.id),
+    ).toHaveProperty('url');
   });
   it('denies other users attaching or viewing media', async () => {
     const f = await fixture();
@@ -119,8 +119,8 @@ describe('Chat private media PostgreSQL', () => {
     await service.sendMessage(f.buyer.id, f.thread.id, {
       mediaIds: [f.upload.id],
     });
-    await expect(service.getMediaDownloadUrl(other.buyer.id, f.upload.id)).rejects.toThrow(
-      'Chat access denied',
-    );
+    await expect(
+      service.getMediaDownloadUrl(other.buyer.id, f.upload.id),
+    ).rejects.toThrow('Chat access denied');
   });
 });

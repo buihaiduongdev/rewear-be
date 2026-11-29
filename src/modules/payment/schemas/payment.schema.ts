@@ -6,7 +6,6 @@ import type {
   CheckoutAddress,
   CheckoutItem,
 } from '@/modules/checkout/schemas/checkout.schema';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 import {
   PAYMENT_ATTEMPT_STATE,
@@ -35,7 +34,6 @@ export type CaptureDisposition =
 
 export interface PaymentOrderSnapshot {
   coinDiscount?: number;
-  coinMode?: ReconciliationMode | null;
   checkoutOrderId: string;
   shopId: string;
   shopName: string;

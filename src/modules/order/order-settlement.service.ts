@@ -160,7 +160,6 @@ export class OrderSettlementService {
       if (existing) {
         const isSameVerification =
           existing.deliveredAt.getTime() === deliveredAt.getTime() &&
-          existing.mode === data.mode &&
           existing.reason === data.reason &&
           existing.evidence === data.evidence;
         if (!isSameVerification)
@@ -194,7 +193,6 @@ export class OrderSettlementService {
           actorId: adminId,
           deliveredAt,
           disputeDeadlineAt: deadline,
-          mode: data.mode,
           reason: data.reason,
           evidence: data.evidence,
         }),
@@ -260,12 +258,11 @@ export class OrderSettlementService {
         shipment,
       );
       if (!credit) return null;
-      if (!windowDue || verification?.mode !== credit.mode) return null;
+      if (!windowDue) return null;
       const refundDebit = await orderRefundDebit(
         manager,
         order.id,
         order.shopId,
-        credit.mode,
       );
       if (refundDebit > credit.amount)
         throw new ConflictException(
@@ -279,7 +276,6 @@ export class OrderSettlementService {
           creditId: credit.id,
           amount: credit.amount - refundDebit,
           refundDebit,
-          mode: credit.mode,
           createdAt: now,
         }),
       );

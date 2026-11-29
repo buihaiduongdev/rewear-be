@@ -23,7 +23,7 @@ import {
 import {
   createShopSchema,
   updateShopSchema,
-} from '@/modules/shop/schemas/shop-input.schema';
+} from '@/modules/shop/schemas/shop.schema';
 import {
   createUserAddressSchema,
   updateUserAddressSchema,

@@ -24,7 +24,6 @@ describe('Dispute return shipment tracking and wallet refund (PostgreSQL)', () =
     expect(await f.refunds.execute(f.decision.id)).toBeNull();
 
     const labeled = await f.returns.createLabel(f.admin.id, f.returned.id, {
-      mode: 'EVIDENCE',
       waybillCode: `GHN-RET-${randomUUID().slice(0, 8)}`,
     });
     expect(labeled.state).toBe('AWAITING_HANDOVER');
@@ -59,7 +58,6 @@ describe('Dispute return shipment tracking and wallet refund (PostgreSQL)', () =
   it('expires overdue unshipped returns without crediting buyer wallet', async () => {
     const f = await disputeReturnFixture(database.dataSource);
     await f.returns.createLabel(f.admin.id, f.returned.id, {
-      mode: 'EVIDENCE',
       waybillCode: `GHN-EXP-${randomUUID().slice(0, 8)}`,
     });
     await f.db

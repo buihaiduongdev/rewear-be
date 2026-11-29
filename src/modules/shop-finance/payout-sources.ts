@@ -3,7 +3,6 @@ import { ConflictException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 
 import { safeBalanceSchema } from '@/common/schemas/money.schema';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import {
   OPEN_DISPUTE_STATES,
   RETURN_STATE,
@@ -44,31 +43,29 @@ export function payoutSourceBalance(
 export async function readPayoutSources(
   manager: EntityManager,
   shopId: string,
-  mode: ReconciliationMode,
   excludePayoutId?: string,
 ) {
   const [rows, rawShippingDebit] = await Promise.all([
     manager.query<PayoutSourceRow[]>(
       `
       WITH sources AS (
-        SELECT $8::varchar AS kind, s.id AS "sourceId", s."orderId",
+        SELECT $7::varchar AS kind, s.id AS "sourceId", s."orderId",
           GREATEST(0, s.amount - GREATEST(0, COALESCE((SELECT SUM(r."sellerDebit") FROM dispute_refund_credits r
-            WHERE r."orderId"=s."orderId" AND r."shopId"=s."shopId" AND r.mode=s.mode),0)-s."refundDebit")) AS net
-        FROM shop_settlements s WHERE s."shopId"=$1 AND s.mode=$2
+            WHERE r."orderId"=s."orderId" AND r."shopId"=s."shopId"),0)-s."refundDebit")) AS net
+        FROM shop_settlements s WHERE s."shopId"=$1
       )
       SELECT s.*,
         COALESCE((SELECT SUM(a.amount) FROM shop_payout_allocations a JOIN shop_payouts p ON p.id=a."payoutId"
-          WHERE a.kind=s.kind AND a."sourceId"=s."sourceId" AND a.mode=$2 AND p."shopId"=$1 AND p.mode=$2 AND p.status=$3),0) AS paid,
+          WHERE a.kind=s.kind AND a."sourceId"=s."sourceId" AND p."shopId"=$1 AND p.status=$2),0) AS paid,
         COALESCE((SELECT SUM(a.amount) FROM shop_payout_allocations a JOIN shop_payouts p ON p.id=a."payoutId"
-          WHERE a.kind=s.kind AND a."sourceId"=s."sourceId" AND a.mode=$2 AND p."shopId"=$1 AND p.mode=$2
-            AND p.status=ANY($4::varchar[]) AND ($5::uuid IS NULL OR p.id<>$5)),0) AS reserved,
+          WHERE a.kind=s.kind AND a."sourceId"=s."sourceId" AND p."shopId"=$1
+            AND p.status=ANY($3::varchar[]) AND ($4::uuid IS NULL OR p.id<>$4)),0) AS reserved,
         (EXISTS(SELECT 1 FROM dispute_issues i JOIN dispute_cases c ON c.id=i."caseId"
-          WHERE c."orderId"=s."orderId" AND i.status=ANY($6::varchar[]))
-         OR EXISTS(SELECT 1 FROM dispute_returns r WHERE r."orderId"=s."orderId" AND r.state<>ALL($7::varchar[]))) AS blocked
+          WHERE c."orderId"=s."orderId" AND i.status=ANY($5::varchar[]))
+         OR EXISTS(SELECT 1 FROM dispute_returns r WHERE r."orderId"=s."orderId" AND r.state<>ALL($6::varchar[]))) AS blocked
       FROM sources s ORDER BY s.kind, s."sourceId"`,
       [
         shopId,
-        mode,
         PAYOUT_STATUS.SUCCEEDED,
         [...ACTIVE_PAYOUT_STATUSES],
         excludePayoutId ?? null,
@@ -79,7 +76,6 @@ export async function readPayoutSources(
     ),
     manager.sum(ShopLedgerEntry, 'amount', {
       shopId,
-      mode,
       type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
     }),
   ]);
@@ -124,7 +120,6 @@ export async function readPayoutSources(
         kind: row.kind,
         sourceId: row.sourceId,
         orderId: row.orderId,
-        mode,
         amount: availableAfterDebit,
       });
   }

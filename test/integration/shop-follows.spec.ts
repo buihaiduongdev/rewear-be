@@ -2,32 +2,28 @@ import { randomUUID } from 'node:crypto';
 
 import { EntityNotFoundError } from 'typeorm';
 
-import { Category } from '@/modules/category/entities';
-import { Media, ProductMedia } from '@/modules/media/entities';
-import { MediaRole, MediaType } from '@/modules/media/enums';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
-import { ShopFollow } from '@/modules/shop-follows/entities/shop-follow.entity';
-import { ShopFollowService } from '@/modules/shop-follows/shop-follow.service';
 import { Shop } from '@/modules/shop/entities';
+import { ShopFollow } from '@/modules/shop/entities/shop-follow.entity';
 import { ShopStatus } from '@/modules/shop/enums';
+import { ShopService } from '@/modules/shop/shop.service';
 
 import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase, type TestDatabase } from '../support/database';
 
 describe('Follow Shop PostgreSQL', () => {
   let database: TestDatabase;
-  let service: ShopFollowService;
-  let feed: ShopFollowService;
+  let service: ShopService;
   beforeAll(async () => {
     database = await createTestDatabase();
-    service = new ShopFollowService(database.dataSource, {
-      getPublicUrl: (key: string) => `https://public.test/${key}`,
-    } as never);
-    feed = service;
+    service = new ShopService(
+      database.dataSource.getRepository(Shop),
+      {} as never,
+      database.dataSource,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
   });
   afterAll(async () => database?.destroy());
   it('cleans follows when a Shop is deleted and safely handles missing targets', async () => {
@@ -45,7 +41,7 @@ describe('Follow Shop PostgreSQL', () => {
         shopId: shop.id,
       }),
     ).toBe(0);
-    await expect(service.state(f.buyer.id, shop.id)).rejects.toThrow(
+    await expect(service.followState(f.buyer.id, shop.id)).rejects.toThrow(
       EntityNotFoundError,
     );
     expect(await service.unfollow(f.buyer.id, shop.id)).toEqual({
@@ -56,84 +52,6 @@ describe('Follow Shop PostgreSQL', () => {
     await expect(service.follow(f.buyer.id, randomUUID())).rejects.toThrow(
       EntityNotFoundError,
     );
-  });
-  it('paginates tied publications consistently and returns only current public cover metadata', async () => {
-    const db = database.dataSource;
-    const f = await adjudicationFixture(db);
-    await service.follow(f.buyer.id, f.shop.id);
-    const category = await db.manager.save(
-      Category,
-      db.manager.create(Category, {
-        name: 'Feed category',
-        slug: randomUUID(),
-        isActive: true,
-      }),
-    );
-    const publishedAt = new Date(Date.now() - 1000);
-    const products = [];
-    for (let i = 0; i < 3; i++) {
-      const product = await db.manager.save(
-        Product,
-        db.manager.create(Product, {
-          shopId: f.shop.id,
-          categoryId: category.id,
-          title: `Jacket ${i}`,
-          price: 100000,
-          status: ProductStatus.ACTIVE,
-          publishedAt,
-        }),
-      );
-      await db.manager.save(
-        ProductModeration,
-        db.manager.create(ProductModeration, {
-          productId: product.id,
-          status: ProductModerationStatus.APPROVED,
-          version: 1,
-        }),
-      );
-      products.push(product);
-    }
-    products.sort((a, b) => b.id.localeCompare(a.id));
-    const cover = await db.manager.save(
-      Media,
-      db.manager.create(Media, {
-        uploadedById: f.owner.id,
-        storageKey: 'cover.jpg',
-        mediaType: MediaType.IMAGE,
-        mimeType: 'image/jpeg',
-        sizeBytes: 1024,
-        retiredAt: null,
-      }),
-    );
-    await db.manager.save(
-      ProductMedia,
-      db.manager.create(ProductMedia, {
-        mediaId: cover.id,
-        productId: products[0].id,
-        role: MediaRole.COVER,
-        sortOrder: 0,
-      }),
-    );
-    const first = await feed.products(f.buyer.id, { limit: 1, offset: 0 });
-    const second = await feed.products(f.buyer.id, { limit: 1, offset: 1 });
-    expect(first.totalCount).toBe(3);
-    expect(first.items[0].id).toBe(products[0].id);
-    expect(second.items[0].id).toBe(products[1].id);
-    expect(first.items[0].coverUrl).toBe('https://public.test/cover.jpg');
-    expect(JSON.stringify(first)).not.toContain('storageKey');
-    await db.manager.update(Media, cover.id, { retiredAt: new Date() });
-    expect(
-      (await feed.products(f.buyer.id, { limit: 1, offset: 0 })).items[0]
-        .coverUrl,
-    ).toBeNull();
-    await db.manager.update(Product, products[0].id, {
-      publishedAt: new Date(Date.now() + 60000),
-    });
-    expect(
-      (await feed.products(f.buyer.id, { limit: 50, offset: 0 })).items.map(
-        (row) => row.id,
-      ),
-    ).not.toContain(products[0].id);
   });
   it('follows once concurrently, preserves original time and scopes state/list/remove to actor', async () => {
     const db = database.dataSource;
@@ -152,13 +70,22 @@ describe('Follow Shop PostgreSQL', () => {
       }),
     ).toBe(1);
     expect(
-      (await service.list(other.buyer.id, { limit: 50, offset: 0 })).totalCount,
+      (
+        await service.listFollowedShops(other.buyer.id, {
+          limit: 50,
+          offset: 0,
+        })
+      ).totalCount,
     ).toBe(0);
     await service.unfollow(other.buyer.id, f.shop.id);
-    expect((await service.state(f.buyer.id, f.shop.id)).following).toBe(true);
+    expect((await service.followState(f.buyer.id, f.shop.id)).following).toBe(
+      true,
+    );
     await service.unfollow(f.buyer.id, f.shop.id);
     await service.unfollow(f.buyer.id, f.shop.id);
-    expect((await service.state(f.buyer.id, f.shop.id)).following).toBe(false);
+    expect((await service.followState(f.buyer.id, f.shop.id)).following).toBe(
+      false,
+    );
   });
   it('keeps followed inactive Shops removable and rejects a new inactive follow', async () => {
     const db = database.dataSource;
@@ -168,77 +95,12 @@ describe('Follow Shop PostgreSQL', () => {
     await db.manager.update(Shop, f.shop.id, { status: ShopStatus.INACTIVE });
     expect(await service.follow(f.buyer.id, f.shop.id)).toEqual(first);
     expect(
-      (await service.list(f.buyer.id, { limit: 50, offset: 0 })).items[0].shop
-        .status,
+      (await service.listFollowedShops(f.buyer.id, { limit: 50, offset: 0 }))
+        .items[0].shop.status,
     ).toBe('INACTIVE');
     await expect(service.follow(other.buyer.id, f.shop.id)).rejects.toThrow(
       EntityNotFoundError,
     );
     await service.unfollow(f.buyer.id, f.shop.id);
-  });
-  it('returns only current public products of currently followed active Shops', async () => {
-    const db = database.dataSource;
-    const f = await adjudicationFixture(db);
-    const other = await adjudicationFixture(db);
-    await service.follow(f.buyer.id, f.shop.id);
-    const category = await db.manager.save(
-      Category,
-      db.manager.create(Category, {
-        name: 'Follow category',
-        slug: randomUUID(),
-        isActive: true,
-      }),
-    );
-    const product = await db.manager.save(
-      Product,
-      db.manager.create(Product, {
-        shopId: f.shop.id,
-        categoryId: category.id,
-        title: 'Public jacket',
-        price: 200000,
-        status: ProductStatus.ACTIVE,
-        publishedAt: new Date(Date.now() - 1000),
-      }),
-    );
-    const moderation = await db.manager.save(
-      ProductModeration,
-      db.manager.create(ProductModeration, {
-        productId: product.id,
-        status: ProductModerationStatus.APPROVED,
-        version: 1,
-        reason: null,
-      }),
-    );
-    expect(
-      (await feed.products(f.buyer.id, { limit: 50, offset: 0 })).items.map(
-        (row) => row.id,
-      ),
-    ).toEqual([product.id]);
-    expect(
-      (await feed.products(other.buyer.id, { limit: 50, offset: 0 })).items,
-    ).toHaveLength(0);
-    await db.manager.update(ProductModeration, moderation.id, {
-      status: ProductModerationStatus.PENDING,
-    });
-    expect(
-      (await feed.products(f.buyer.id, { limit: 50, offset: 0 })).items,
-    ).toHaveLength(0);
-    await db.manager.update(ProductModeration, moderation.id, {
-      status: ProductModerationStatus.APPROVED,
-    });
-    await db.manager.update(Category, category.id, { isActive: false });
-    expect(
-      (await feed.products(f.buyer.id, { limit: 50, offset: 0 })).items,
-    ).toHaveLength(0);
-    await db.manager.update(Category, category.id, { isActive: true });
-    await db.manager.update(Shop, f.shop.id, { status: ShopStatus.INACTIVE });
-    expect(
-      (await feed.products(f.buyer.id, { limit: 50, offset: 0 })).items,
-    ).toHaveLength(0);
-    await db.manager.update(Shop, f.shop.id, { status: ShopStatus.ACTIVE });
-    await service.unfollow(f.buyer.id, f.shop.id);
-    expect(
-      (await feed.products(f.buyer.id, { limit: 50, offset: 0 })).items,
-    ).toHaveLength(0);
   });
 });

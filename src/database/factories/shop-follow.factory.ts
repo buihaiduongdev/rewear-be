@@ -1,6 +1,6 @@
 import type { DeepPartial } from 'typeorm';
 
-import { ShopFollow } from '@/modules/shop-follows/entities/shop-follow.entity';
+import { ShopFollow } from '@/modules/shop/entities/shop-follow.entity';
 
 import { BaseFactory } from './base.factory';
 

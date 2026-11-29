@@ -2,19 +2,8 @@ import { ConflictException } from '@nestjs/common';
 
 import { EntityManager } from 'typeorm';
 
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
-
 import { WALLET_HOLD_STATE } from './constants/wallet.constant';
 import { WalletAccount, WalletCheckoutHold } from './entities';
-
-export function walletPoolFields(
-  mode: ReconciliationMode,
-): ['balance' | 'simulationBalance', 'heldBalance' | 'simulationHeldBalance'] {
-  return mode === RECONCILIATION_MODE.SIMULATION
-    ? ['simulationBalance', 'simulationHeldBalance']
-    : ['balance', 'heldBalance'];
-}
 
 export async function releaseWalletHold(
   manager: EntityManager,
@@ -27,11 +16,10 @@ export async function releaseWalletHold(
     where: { userId: hold.buyerId },
     lock: { mode: 'pessimistic_write' },
   });
-  const [available, held] = walletPoolFields(hold.mode);
-  if (account[held] < hold.amount)
+  if (account.heldBalance < hold.amount)
     throw new ConflictException('Wallet held balance requires reconciliation');
-  account[held] -= hold.amount;
-  account[available] += hold.amount;
+  account.heldBalance -= hold.amount;
+  account.balance += hold.amount;
   await manager.save(account);
   hold.state = state;
   hold.releasedAt = now;

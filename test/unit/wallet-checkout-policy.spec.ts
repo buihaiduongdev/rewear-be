@@ -1,7 +1,4 @@
-import {
-  walletCheckoutTotal,
-  walletPoolFields,
-} from '@/modules/wallet/wallet-checkout.service';
+import { walletCheckoutTotal } from '@/modules/wallet/wallet-checkout.service';
 
 describe('wallet checkout rules', () => {
   it('requires the exact full confirmed total', () => {
@@ -11,12 +8,5 @@ describe('wallet checkout rules', () => {
     expect(walletCheckoutTotal([{ subtotal: 100, shippingFee: 20 }], 120)).toBe(
       120,
     );
-  });
-  it('keeps simulation and evidenced pool counters separate', () => {
-    expect(walletPoolFields('SIMULATION')).toEqual([
-      'simulationBalance',
-      'simulationHeldBalance',
-    ]);
-    expect(walletPoolFields('EVIDENCE')).toEqual(['balance', 'heldBalance']);
   });
 });

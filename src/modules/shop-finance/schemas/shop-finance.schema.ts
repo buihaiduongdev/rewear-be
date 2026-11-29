@@ -2,11 +2,7 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { safeBalanceSchema } from '@/common/schemas/money.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
-import {
-  collectionViewSchema,
-  vndSchema,
-} from '@/modules/cod/schemas/cod-reconciliation.schema';
+import { vndSchema } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { refundCreditViewSchema } from '@/modules/dispute/schemas/refund-execution.schema';
 
 import { SHOP_LEDGER_ENTRY_TYPE } from '../constants/payout.constant';
@@ -27,7 +23,6 @@ export interface PayoutSourceRow {
 
 export const shopFinanceViewSchema = z.object({
   shopId: z.uuid(),
-  mode: z.enum(RECONCILIATION_MODE),
   held: safeBalanceSchema,
   receivable: safeBalanceSchema,
   available: safeBalanceSchema,
@@ -55,5 +50,5 @@ export const shopFinanceViewSchema = z.object({
       createdAt: dateTimeSchema,
     }),
   ),
-  collections: z.array(collectionViewSchema),
+  collections: z.array(z.unknown()),
 });

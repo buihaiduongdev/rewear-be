@@ -3,12 +3,12 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { EntityManager, Not } from 'typeorm';
 
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
-import {
-  RECONCILIATION_MODE,
-  SHOP_LEDGER_TYPE,
-} from '@/modules/cod/constants/cod-reconciliation.constant';
+import { SHOP_LEDGER_TYPE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import { reconciliationMoneySchema } from '@/modules/cod/schemas/cod-reconciliation.schema';
-import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
+import {
+  consumeOrderCoins,
+  verifiedOrderCoinDebit,
+} from '@/modules/coins/coin.service';
 import { verifiedPayosCapture } from '@/modules/payment/payment.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
@@ -73,8 +73,7 @@ async function resolveWalletCredit(
   sellerNet: number,
 ) {
   const debit = await verifiedWalletCapture(manager, order);
-  if (!debit || !(await verifiedOrderCoinDebit(manager, order, debit.mode)))
-    return null;
+  if (!debit || !(await verifiedOrderCoinDebit(manager, order))) return null;
   if (
     !order.deliveryObservedAt ||
     debit.createdAt > order.deliveryObservedAt ||
@@ -92,7 +91,6 @@ async function resolveWalletCredit(
         orderId: order.id,
         shopId: order.shopId,
         collectionId: null,
-        mode: debit.mode,
         type: SHOP_LEDGER_TYPE.WALLET_FUNDED_HELD,
         amount: sellerNet,
         actorId: null,
@@ -100,7 +98,6 @@ async function resolveWalletCredit(
     );
   if (
     credit.type !== SHOP_LEDGER_TYPE.WALLET_FUNDED_HELD ||
-    credit.mode !== debit.mode ||
     credit.shopId !== order.shopId ||
     credit.collectionId !== null ||
     credit.amount !== sellerNet
@@ -117,12 +114,12 @@ async function resolveCodCredit(
 ) {
   if (!order.deliveryObservedAt) return null;
   if (
-    !(await verifiedOrderCoinDebit(
-      manager,
-      order,
-      RECONCILIATION_MODE.SIMULATION,
-    ))
+    (order.coinDiscount ?? 0) > 0 &&
+    manager.queryRunner?.isTransactionActive
   ) {
+    await consumeOrderCoins(manager, order, new Date());
+  }
+  if (!(await verifiedOrderCoinDebit(manager, order))) {
     return null;
   }
   let credit = await manager.findOneBy(ShopLedgerEntry, {
@@ -136,7 +133,6 @@ async function resolveCodCredit(
         orderId: order.id,
         shopId: order.shopId,
         collectionId: null,
-        mode: RECONCILIATION_MODE.SIMULATION,
         type: SHOP_LEDGER_TYPE.COD_FUNDED_HELD,
         amount: sellerNet,
         actorId: null,
@@ -147,7 +143,6 @@ async function resolveCodCredit(
     credit.type === SHOP_LEDGER_TYPE.COD_FUNDED_HELD &&
     credit.collectionId === null &&
     credit.shopId === order.shopId &&
-    credit.mode === RECONCILIATION_MODE.SIMULATION &&
     credit.amount === sellerNet;
   if (!creditMatches)
     throw new ConflictException('Shop funding requires reconciliation');
@@ -163,14 +158,7 @@ async function resolvePayosCredit(
   const payment = await verifiedPayosCapture(manager, order);
   if (!payment || !payment.paidAt || payment.paidAt > order.deliveryObservedAt)
     return null;
-  if (
-    !(await verifiedOrderCoinDebit(
-      manager,
-      order,
-      RECONCILIATION_MODE.SIMULATION,
-    ))
-  )
-    return null;
+  if (!(await verifiedOrderCoinDebit(manager, order))) return null;
   let credit = await manager.findOneBy(ShopLedgerEntry, {
     orderId: order.id,
     type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
@@ -182,7 +170,6 @@ async function resolvePayosCredit(
         orderId: order.id,
         shopId: order.shopId,
         collectionId: null,
-        mode: RECONCILIATION_MODE.SIMULATION,
         type: SHOP_LEDGER_TYPE.PAYOS_FUNDED_HELD,
         amount: sellerNet,
         actorId: null,
@@ -191,7 +178,6 @@ async function resolvePayosCredit(
   }
   const matchesCredit =
     credit.type === SHOP_LEDGER_TYPE.PAYOS_FUNDED_HELD &&
-    credit.mode === RECONCILIATION_MODE.SIMULATION &&
     credit.shopId === order.shopId &&
     credit.collectionId === null &&
     credit.amount === sellerNet;

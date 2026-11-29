@@ -22,7 +22,7 @@ describe('Buyer–Shop chat PostgreSQL', () => {
     service = new ChatService(
       database.dataSource,
       new AuthorizationService(database.dataSource),
-      {} as never,
+      { verifyMedias: jest.fn().mockResolvedValue([]) } as never,
       new OutboxService(),
       {} as never,
     );
@@ -68,14 +68,20 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       text: 'Xin chào',
       mediaIds: [],
     });
-    expect((await service.getConversation(f.owner.id, thread.id)).unreadCount).toBe(1);
+    expect(
+      (await service.getConversation(f.owner.id, thread.id)).unreadCount,
+    ).toBe(1);
     await service.sendMessage(f.owner.id, thread.id, {
       text: 'Chào bạn',
       mediaIds: [],
     });
-    expect((await service.getConversation(f.buyer.id, thread.id)).unreadCount).toBe(1);
+    expect(
+      (await service.getConversation(f.buyer.id, thread.id)).unreadCount,
+    ).toBe(1);
     await service.markAsRead(f.buyer.id, thread.id);
-    expect((await service.getConversation(f.buyer.id, thread.id)).unreadCount).toBe(0);
+    expect(
+      (await service.getConversation(f.buyer.id, thread.id)).unreadCount,
+    ).toBe(0);
     expect(
       await database.dataSource.manager.countBy(ChatMessage, {
         conversationId: thread.id,
@@ -92,9 +98,9 @@ describe('Buyer–Shop chat PostgreSQL', () => {
     await db.manager.update(ShopMember, member.id, {
       memberRole: ShopMemberRole.STAFF,
     });
-    await expect(service.getConversation(f.owner.id, thread.id)).rejects.toThrow(
-      'Chat access denied',
-    );
+    await expect(
+      service.getConversation(f.owner.id, thread.id),
+    ).rejects.toThrow('Chat access denied');
     const role = await db.manager.save(
       ShopRole,
       db.manager.create(ShopRole, { shopId: f.shop.id, name: 'Chat support' }),
@@ -117,7 +123,9 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       text: 'Hỗ trợ giúp tôi',
       mediaIds: [],
     });
-    expect((await service.getConversation(f.owner.id, thread.id)).side).toBe('SHOP');
+    expect((await service.getConversation(f.owner.id, thread.id)).side).toBe(
+      'SHOP',
+    );
     expect(
       await db.getRepository(OutboxEvent).countBy({
         eventType: EVENT_TYPES.CHAT_MESSAGE_CREATED,
@@ -159,7 +167,9 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       'Message 1',
     ]);
     await db.manager.update(Shop, f.shop.id, { status: ShopStatus.INACTIVE });
-    expect((await service.openConversation(f.buyer.id, f.shop.id)).id).toBe(thread.id);
+    expect((await service.openConversation(f.buyer.id, f.shop.id)).id).toBe(
+      thread.id,
+    );
     await service.sendMessage(f.owner.id, thread.id, {
       text: 'Tiếp tục hỗ trợ đơn cũ',
       mediaIds: [],

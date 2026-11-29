@@ -3,8 +3,6 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { adjustPurchaseReward } from '@/modules/coins/coin-reward.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
@@ -61,21 +59,16 @@ export async function orderRefundDebit(
   manager: EntityManager,
   orderId: string,
   shopId: string,
-  mode: ReconciliationMode,
 ) {
   const rows = await manager.find(DisputeRefundCredit, {
     where: { orderId, shopId },
   });
-  if (rows.some((row) => row.mode !== mode)) {
-    throw new ConflictException('Refund and settlement source modes disagree');
-  }
   return rows.reduce((sum, row) => sum + row.sellerDebit, 0);
 }
 
 export async function shopRefundDeductions(
   manager: EntityManager,
   shopId: string,
-  mode: ReconciliationMode,
 ) {
   const [row] = await manager.query(
     `
@@ -83,10 +76,10 @@ export async function shopRefundDeductions(
       COALESCE(SUM(CASE WHEN release.id IS NOT NULL THEN refund."sellerDebit" ELSE 0 END),0) AS settled,
       0 AS receivable
     FROM dispute_refund_credits refund
-    LEFT JOIN shop_ledger_entries entry ON entry."orderId"=refund."orderId" AND entry."shopId"=refund."shopId" AND entry.mode=refund.mode AND entry.type<>$3
-    LEFT JOIN shop_settlements release ON release."orderId"=refund."orderId" AND release."shopId"=refund."shopId" AND release.mode=refund.mode
-    WHERE refund."shopId"=$1 AND refund.mode=$2`,
-    [shopId, mode, SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT],
+    LEFT JOIN shop_ledger_entries entry ON entry."orderId"=refund."orderId" AND entry."shopId"=refund."shopId" AND entry.type<>$2
+    LEFT JOIN shop_settlements release ON release."orderId"=refund."orderId" AND release."shopId"=refund."shopId"
+    WHERE refund."shopId"=$1`,
+    [shopId, SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT],
   );
   return {
     funded: Number(row.funded),
@@ -109,8 +102,7 @@ export async function refundFunding(
     order.paymentMethod === ORDER_PAYMENT_METHOD.WALLET ||
     order.paymentMethod === ORDER_PAYMENT_METHOD.COD
   ) {
-    const credit = await resolveOrderHeldCredit(manager, order, shipment);
-    return credit ? { mode: credit.mode } : null;
+    return resolveOrderHeldCredit(manager, order, shipment);
   }
   return null;
 }
@@ -250,19 +242,13 @@ export class DisputeRefundService {
         orderId: order.id,
         buyerId: order.buyerId,
         shopId: order.shopId,
-        mode: funding.mode,
         ...allocation,
         createdAt: now,
       }),
     );
 
     if (allocation.amount > 0) {
-      await this.creditBuyerWallet(
-        manager,
-        order.buyerId,
-        funding.mode,
-        allocation.amount,
-      );
+      await this.creditBuyerWallet(manager, order.buyerId, allocation.amount);
     }
     await adjustPurchaseReward(manager, order, now);
 
@@ -288,7 +274,6 @@ export class DisputeRefundService {
   private async creditBuyerWallet(
     manager: EntityManager,
     userId: string,
-    mode: string,
     amount: number,
   ) {
     await manager
@@ -302,17 +287,12 @@ export class DisputeRefundService {
       where: { userId },
       lock: { mode: 'pessimistic_write' },
     });
-    const field =
-      mode === RECONCILIATION_MODE.SIMULATION ? 'simulationBalance' : 'balance';
-    const balance = account[field] + amount;
-    const held =
-      mode === RECONCILIATION_MODE.SIMULATION
-        ? (account.simulationHeldBalance ?? 0)
-        : (account.heldBalance ?? 0);
+    const balance = account.balance + amount;
+    const held = account.heldBalance ?? 0;
     if (!walletBalanceSchema.safeParse(balance + held).success) {
       throw new ConflictException('Wallet refund exceeds safe balance');
     }
-    account[field] = balance;
+    account.balance = balance;
     await manager.save(account);
   }
 

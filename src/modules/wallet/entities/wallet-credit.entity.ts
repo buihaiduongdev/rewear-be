@@ -1,7 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { Order } from '@/modules/order/entities';
 import { User } from '@/modules/user/entities';
 
@@ -14,9 +13,6 @@ import type { WalletCreditReason } from '../schemas/wallet.schema';
 @Index(['userId', 'createdAt'])
 @Check('CHK_wallet_credit_positive', '"amount" > 0')
 export class WalletCredit extends BaseEntity {
-  @Column({ type: 'varchar', length: 16, nullable: true })
-  mode: ReconciliationMode | null;
-
   @Column('uuid')
   userId: string;
 

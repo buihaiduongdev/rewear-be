@@ -78,7 +78,6 @@ export class PaymentPricing {
       );
       return {
         coinDiscount,
-        coinMode: checkout.coinMode ?? null,
         checkoutOrderId: order.id,
         shopId: order.shopId,
         shopName: order.shop.name,

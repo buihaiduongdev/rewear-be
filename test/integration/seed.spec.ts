@@ -24,10 +24,10 @@ import { OrderService } from '@/modules/order/order.service';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { ProductService } from '@/modules/product/product.service';
-import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
-import { ShopFollowService } from '@/modules/shop-follows/shop-follow.service';
+import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopService } from '@/modules/shop/shop.service';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
@@ -156,13 +156,18 @@ describe('Seed data (PostgreSQL)', () => {
     } as never).findMine(buyer.id);
     expect(wishlist.totalCount).toBe(3);
     expect(wishlist.items.every((item) => item.product?.coverUrl)).toBe(true);
-    const follows = await new ShopFollowService(db, {} as never).list(
-      buyer.id,
-      {
-        limit: 20,
-        offset: 0,
-      },
-    );
+    const follows = await new ShopService(
+      db.getRepository(Shop),
+      {} as never,
+      db,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    ).listFollowedShops(buyer.id, {
+      limit: 20,
+      offset: 0,
+    });
     expect(follows.totalCount).toBe(3);
     const authorization = new AuthorizationService(db);
     const outbox = new OutboxService();
@@ -173,7 +178,10 @@ describe('Seed data (PostgreSQL)', () => {
       outbox,
       {} as never,
     );
-    const conversations = await chat.listConversations(buyer.id, { limit: 20, offset: 0 });
+    const conversations = await chat.listConversations(buyer.id, {
+      limit: 20,
+      offset: 0,
+    });
     expect(conversations.items).toHaveLength(3);
     const sellerConversations = await chat.listConversations(seed.users[2].id, {
       limit: 20,

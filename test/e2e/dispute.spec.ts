@@ -273,7 +273,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
     await request(app.getHttpServer())
       .post(`/api/admin/dispute-returns/${returnId}/label`)
       .auth(token(admin), { type: 'bearer' })
-      .send({ mode: 'EVIDENCE', waybillCode: 'GHN-E2E-RETURN-01' })
+      .send({ waybillCode: 'GHN-E2E-RETURN-01' })
       .expect(200);
 
     await request(app.getHttpServer())

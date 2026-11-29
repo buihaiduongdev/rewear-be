@@ -45,14 +45,10 @@ export async function adjustPurchaseReward(
   const cancellation = await manager.findOneBy(WalletCredit, {
     orderId: order.id,
   });
-  if (
-    cancellation &&
-    (cancellation.mode !== prior.mode || cancellation.userId !== prior.buyerId)
-  )
+  if (cancellation && cancellation.userId !== prior.buyerId)
     throw new ConflictException('Reward cancellation source changed');
   const refunds = await manager.findBy(DisputeRefundCredit, {
     orderId: order.id,
-    mode: prior.mode,
   });
   const target = cancellation
     ? 0
@@ -67,7 +63,6 @@ export async function adjustPurchaseReward(
       manager,
       prior.buyerId,
       prior.entitlement - entitlement,
-      prior.mode,
     );
     prior.recoveredAmount += deducted;
     prior.entitlement = entitlement;
@@ -104,10 +99,9 @@ export class CoinRewardService {
       if (!isSettlementWindowDue(order, verification, now)) return null;
       if (await this.hasOpenDispute(manager, orderId)) return null;
       const funding = await refundFunding(manager, order, now);
-      if (!funding || funding.mode !== verification?.mode) return null;
+      if (!funding) return null;
       const refunds = await manager.findBy(DisputeRefundCredit, {
         orderId,
-        mode: funding.mode,
       });
       const target = purchaseRewardAmount(
         order.subtotal,
@@ -120,7 +114,6 @@ export class CoinRewardService {
         order.buyerId,
         orderId,
         target,
-        funding.mode,
         now,
       );
     });

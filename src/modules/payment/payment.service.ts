@@ -24,7 +24,6 @@ import {
 import { Cart, CartItem } from '@/modules/cart/entities';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import { CoinService } from '@/modules/coins/coin.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
@@ -124,8 +123,6 @@ export async function verifiedPayosCapture(
     snapshot.subtotal === order.subtotal &&
     snapshot.shippingFee === order.shippingFee &&
     (snapshot.coinDiscount ?? 0) === (order.coinDiscount ?? 0) &&
-    (snapshot.coinMode ?? null) === (order.coinMode ?? null) &&
-    (!(order.coinDiscount ?? 0) || order.coinMode === 'SIMULATION') &&
     order.total ===
       order.subtotal + order.shippingFee - (order.coinDiscount ?? 0) &&
     JSON.stringify(snapshot.items) === JSON.stringify(order.items) &&
@@ -312,13 +309,6 @@ export class PaymentService {
       );
     checkout.walletPaymentSelected = false;
     await manager.save(checkout);
-    if (
-      (checkout.coinDiscount ?? 0) > 0 &&
-      checkout.coinMode !== RECONCILIATION_MODE.SIMULATION
-    )
-      throw new ConflictException(
-        `${gatewayName} gateway requires simulation coins`,
-      );
     const orders = await this.paymentPricing.snapshot(manager, checkout, quote);
     const amount = orders.reduce(
       (sum, order) =>
@@ -701,10 +691,6 @@ export class PaymentService {
           (sum, row) => sum + (row.coinDiscount ?? 0),
           0,
         ) === (checkout.coinDiscount ?? 0) &&
-        attempt.orders.every(
-          (row) =>
-            !(row.coinDiscount ?? 0) || row.coinMode === checkout.coinMode,
-        ) &&
         !checkout.walletPaymentSelected &&
         !checkout.identityReviewRequired &&
         (!checkout.walletSelectedAt ||
@@ -731,7 +717,6 @@ export class PaymentService {
       manager,
       checkout.id,
       createdOrders,
-      RECONCILIATION_MODE.SIMULATION,
       now,
     );
     checkout.status = CHECKOUT_STATUS.PAID;
@@ -777,7 +762,6 @@ export class PaymentService {
         subtotal,
         shippingFee,
         coinDiscount: snapshot.coinDiscount ?? 0,
-        coinMode: snapshot.coinMode ?? null,
         total: subtotal + shippingFee - (snapshot.coinDiscount ?? 0),
         address,
         items,
@@ -944,7 +928,6 @@ export class PaymentService {
           userId: attempt.buyerId,
           paymentRefundId: refund.id,
           amount: refund.amount,
-          mode: RECONCILIATION_MODE.SIMULATION,
         });
         refund.resolutionMethod = PAYMENT_REFUND_RESOLUTION.WALLET_CREDIT;
         refund.resolutionNote =

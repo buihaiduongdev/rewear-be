@@ -5,7 +5,6 @@ import type {
   CheckoutAddress,
   CheckoutItem,
 } from '@/modules/checkout/schemas/checkout.schema';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { WalletDebit } from '@/modules/wallet/entities';
 
@@ -37,9 +36,6 @@ export class Order extends BaseEntity {
 
   @Column({ type: 'integer', default: 0 })
   coinDiscount: number;
-
-  @Column({ type: 'varchar', length: 20, nullable: true })
-  coinMode: ReconciliationMode | null;
 
   @Column({ type: 'uuid', nullable: true })
   walletDebitId: string | null;

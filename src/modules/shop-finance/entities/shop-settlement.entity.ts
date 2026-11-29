@@ -1,7 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { Order } from '@/modules/order/entities';
 import { Shop } from '@/modules/shop/entities';
 
@@ -10,7 +9,7 @@ import { ShopLedgerEntry } from './shop-ledger.entity';
 @Entity('shop_settlements')
 @Index(['orderId'], { unique: true })
 @Index(['creditId'], { unique: true })
-@Index(['shopId', 'mode', 'createdAt'])
+@Index(['shopId', 'createdAt'])
 @Check('CHK_shop_settlement_nonnegative', '"amount" >= 0')
 export class ShopSettlement extends BaseEntity {
   @Column('uuid')
@@ -33,9 +32,6 @@ export class ShopSettlement extends BaseEntity {
   @ManyToOne(() => ShopLedgerEntry, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'creditId' })
   credit: ShopLedgerEntry;
-
-  @Column({ type: 'varchar', length: 16 })
-  mode: ReconciliationMode;
 
   @Column('integer')
   amount: number;

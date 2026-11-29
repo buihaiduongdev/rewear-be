@@ -56,17 +56,29 @@ jobs:
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+          DEPLOY_REGION: ${{ secrets.AWS_REGION }}
         run: |
+          jq -n \
+            --arg region "$DEPLOY_REGION" \
+            --arg registry "$ECR_REGISTRY" \
+            --arg repository "$ECR_REPOSITORY" \
+            --arg tag "$IMAGE_TAG" \
+            '{commands: [
+              "set -e",
+              "cd /home/ubuntu",
+              ("export IMAGE_REGISTRY=" + ($registry | @sh) + " IMAGE_REPOSITORY=" + ($repository | @sh) + " IMAGE_TAG=" + ($tag | @sh)),
+              ("aws ecr get-login-password --region " + ($region | @sh) + " | docker login --username AWS --password-stdin " + ($registry | @sh)),
+              "docker pull \"$IMAGE_REGISTRY/$IMAGE_REPOSITORY:$IMAGE_TAG\"",
+              "docker run --rm --entrypoint cat \"$IMAGE_REGISTRY/$IMAGE_REPOSITORY:$IMAGE_TAG\" /app/docker-compose.prod.yml > docker-compose.prod.yml",
+              "docker compose --env-file .env -f docker-compose.prod.yml up -d --wait db redis",
+              "docker compose --env-file .env -f docker-compose.prod.yml up -d --no-deps backend"
+            ]}' > /tmp/rewear-ssm-parameters.json
           DEPLOY_APP_ID=$(aws ssm send-command \
             --region "${{ secrets.AWS_REGION }}" \
             --instance-ids "${{ secrets.EC2_INSTANCE_ID }}" \
             --document-name "AWS-RunShellScript" \
-            --parameters 'commands=[
-              "set -e",
-              "aws ecr get-login-password --region ${{ secrets.AWS_REGION }} | docker login --username AWS --password-stdin '${ECR_REGISTRY}'",
-              "IMAGE_TAG='${IMAGE_TAG}' docker compose -f /home/ubuntu/docker-compose.prod.yml pull backend",
-              "IMAGE_TAG='${IMAGE_TAG}' docker compose -f /home/ubuntu/docker-compose.prod.yml up -d --no-deps backend"
-            ]' --query "Command.CommandId" --output text)
+            --parameters file:///tmp/rewear-ssm-parameters.json \
+            --query "Command.CommandId" --output text)
 
           if ! aws ssm wait command-executed \
             --region "${{ secrets.AWS_REGION }}" \

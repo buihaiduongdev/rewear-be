@@ -2,8 +2,6 @@ import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { User } from '@/modules/user/entities';
 
@@ -17,10 +15,6 @@ import type { WalletHoldState } from '../schemas/wallet.schema';
   where: `"state" = '${WALLET_HOLD_STATE.HELD}'`,
 })
 @Check('CHK_wallet_hold_amount', '"amount" > 0')
-@Check(
-  'CHK_wallet_hold_mode',
-  `"mode" IN ('${RECONCILIATION_MODE.EVIDENCE}','${RECONCILIATION_MODE.SIMULATION}')`,
-)
 @Check(
   'CHK_wallet_hold_state',
   `("state"='${WALLET_HOLD_STATE.HELD}' AND "capturedAt" IS NULL AND "releasedAt" IS NULL) OR ("state"='${WALLET_HOLD_STATE.CAPTURED}' AND "capturedAt" IS NOT NULL AND "releasedAt" IS NULL) OR ("state" IN ('${WALLET_HOLD_STATE.RELEASED}','${WALLET_HOLD_STATE.EXPIRED}') AND "capturedAt" IS NULL AND "releasedAt" IS NOT NULL)`,
@@ -39,9 +33,6 @@ export class WalletCheckoutHold extends BaseEntity {
   @ManyToOne(() => User, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'buyerId' })
   buyer: User;
-
-  @Column({ type: 'varchar', length: 16 })
-  mode: ReconciliationMode;
 
   @Column({ type: 'varchar', length: 16 })
   state: WalletHoldState;

@@ -4,7 +4,6 @@ import { dateTimeSchema } from '@/common/schemas/date-time.schema';
 
 import {
   RATING_MODERATION_BASES,
-  RATING_MODES,
   RATING_POLICY,
 } from '../constants/rating.constant';
 
@@ -21,9 +20,7 @@ export const ratingInputSchema = z.strictObject({
 export const ratingReplySchema = z.strictObject({
   text: z.string().trim().min(1).max(5000),
 });
-export const ratingModeSchema = z.enum(RATING_MODES).default('EVIDENCE');
 export const ratingListSchema = z.strictObject({
-  mode: ratingModeSchema,
   offset: z.coerce.number().int().nonnegative().max(100000).default(0),
 });
 export const ratingModerationSchema = z
@@ -57,7 +54,6 @@ export const publicRatingSchema = z.object({
   reply: z.string().nullable(),
   revision: z.number().int(),
   updatedAt: dateTimeSchema,
-  mode: z.enum(RATING_MODES),
   verifiedTransaction: z.boolean(),
 });
 export const privateRatingSchema = publicRatingSchema.extend({
@@ -75,7 +71,6 @@ export const shopReplyRatingSchema = publicRatingSchema.extend({
 });
 export const publicRatingPageSchema = z.object({
   summary: z.object({
-    mode: z.enum(RATING_MODES),
     count: z.number().int(),
     average: z.number().nullable(),
     distribution: z.record(z.string(), z.number()),
@@ -93,6 +88,5 @@ export const ratingVersionSchema = z.object({
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
 });
-export type RatingMode = (typeof RATING_MODES)[number];
 export type RatingInput = z.infer<typeof ratingInputSchema>;
 export type RatingModerationInput = z.infer<typeof ratingModerationSchema>;

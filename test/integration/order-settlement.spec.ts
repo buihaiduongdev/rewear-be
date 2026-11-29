@@ -88,7 +88,6 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     });
     const verification = {
       deliveredAt: deliveredAt.toISOString(),
-      mode: 'EVIDENCE' as const,
       reason: 'Delivery time independently checked',
       evidence: 'Carrier signed delivery receipt',
     };
@@ -164,8 +163,10 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   });
   it('unreceived and partial COD never release despite elapsed time', async () => {
     const f = await fixture();
-    await fund(f, 'EVIDENCE', 100000);
     await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await f.db
+      .getRepository(Shipment)
+      .update(f.shipment.id, { providerStatus: 'delivering' });
     await service.settleOrder(f.order.id);
     expect(
       await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
@@ -173,7 +174,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     expect(
       (await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }))
         .status,
-    ).toBe('completed');
+    ).toBe('delivered');
   });
   it.each([
     ['dispute', { status: 'dispute' }],
@@ -194,7 +195,6 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   });
   it('blocks unsafe carrier changes and altered funding snapshots', async () => {
     const f = await fixture();
-    await fund(f);
     await service.verifyDelivery(adminId, f.order.id, f.verification);
     await f.db
       .getRepository(Shipment)
@@ -206,19 +206,10 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     await f.db
       .getRepository(Shipment)
       .update(f.shipment.id, { reviewReason: null });
-    await f.db
-      .getRepository(Order)
-      .update(f.order.id, { commissionBasisPoints: 400 });
-    await service.settleOrder(f.order.id);
-    expect(
-      await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
-    ).toBe(0);
-  });
-  it('keeps simulation funding separate from evidenced delivery', async () => {
-    const f = await fixture();
-    await fund(f, 'SIMULATION');
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
-    await service.settleOrder(f.order.id);
+    await f.db.getRepository(Order).update(f.order.id, { subtotal: 199999 });
+    await expect(service.settleOrder(f.order.id)).rejects.toThrow(
+      'Invalid order money',
+    );
     expect(
       await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
     ).toBe(0);
@@ -286,27 +277,24 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       paymentMethod: 'PAYOS',
     });
     await f.db.getRepository(Shipment).update(f.shipment.id, { codAmount: 0 });
-    await service.verifyDelivery(adminId, f.order.id, {
-      ...f.verification,
-      mode: 'SIMULATION',
-    });
+    await service.verifyDelivery(adminId, f.order.id, f.verification);
     return { ...f, payment };
   }
-  it('holds verified PayOS gateway funds before 72h and releases only simulation balances later', async () => {
+  it('holds verified PayOS gateway funds before 72h and releases later', async () => {
     const early = await payosFixture(ms('1h'));
     await service.settleOrder(early.order.id);
     const finance = new ShopFinanceService(early.db);
-    expect(
-      await finance.view(early.buyer.id, early.shop.id, { mode: 'SIMULATION' }),
-    ).toMatchObject({ held: 194000, available: 0 });
+    expect(await finance.view(early.buyer.id, early.shop.id, {})).toMatchObject(
+      {
+        held: 194000,
+        available: 0,
+      },
+    );
     const due = await payosFixture();
     await service.settleOrder(due.order.id);
-    expect(
-      await finance.view(due.buyer.id, due.shop.id, { mode: 'SIMULATION' }),
-    ).toMatchObject({ held: 0, available: 194000 });
     expect(await finance.view(due.buyer.id, due.shop.id, {})).toMatchObject({
       held: 0,
-      available: 0,
+      available: 194000,
     });
   });
   it.each([
@@ -355,20 +343,14 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
     ).toBe(0);
   });
-  it('releases COD simulation only into the simulation balance', async () => {
+  it('releases COD funds into the shop balance', async () => {
     const f = await fixture();
     await fund(f, 'SIMULATION');
-    await service.verifyDelivery(adminId, f.order.id, {
-      ...f.verification,
-      mode: 'SIMULATION',
-    });
+    await service.verifyDelivery(adminId, f.order.id, f.verification);
     await service.settleOrder(f.order.id);
     const finance = new ShopFinanceService(f.db);
-    expect(
-      await finance.view(f.buyer.id, f.shop.id, { mode: 'SIMULATION' }),
-    ).toMatchObject({ available: 194000, held: 0 });
     expect(await finance.view(f.buyer.id, f.shop.id, {})).toMatchObject({
-      available: 0,
+      available: 194000,
       held: 0,
     });
   });

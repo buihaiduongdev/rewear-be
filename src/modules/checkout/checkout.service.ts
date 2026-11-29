@@ -86,7 +86,6 @@ export async function pruneIdentityCheckout(
   }
   await coinService.releaseCheckoutCoins(manager, checkout.id, now);
   checkout.coinDiscount = 0;
-  checkout.coinMode = null;
 
   const removedProductIds = removed.flatMap((o) =>
     o.items.map((item) => item.productId),
@@ -432,12 +431,10 @@ export class CheckoutService {
           subtotal: orders.reduce((sum, row) => sum + row.subtotal, 0),
         },
         input.amount,
-        input.mode,
         input.requestId,
         now,
       );
       checkout.coinDiscount = input.amount;
-      checkout.coinMode = input.amount ? input.mode : null;
       await manager.save(checkout);
       return this.view(checkout, orders);
     });

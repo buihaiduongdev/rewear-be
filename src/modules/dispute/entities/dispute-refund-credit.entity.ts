@@ -1,14 +1,13 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 import { DisputeDecision } from './dispute-decision.entity';
 
 @Entity('dispute_refund_credits')
 @Index(['decisionId'], { unique: true })
-@Index(['orderId', 'mode'])
-@Index(['shopId', 'mode'])
+@Index(['orderId'])
+@Index(['shopId'])
 @Check(
   'CHK_dispute_refund_credit_money',
   '"amount" >= 0 AND "commissionReversed" >= 0 AND "sellerDebit" >= 0 AND "amount" = "commissionReversed" + "sellerDebit"',
@@ -29,9 +28,6 @@ export class DisputeRefundCredit extends BaseEntity {
 
   @Column('uuid')
   shopId: string;
-
-  @Column({ type: 'varchar', length: 16 })
-  mode: ReconciliationMode;
 
   @Column('integer')
   amount: number;

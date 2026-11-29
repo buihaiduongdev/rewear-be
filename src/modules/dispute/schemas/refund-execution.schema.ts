@@ -2,7 +2,6 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { vndAmountSchema } from '@/common/schemas/money.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 
 import { returnViewSchema } from './dispute.schema';
 
@@ -10,7 +9,6 @@ export const refundCreditViewSchema = z.object({
   id: z.uuid(),
   decisionId: z.uuid(),
   orderId: z.uuid(),
-  mode: z.enum(RECONCILIATION_MODE),
   amount: vndAmountSchema,
   commissionReversed: vndAmountSchema,
   sellerDebit: vndAmountSchema,

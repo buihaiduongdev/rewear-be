@@ -96,18 +96,10 @@ describe('verified shop rating policy', () => {
     expect(view).not.toHaveProperty('orderId');
     expect(view).not.toHaveProperty('buyerId');
   });
-  it('isolates simulation and invalidated ratings in aggregate', () => {
+  it('isolates invalidated ratings in aggregate', () => {
     expect(
-      summarizeRatings(
-        [
-          row,
-          { ...row, stars: 5, mode: 'SIMULATION' },
-          { ...row, stars: 5, invalidated: true },
-        ] as never,
-        'EVIDENCE',
-      ),
+      summarizeRatings([row, { ...row, stars: 5, invalidated: true }] as never),
     ).toEqual({
-      mode: 'EVIDENCE',
       count: 1,
       average: 1,
       distribution: { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 },

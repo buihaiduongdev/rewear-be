@@ -231,7 +231,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       orderId: f.order.id,
       deliveredAt,
       disputeDeadlineAt,
-      mode: 'EVIDENCE',
       actorId: f.admin.id,
       reason: 'Verified delivery',
       evidence: 'Signed handoff',
@@ -282,7 +281,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     );
     await settlement.verifyDelivery(f.admin.id, f.order.id, {
       deliveredAt: f.order.deliveryObservedAt!.toISOString(),
-      mode: 'EVIDENCE',
       reason: 'Verified delivery timestamp',
       evidence: 'Carrier receipt',
     });
@@ -297,7 +295,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     });
   });
 
-  it('isolates PayOS refunds into simulationBalance and blocks cancellation refund overlap', async () => {
+  it('credits PayOS refunds into balance and blocks cancellation refund overlap', async () => {
     const f = await fundedCodFixture();
     const checkout = await f.db.getRepository(Checkout).save({
       buyerId: f.buyer.id,
@@ -341,7 +339,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       await f.db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: f.buyer.id }),
-    ).toMatchObject({ balance: 0, simulationBalance: 100001 });
+    ).toMatchObject({ balance: 100001 });
 
     // Cancellation overlap check on another order
     const cancelled = await fundedCodFixture();
@@ -372,7 +370,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       orderId: f.order.id,
       shopId: f.shop.id,
       collectionId: null,
-      mode: 'EVIDENCE',
       type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
       amount: 60000,
       actorId: f.admin.id,
@@ -388,8 +385,8 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     const finance = new ShopFinanceService(f.db);
     const awaitingView = await finance.view(f.owner.id, f.shop.id, {});
     expect(awaitingView).toMatchObject({
-      held: 0,
-      receivable: 58201,
+      held: 58201,
+      receivable: 0,
       shippingDebit: 60000,
       paidOutDebt: 60000,
     });
@@ -414,7 +411,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       orderId: f.order.id,
       deliveredAt,
       disputeDeadlineAt,
-      mode: 'EVIDENCE',
       actorId: f.admin.id,
       reason: 'Verified delivery',
       evidence: 'Signed handoff',

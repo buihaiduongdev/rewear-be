@@ -3,7 +3,6 @@ import z from 'zod';
 import { dateTimeSchema } from '@/common/schemas';
 import { vndAmountSchema } from '@/common/schemas/money.schema';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 
 import {
   DISPUTE_CASE_STATE,
@@ -105,7 +104,6 @@ export const returnParcelSchema = z.strictObject({
 
 export const returnLabelInputSchema = z
   .strictObject({
-    mode: z.enum(RECONCILIATION_MODE).default(RECONCILIATION_MODE.SIMULATION),
     waybillCode: trimmedTextSchema.min(1).max(128).optional(),
     instructions: trimmedTextSchema.min(1).max(1000).optional(),
     parcel: returnParcelSchema.optional(),
@@ -189,7 +187,6 @@ export const returnViewSchema = z.object({
   orderId: z.uuid(),
   productId: z.uuid(),
   state: returnStateSchema,
-  mode: z.enum(RECONCILIATION_MODE).nullable(),
   labelCode: z.string().nullable(),
   instructions: z.string().nullable(),
   handoverBy: dateTimeSchema.nullable(),

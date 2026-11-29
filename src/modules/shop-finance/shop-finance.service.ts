@@ -10,11 +10,9 @@ import {
   safeBalanceSchema,
   vndAmountSchema,
 } from '@/common/schemas/money.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import {
   type FinanceListInput,
   financeListSchema,
-  type ReconciliationMode,
 } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { shopRefundDeductions } from '@/modules/dispute/dispute-refund.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
@@ -34,7 +32,6 @@ export class ShopFinanceService {
     manager: EntityManager,
     order: Pick<Order, 'id' | 'shopId' | 'shippingFee'>,
     oneWayShippingFee: number,
-    mode: ReconciliationMode = RECONCILIATION_MODE.SIMULATION,
     actorId: string | null = null,
   ) {
     const twoWayCost = oneWayShippingFee * 2;
@@ -52,11 +49,7 @@ export class ShopFinanceService {
       type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
     });
     if (existing) {
-      if (
-        existing.shopId !== order.shopId ||
-        existing.mode !== mode ||
-        existing.amount !== twoWayCost
-      )
+      if (existing.shopId !== order.shopId || existing.amount !== twoWayCost)
         throw new ConflictException(
           'Shop COD shipping debit requires reconciliation',
         );
@@ -68,7 +61,6 @@ export class ShopFinanceService {
         shopId: order.shopId,
         orderId: order.id,
         collectionId: null,
-        mode,
         type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
         amount: twoWayCost,
         actorId,
@@ -78,7 +70,6 @@ export class ShopFinanceService {
 
   async view(userId: string, shopId: string, input: FinanceListInput) {
     const data = financeListSchema.parse(input);
-    const mode = data.mode ?? RECONCILIATION_MODE.EVIDENCE;
     const manager = this.db.manager;
     const owner = await manager.existsBy(ShopMember, {
       shopId,
@@ -88,21 +79,17 @@ export class ShopFinanceService {
     if (!owner)
       throw new ForbiddenException('Shop finance Owner access required');
     const [totals, history] = await Promise.all([
-      this.readTotals(manager, shopId, mode),
-      this.readHistory(manager, shopId, mode, data.offset ?? 0),
+      this.readTotals(manager, shopId),
+      this.readHistory(manager, shopId, data.offset ?? 0),
     ]);
-    return { shopId, mode, ...totals, ...history };
+    return { shopId, ...totals, ...history };
   }
 
-  private async readTotals(
-    manager: EntityManager,
-    shopId: string,
-    mode: ReconciliationMode,
-  ) {
+  private async readTotals(manager: EntityManager, shopId: string) {
     const [funding, deductions, payoutFunds] = await Promise.all([
-      this.readFundingTotals(manager, shopId, mode),
-      shopRefundDeductions(manager, shopId, mode),
-      readPayoutSources(manager, shopId, mode),
+      this.readFundingTotals(manager, shopId),
+      shopRefundDeductions(manager, shopId),
+      readPayoutSources(manager, shopId),
     ]);
     const { funded, released, releasedRefundDebit, pending } = funding;
     const lateDebit = deductions.settled - releasedRefundDebit;
@@ -128,11 +115,7 @@ export class ShopFinanceService {
     };
   }
 
-  private async readFundingTotals(
-    manager: EntityManager,
-    shopId: string,
-    mode: ReconciliationMode,
-  ) {
+  private async readFundingTotals(manager: EntityManager, shopId: string) {
     const [heldRow, releasedRow] = await Promise.all([
       manager
         .createQueryBuilder(ShopLedgerEntry, 'entry')
@@ -140,9 +123,8 @@ export class ShopFinanceService {
           'COALESCE(SUM(CASE WHEN entry.type = :debitType THEN 0 ELSE entry.amount END), 0)',
           'total',
         )
-        .where('entry.shopId = :shopId AND entry.mode = :mode', {
+        .where('entry.shopId = :shopId', {
           shopId,
-          mode,
           debitType: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
         })
         .getRawOne<{ total: string }>(),
@@ -150,9 +132,8 @@ export class ShopFinanceService {
         .createQueryBuilder(ShopSettlement, 'release')
         .select('COALESCE(SUM(release.amount),0)', 'total')
         .addSelect('COALESCE(SUM(release.refundDebit),0)', 'refundDebit')
-        .where('release.shopId = :shopId AND release.mode = :mode', {
+        .where('release.shopId = :shopId', {
           shopId,
-          mode,
         })
         .getRawOne<{ total: string; refundDebit: string }>(),
     ]);
@@ -167,11 +148,10 @@ export class ShopFinanceService {
   private async readHistory(
     manager: EntityManager,
     shopId: string,
-    mode: ReconciliationMode,
     offset: number,
   ) {
     const query = {
-      where: { shopId, mode },
+      where: { shopId },
       order: { createdAt: 'DESC' as const, id: 'DESC' as const },
       take: 100,
       skip: offset,
