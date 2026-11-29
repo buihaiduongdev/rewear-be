@@ -4,7 +4,7 @@ import { Interval } from '@nestjs/schedule';
 import { DataSource, EntityManager, In, LessThanOrEqual } from 'typeorm';
 
 import { PayosClient } from '@/infrastructure/payment/payos.client';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {

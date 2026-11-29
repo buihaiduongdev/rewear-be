@@ -1,7 +1,7 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 import type { PayoutSource } from '../schemas/payout.schema';
 import { ShopPayout } from './shop-payout.entity';

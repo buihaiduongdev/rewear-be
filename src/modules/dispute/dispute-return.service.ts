@@ -10,7 +10,7 @@ import { DataSource, EntityManager } from 'typeorm';
 
 import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
 import { shipmentPayloadSchema } from '@/infrastructure/shipping/schemas/ghn-shipment.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import { Order } from '@/modules/order/entities';
 import { assertShopOrderManager } from '@/modules/order/order.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';

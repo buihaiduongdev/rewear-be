@@ -3,7 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import { EntityManager } from 'typeorm';
 
 import { safeBalanceSchema } from '@/common/schemas/money.schema';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import {
   OPEN_DISPUTE_STATES,
   RETURN_STATE,

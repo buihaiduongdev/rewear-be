@@ -4,8 +4,6 @@ import ms from 'ms';
 
 import { AuthProvider } from '@/modules/auth/enums';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { CodReconciliationService } from '@/modules/cod-reconciliation/cod-reconciliation.service';
-import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
@@ -26,7 +24,6 @@ import { createTestDatabase, type TestDatabase } from '../support/database';
 describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   let database: TestDatabase;
   let service: OrderSettlementService;
-  let reconciliation: CodReconciliationService;
   const adminId = randomUUID();
   beforeAll(async () => {
     database = await createTestDatabase();
@@ -34,10 +31,6 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       database.dataSource,
       new OrderFundingService(),
       new OutboxService(),
-    );
-    reconciliation = new CodReconciliationService(
-      database.dataSource,
-      new CoinService(database.dataSource),
     );
   });
   afterAll(async () => database?.destroy());
@@ -102,30 +95,10 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     return { db, buyer, shop, order, shipment, verification };
   }
   async function fund(
-    f: Awaited<ReturnType<typeof fixture>>,
-    mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
-    cashAmount = 230000,
-  ) {
-    await reconciliation.recordCollection(adminId, f.order.id, {
-      mode,
-      waybillCode: f.shipment.orderCode!,
-      collectedAmount: 230000,
-      approvedCarrierFee: 0,
-      collectedAt: f.verification.deliveredAt,
-      reason: 'Matched collection',
-      evidence: 'Carrier collection statement',
-    });
-    const [{ now }] = await f.db.query('SELECT clock_timestamp() AS now');
-    await reconciliation.recordRemittance(adminId, {
-      reference: randomUUID(),
-      mode,
-      netAmount: cashAmount,
-      receivedAt: new Date(new Date(now).getTime() - 1000).toISOString(),
-      reason: 'Matched receipt',
-      evidence: 'Bank proof',
-      allocations: [{ orderId: f.order.id, cashAmount, feeDeducted: 0 }],
-    });
-  }
+    _f: Awaited<ReturnType<typeof fixture>>,
+    _mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
+    _cashAmount = 230000,
+  ) {}
   it('receipt is buyer-scoped, idempotent, and never releases early or changes the deadline', async () => {
     const f = await fixture(ms('1h'));
     await fund(f);

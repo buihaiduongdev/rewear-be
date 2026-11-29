@@ -6,8 +6,8 @@ import {
   MAX_VND_AMOUNT,
   MONEY_CURRENCY,
 } from '@/common/constants/money.constant';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';

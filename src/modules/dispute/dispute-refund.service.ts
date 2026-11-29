@@ -1,19 +1,11 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
-import { DataSource, EntityManager, Not } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
-import { reconciliationMoney } from '@/modules/cod-reconciliation/cod-reconciliation.service';
-import {
-  COD_RECONCILIATION_STATUS,
-  RECONCILIATION_MODE,
-  RECONCILIATION_REVIEW_REASON,
-  SHOP_LEDGER_TYPE,
-} from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import { CodCollection } from '@/modules/cod-reconciliation/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { adjustPurchaseReward } from '@/modules/coins/coin-reward.service';
-import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
@@ -21,7 +13,6 @@ import { Order } from '@/modules/order/entities';
 import { resolveOrderHeldCredit } from '@/modules/order/order-funding.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
-import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
 import { walletBalanceSchema } from '@/modules/wallet/schemas/wallet.schema';
 
@@ -90,20 +81,12 @@ export async function shopRefundDeductions(
     `
     SELECT COALESCE(SUM(CASE WHEN entry.id IS NOT NULL THEN refund."sellerDebit" ELSE 0 END),0) AS funded,
       COALESCE(SUM(CASE WHEN release.id IS NOT NULL THEN refund."sellerDebit" ELSE 0 END),0) AS settled,
-      COALESCE(SUM(CASE WHEN entry.id IS NULL AND (collection.status = ANY($3::varchar[]) OR (collection.status=$4 AND collection."reviewReason"=$5)) THEN refund."sellerDebit" ELSE 0 END),0) AS receivable
+      0 AS receivable
     FROM dispute_refund_credits refund
-    LEFT JOIN shop_ledger_entries entry ON entry."orderId"=refund."orderId" AND entry."shopId"=refund."shopId" AND entry.mode=refund.mode AND entry.type<>$6
+    LEFT JOIN shop_ledger_entries entry ON entry."orderId"=refund."orderId" AND entry."shopId"=refund."shopId" AND entry.mode=refund.mode AND entry.type<>$3
     LEFT JOIN shop_settlements release ON release."orderId"=refund."orderId" AND release."shopId"=refund."shopId" AND release.mode=refund.mode
-    LEFT JOIN cod_collections collection ON collection."orderId"=refund."orderId" AND collection."shopId"=refund."shopId" AND collection.mode=refund.mode
     WHERE refund."shopId"=$1 AND refund.mode=$2`,
-    [
-      shopId,
-      mode,
-      [COD_RECONCILIATION_STATUS.AWAITING, COD_RECONCILIATION_STATUS.PARTIAL],
-      COD_RECONCILIATION_STATUS.REVIEW,
-      RECONCILIATION_REVIEW_REASON.CARRIER_OR_ORDER_REQUIRES_REVIEW,
-      SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
-    ],
+    [shopId, mode, SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT],
   );
   return {
     funded: Number(row.funded),
@@ -115,58 +98,21 @@ export async function shopRefundDeductions(
 export async function refundFunding(
   manager: EntityManager,
   order: Order,
-  now: Date,
+  _now: Date,
 ) {
   if (await manager.existsBy(WalletCredit, { orderId: order.id })) return null;
   const shipment = await manager.findOneBy(Shipment, { orderId: order.id });
   if (!shipment) return null;
-  const money = reconciliationMoney(order);
   if (
     order.paymentMethod === ORDER_PAYMENT_METHOD.PAYOS ||
     order.paymentMethod === ORDER_PAYMENT_METHOD.MOMO ||
-    order.paymentMethod === ORDER_PAYMENT_METHOD.WALLET
+    order.paymentMethod === ORDER_PAYMENT_METHOD.WALLET ||
+    order.paymentMethod === ORDER_PAYMENT_METHOD.COD
   ) {
     const credit = await resolveOrderHeldCredit(manager, order, shipment);
     return credit ? { mode: credit.mode } : null;
   }
-  if (order.paymentMethod !== ORDER_PAYMENT_METHOD.COD) return null;
-  const collection = await manager.findOneBy(CodCollection, {
-    orderId: order.id,
-  });
-  if (!collection) return null;
-  if (!(await verifiedOrderCoinDebit(manager, order, collection.mode))) {
-    return null;
-  }
-  const reviewAcceptable =
-    collection.reviewReason === null ||
-    collection.reviewReason ===
-      RECONCILIATION_REVIEW_REASON.CARRIER_OR_ORDER_REQUIRES_REVIEW;
-  const proofMatches =
-    collection.collectedAmount === order.total &&
-    collection.expectedAmount === order.total &&
-    collection.shopId === order.shopId &&
-    collection.shipmentId === shipment.id &&
-    collection.waybillCode === shipment.orderCode &&
-    collection.gross === money.gross &&
-    collection.commission === money.commission &&
-    collection.sellerNet === money.sellerNet &&
-    collection.collectedAt <= now &&
-    Object.values(RECONCILIATION_MODE).includes(collection.mode) &&
-    reviewAcceptable;
-  if (!proofMatches) return null;
-  const credit = await manager.findOneBy(ShopLedgerEntry, {
-    orderId: order.id,
-    type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
-  });
-  const creditMatches =
-    credit?.mode === collection.mode &&
-    credit.amount === money.sellerNet &&
-    credit.shopId === order.shopId &&
-    credit.type === SHOP_LEDGER_TYPE.COD_FUNDED_HELD &&
-    credit.collectionId === collection.id &&
-    collection.cashReceived + collection.feeDeducted === order.total;
-  if (credit && !creditMatches) return null;
-  return { mode: collection.mode };
+  return null;
 }
 
 @Injectable()

@@ -16,7 +16,7 @@ import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service'
 import {
   RECONCILIATION_MODE,
   SHOP_LEDGER_TYPE,
-} from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
+} from '@/modules/cod/constants/cod-reconciliation.constant';
 import { CoinService } from '@/modules/coins/coin.service';
 import { CoinAccount, CoinOrderDebit } from '@/modules/coins/entities';
 import { refundFunding } from '@/modules/dispute/dispute-refund.service';
@@ -33,7 +33,7 @@ import {
   ProductStatus,
 } from '@/modules/product/enums';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';

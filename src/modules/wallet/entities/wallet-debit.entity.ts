@@ -10,8 +10,8 @@ import {
 
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { User } from '@/modules/user/entities';
 
 import { WalletCheckoutHold } from './wallet-checkout-hold.entity';

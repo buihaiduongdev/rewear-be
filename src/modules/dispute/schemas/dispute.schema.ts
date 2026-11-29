@@ -3,7 +3,7 @@ import z from 'zod';
 import { dateTimeSchema } from '@/common/schemas';
 import { vndAmountSchema } from '@/common/schemas/money.schema';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 
 import {
   DISPUTE_CASE_STATE,

@@ -6,7 +6,7 @@ import {
 
 import { DataSource, EntityManager, In } from 'typeorm';
 
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { Order } from '@/modules/order/entities';
 
 import { COIN_POLICY, COIN_RESERVATION_STATE } from './constants/coin.constant';

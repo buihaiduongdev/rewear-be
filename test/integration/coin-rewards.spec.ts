@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import ms from 'ms';
 
-import { CodReconciliationService } from '@/modules/cod-reconciliation/cod-reconciliation.service';
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
 import {
@@ -101,18 +100,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       codAmount: f.order.total,
       providerStatus: 'delivered',
     });
-    await new CodReconciliationService(
-      db,
-      new CoinService(db),
-    ).recordCollection(f.admin.id, f.order.id, {
-      mode,
-      waybillCode: shipment.orderCode!,
-      collectedAmount: f.order.total,
-      approvedCarrierFee: 0,
-      collectedAt: deliveredAt.toISOString(),
-      reason: 'Matched collection',
-      evidence: 'Signed collection statement',
-    });
     return {
       ...f,
       db,
@@ -126,18 +113,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     const f = await fixture('EVIDENCE', 10000);
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
       entitlement: 450,
-    });
-    const finance = new CodReconciliationService(f.db, new CoinService(f.db));
-    await finance.recordRemittance(f.admin.id, {
-      reference: randomUUID(),
-      mode: 'EVIDENCE',
-      netAmount: f.order.total,
-      receivedAt: new Date().toISOString(),
-      reason: 'Matched receipt',
-      evidence: 'Bank receipt',
-      allocations: [
-        { orderId: f.order.id, cashAmount: f.order.total, feeDeducted: 0 },
-      ],
     });
     const order = await f.db
       .getRepository(Order)

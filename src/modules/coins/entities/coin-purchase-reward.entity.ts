@@ -1,7 +1,7 @@
 import { Check, Column, Entity, Index } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 @Entity('coin_purchase_rewards')
 @Index(['orderId'], { unique: true })

@@ -10,18 +10,12 @@ import {
   safeBalanceSchema,
   vndAmountSchema,
 } from '@/common/schemas/money.schema';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import {
-  COD_RECONCILIATION_STATUS,
-  RECONCILIATION_MODE,
-  RECONCILIATION_REVIEW_REASON,
-} from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import { CodCollection } from '@/modules/cod-reconciliation/entities';
-import {
-  collectionViewSchema,
   type FinanceListInput,
   financeListSchema,
   type ReconciliationMode,
-} from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+} from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { shopRefundDeductions } from '@/modules/dispute/dispute-refund.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { Order } from '@/modules/order/entities';
@@ -139,7 +133,7 @@ export class ShopFinanceService {
     shopId: string,
     mode: ReconciliationMode,
   ) {
-    const [heldRow, pendingRow, releasedRow] = await Promise.all([
+    const [heldRow, releasedRow] = await Promise.all([
       manager
         .createQueryBuilder(ShopLedgerEntry, 'entry')
         .select(
@@ -151,30 +145,6 @@ export class ShopFinanceService {
           mode,
           debitType: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
         })
-        .getRawOne<{ total: string }>(),
-      manager
-        .createQueryBuilder(CodCollection, 'collection')
-        .select('COALESCE(SUM(collection.sellerNet),0)', 'total')
-        .where('collection.shopId = :shopId AND collection.mode = :mode', {
-          shopId,
-          mode,
-        })
-        .andWhere(
-          `(collection.status IN (:...statuses) OR (collection.status = :review AND collection.reviewReason = :reviewReason AND EXISTS (SELECT 1 FROM dispute_refund_credits refund WHERE refund."orderId" = collection."orderId" AND refund.mode = collection.mode)))`,
-          {
-            review: COD_RECONCILIATION_STATUS.REVIEW,
-            reviewReason:
-              RECONCILIATION_REVIEW_REASON.CARRIER_OR_ORDER_REQUIRES_REVIEW,
-            statuses: [
-              COD_RECONCILIATION_STATUS.AWAITING,
-              COD_RECONCILIATION_STATUS.PARTIAL,
-            ],
-          },
-        )
-        .andWhere(
-          'NOT EXISTS (SELECT 1 FROM shop_ledger_entries entry WHERE entry."orderId" = collection."orderId" AND entry.mode = collection.mode AND entry.type <> :debitType)',
-          { debitType: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT },
-        )
         .getRawOne<{ total: string }>(),
       manager
         .createQueryBuilder(ShopSettlement, 'release')
@@ -190,7 +160,7 @@ export class ShopFinanceService {
       funded: Number(heldRow?.total ?? 0),
       released: Number(releasedRow?.total ?? 0),
       releasedRefundDebit: Number(releasedRow?.refundDebit ?? 0),
-      pending: Number(pendingRow?.total ?? 0),
+      pending: 0,
     };
   }
 
@@ -206,9 +176,8 @@ export class ShopFinanceService {
       take: 100,
       skip: offset,
     };
-    const [entries, collections, settlements, refunds] = await Promise.all([
+    const [entries, settlements, refunds] = await Promise.all([
       manager.find(ShopLedgerEntry, query),
-      manager.find(CodCollection, query),
       manager.find(ShopSettlement, query),
       manager.find(DisputeRefundCredit, query),
     ]);
@@ -227,7 +196,7 @@ export class ShopFinanceService {
         amount,
         createdAt,
       })),
-      collections: collections.map((row) => collectionViewSchema.parse(row)),
+      collections: [],
     };
   }
 }

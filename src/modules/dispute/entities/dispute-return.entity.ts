@@ -1,7 +1,7 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 import type { ReturnState } from '../schemas/dispute.schema';
 import { DisputeDecision } from './dispute-decision.entity';

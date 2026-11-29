@@ -13,7 +13,6 @@ import {
   RECONCILIATION_REVIEW_REASON,
   SHOP_LEDGER_TYPE,
 } from '../constants/cod-reconciliation.constant';
-import type { CodCollection } from '../entities';
 
 export type ReconciliationMode =
   (typeof RECONCILIATION_MODE)[keyof typeof RECONCILIATION_MODE];
@@ -191,7 +190,3 @@ export type FinanceListInput = z.output<typeof financeListSchema>;
 
 export type CollectionContext = { order: Order; shipment: Shipment };
 export type RemittanceAllocationInput = RemittanceInput['allocations'][number];
-export type ValidatedRemittanceAllocation = {
-  collection: CodCollection;
-  allocation: RemittanceAllocationInput;
-};

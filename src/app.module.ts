@@ -14,7 +14,6 @@ import { CartModule } from './modules/cart';
 import { CategoryModule } from './modules/category';
 import { ChatModule } from './modules/chat/chat.module';
 import { CheckoutModule } from './modules/checkout/checkout.module';
-import { CodReconciliationModule } from './modules/cod-reconciliation/cod-reconciliation.module';
 import { CodModule } from './modules/cod/cod.module';
 import { CoinsModule } from './modules/coins/coins.module';
 import { ConfigModule, ConfigService } from './modules/config';
@@ -28,7 +27,6 @@ import { ProductModule } from './modules/product';
 import { RatingsModule } from './modules/ratings/ratings.module';
 import { ReportModule } from './modules/reports/report.module';
 import { ShipmentModule } from './modules/shipment/shipment.module';
-import { ShippingModule } from './modules/shipping/shipping.module';
 import { ShopModule } from './modules/shop';
 import { ShopFinanceModule } from './modules/shop-finance/shop-finance.module';
 import { ShopFollowModule } from './modules/shop-follows/shop-follow.module';
@@ -56,11 +54,9 @@ import { WishlistModule } from './modules/wishlist';
     CoinsModule,
     RatingsModule,
     ReportModule,
-    CodReconciliationModule,
     ShopFinanceModule,
     ShopFollowModule,
     ShopModule,
-    ShippingModule,
     ShipmentModule,
     ProductModule,
     MediaModule,

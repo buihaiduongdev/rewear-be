@@ -5,7 +5,7 @@ import type {
   CheckoutAddress,
   CheckoutItem,
 } from '@/modules/checkout/schemas/checkout.schema';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { WalletDebit } from '@/modules/wallet/entities';
 

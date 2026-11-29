@@ -2,8 +2,8 @@ import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { User } from '@/modules/user/entities';
 

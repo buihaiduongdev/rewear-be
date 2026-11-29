@@ -25,7 +25,7 @@ import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { ProductService } from '@/modules/product/product.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopFollowService } from '@/modules/shop-follows/shop-follow.service';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { UserAddress } from '@/modules/user-address/entities';

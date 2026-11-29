@@ -2,11 +2,11 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { safeBalanceSchema } from '@/common/schemas/money.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import {
   collectionViewSchema,
   vndSchema,
-} from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+} from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { refundCreditViewSchema } from '@/modules/dispute/schemas/refund-execution.schema';
 
 import { SHOP_LEDGER_ENTRY_TYPE } from '../constants/payout.constant';

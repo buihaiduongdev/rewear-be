@@ -2,13 +2,12 @@ import { ConflictException, Injectable } from '@nestjs/common';
 
 import { EntityManager, Not } from 'typeorm';
 
-import { reconciliationMoney } from '@/modules/cod-reconciliation/cod-reconciliation.service';
+import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
 import {
-  COD_RECONCILIATION_STATUS,
   RECONCILIATION_MODE,
   SHOP_LEDGER_TYPE,
-} from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import { CodCollection } from '@/modules/cod-reconciliation/entities';
+} from '@/modules/cod/constants/cod-reconciliation.constant';
+import { reconciliationMoneySchema } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { verifiedPayosCapture } from '@/modules/payment/payment.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -19,6 +18,26 @@ import { verifiedWalletCapture } from '@/modules/wallet/wallet-checkout.service'
 
 import { ORDER_PAYMENT_METHOD, ORDER_POLICY } from './constants/order.constant';
 import { Order } from './entities';
+
+export function reconciliationMoney(input: unknown) {
+  const parsed = reconciliationMoneySchema.safeParse(input);
+  if (!parsed.success) throw new ConflictException('Invalid order money');
+  const order = parsed.data;
+  const commission = Number(
+    order.items.reduce(
+      (sum, item) =>
+        sum +
+        (BigInt(item.price) * BigInt(order.commissionBasisPoints)) /
+          BigInt(BASIS_POINTS_SCALE),
+      0n,
+    ),
+  );
+  return {
+    gross: order.subtotal,
+    commission,
+    sellerNet: order.subtotal - commission,
+  };
+}
 
 export async function resolveOrderHeldCredit(
   manager: EntityManager,
@@ -93,40 +112,46 @@ async function resolveWalletCredit(
 async function resolveCodCredit(
   manager: EntityManager,
   order: Order,
-  shipment: Shipment,
+  _shipment: Shipment,
   sellerNet: number,
 ) {
-  const collection = await manager.findOneBy(CodCollection, {
-    orderId: order.id,
-  });
-  if (!collection) return null;
-  if (!(await verifiedOrderCoinDebit(manager, order, collection.mode)))
+  if (!order.deliveryObservedAt) return null;
+  if (
+    !(await verifiedOrderCoinDebit(
+      manager,
+      order,
+      RECONCILIATION_MODE.SIMULATION,
+    ))
+  ) {
     return null;
-  const hasFullReceipt =
-    collection.cashReceived + collection.feeDeducted === order.total;
-  const fundingVerified =
-    collection.status === COD_RECONCILIATION_STATUS.FUNDED_HELD &&
-    collection.reviewReason === null &&
-    collection.collectedAmount === order.total &&
-    collection.expectedAmount === order.total &&
-    collection.shopId === order.shopId &&
-    collection.shipmentId === shipment.id &&
-    collection.waybillCode === shipment.orderCode &&
-    collection.sellerNet === sellerNet &&
-    hasFullReceipt;
-  if (!fundingVerified) return null;
-  const credit = await manager.findOneBy(ShopLedgerEntry, {
+  }
+  let credit = await manager.findOneBy(ShopLedgerEntry, {
     orderId: order.id,
     type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
   });
+  if (!credit) {
+    credit = await manager.save(
+      ShopLedgerEntry,
+      manager.create(ShopLedgerEntry, {
+        orderId: order.id,
+        shopId: order.shopId,
+        collectionId: null,
+        mode: RECONCILIATION_MODE.SIMULATION,
+        type: SHOP_LEDGER_TYPE.COD_FUNDED_HELD,
+        amount: sellerNet,
+        actorId: null,
+      }),
+    );
+  }
   const creditMatches =
-    credit &&
     credit.type === SHOP_LEDGER_TYPE.COD_FUNDED_HELD &&
-    credit.collectionId === collection.id &&
+    credit.collectionId === null &&
     credit.shopId === order.shopId &&
-    credit.mode === collection.mode &&
+    credit.mode === RECONCILIATION_MODE.SIMULATION &&
     credit.amount === sellerNet;
-  return creditMatches ? credit : null;
+  if (!creditMatches)
+    throw new ConflictException('Shop funding requires reconciliation');
+  return credit;
 }
 
 async function resolvePayosCredit(

@@ -2,8 +2,8 @@ import { ConflictException } from '@nestjs/common';
 
 import { EntityManager } from 'typeorm';
 
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
+import { RECONCILIATION_MODE } from '@/modules/cod/constants/cod-reconciliation.constant';
+import type { ReconciliationMode } from '@/modules/cod/schemas/cod-reconciliation.schema';
 
 import { WALLET_HOLD_STATE } from './constants/wallet.constant';
 import { WalletAccount, WalletCheckoutHold } from './entities';

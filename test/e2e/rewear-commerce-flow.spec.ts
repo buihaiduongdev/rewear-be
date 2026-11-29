@@ -28,7 +28,7 @@ import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import { Category } from '@/modules/category/entities';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { UserAddress } from '@/modules/user-address/entities';
