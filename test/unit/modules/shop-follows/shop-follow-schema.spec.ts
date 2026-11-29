@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import z from 'zod';
 
-import * as schemas from '@/modules/shop-follows/schemas/shop-follow.schema';
+import * as schemas from '@/modules/shop/schemas/shop.schema';
 
 describe('Shop Follow contracts', () => {
   it('bounds pagination and rejects client-supplied ownership', () => {

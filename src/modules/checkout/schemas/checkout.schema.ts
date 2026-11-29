@@ -3,7 +3,6 @@ import z from 'zod';
 import { MONEY_CURRENCY } from '@/common/constants/money.constant';
 import { dateTimeSchema } from '@/common/schemas';
 import { resolvedShippingPackageSchema } from '@/common/schemas/shipping-package.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
 
 import {
   CHECKOUT_MAX_ITEMS,
@@ -70,7 +69,6 @@ export type CheckoutItem = Omit<
 export const checkoutSchema = z.object({
   identityReviewRequired: z.boolean().default(false),
   coinDiscount: z.number().int().nonnegative().default(0),
-  coinMode: z.enum(RECONCILIATION_MODE).nullable().default(null),
   id: z.uuid(),
   status: z.enum(CHECKOUT_STATUS),
   expiresAt: dateTimeSchema.nullable(),
@@ -97,7 +95,6 @@ export const checkoutSchema = z.object({
 export const selectCheckoutCoinsSchema = z.strictObject({
   requestId: z.uuid(),
   amount: z.number().int().nonnegative(),
-  mode: z.enum(RECONCILIATION_MODE),
 });
 export type SelectCheckoutCoinsInput = z.infer<
   typeof selectCheckoutCoinsSchema

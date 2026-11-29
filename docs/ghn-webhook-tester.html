@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GHN Webhook Tester (Demo)</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; max-width: 560px; margin: 40px auto; padding: 0 16px; color: #111; }
+      h1 { font-size: 20px; margin-bottom: 16px; }
+      label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+      input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+      .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+      button { padding: 8px 14px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; }
+      button:hover { background: #f3f4f6; }
+      button.primary { background: #111827; color: #fff; border-color: #111827; }
+      button.primary:hover { background: #374151; }
+      pre { margin-top: 16px; padding: 12px; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; font-size: 13px; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>GHN Webhook Tester (Demo)</h1>
+    <label for="baseUrl">Backend URL</label>
+    <input id="baseUrl" value="http://localhost:3000" />
+
+    <label for="orderCode">Mã vận đơn GHN (OrderCode)</label>
+    <input id="orderCode" placeholder="VD: L47V89" />
+
+    <label for="clientOrderCode">Shipment ID (ClientOrderCode - tùy chọn)</label>
+    <input id="clientOrderCode" placeholder="UUID (bỏ trống nếu nhập OrderCode)" />
+
+    <div class="buttons">
+      <button onclick="send('picking')">picking (Đang lấy)</button>
+      <button onclick="send('picked')">picked (Đã lấy)</button>
+      <button onclick="send('delivering')">delivering (Đang giao)</button>
+      <button class="primary" onclick="send('delivered')">delivered (Đã giao)</button>
+      <button onclick="send('delivery_fail')">delivery_fail</button>
+      <button onclick="send('returned')">returned</button>
+      <button onclick="send('cancel')">cancel</button>
+    </div>
+
+    <pre id="out">Sẵn sàng. Nhập OrderCode hoặc ClientOrderCode rồi chọn trạng thái.</pre>
+
+    <script>
+      async function send(status) {
+        const out = document.getElementById('out');
+        const baseUrl = document.getElementById('baseUrl').value.replace(/\/$/, '');
+        const orderCode = document.getElementById('orderCode').value.trim();
+        const clientOrderCode = document.getElementById('clientOrderCode').value.trim();
+        if (!orderCode && !clientOrderCode) {
+          out.textContent = 'Nhập OrderCode hoặc ClientOrderCode trước.';
+          return;
+        }
+        const body = { OrderCode: orderCode || 'DEMO', Status: status };
+        if (clientOrderCode) body.ClientOrderCode = clientOrderCode;
+        out.textContent = `Đang gửi ${status}...`;
+        try {
+          const res = await fetch(`${baseUrl}/api/shipments/ghn/webhook`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const data = await res.json();
+          out.textContent = `HTTP ${res.status}\n` + JSON.stringify(data, null, 2);
+        } catch (err) {
+          out.textContent = `Lỗi: ${err.message}`;
+        }
+      }
+    </script>
+  </body>
+</html>

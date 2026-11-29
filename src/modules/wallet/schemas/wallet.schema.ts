@@ -9,7 +9,6 @@ import {
   safeBalanceSchema,
   vndAmountSchema,
 } from '@/common/schemas/money.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
 import { refundCreditViewSchema } from '@/modules/dispute/schemas/refund-execution.schema';
 
 import {
@@ -50,9 +49,7 @@ export type WalletQueryInput = z.infer<typeof walletQuerySchema>;
 
 export const walletViewSchema = z.object({
   balance: walletBalanceSchema,
-  simulationBalance: walletBalanceSchema,
   heldBalance: walletBalanceSchema,
-  simulationHeldBalance: walletBalanceSchema,
   disputeRefunds: z.array(refundCreditViewSchema),
   currency: z.literal(MONEY_CURRENCY.VND),
   credits: z.array(
@@ -62,7 +59,6 @@ export const walletViewSchema = z.object({
       paymentRefundId: z.uuid().nullable().optional(),
       amount: vndAmountSchema.positive(),
       reason: z.enum(WALLET_CREDIT_REASON),
-      mode: z.enum(RECONCILIATION_MODE).nullable(),
       createdAt: dateTimeSchema,
     }),
   ),
@@ -70,7 +66,6 @@ export const walletViewSchema = z.object({
 
 export const reserveWalletCheckoutSchema = z.strictObject({
   expectedTotal: z.number().int().positive().max(MAX_VND_AMOUNT),
-  mode: z.enum(RECONCILIATION_MODE).default(RECONCILIATION_MODE.EVIDENCE),
 });
 export type ReserveWalletCheckoutInput = z.infer<
   typeof reserveWalletCheckoutSchema
@@ -80,7 +75,6 @@ export const walletCheckoutViewSchema = z.object({
   id: z.uuid(),
   checkoutId: z.uuid(),
   amount: z.number().int().positive(),
-  mode: z.enum(RECONCILIATION_MODE),
   state: z.enum(WALLET_HOLD_STATE),
   expiresAt: dateTimeSchema,
   capturedAt: dateTimeSchema.nullable(),

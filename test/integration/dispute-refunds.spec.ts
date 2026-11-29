@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 
 import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { CodReconciliationService } from '@/modules/cod-reconciliation/cod-reconciliation.service';
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
 import { CoinAccount, CoinPurchaseReward } from '@/modules/coins/entities';
@@ -68,19 +67,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       quotedParcel: {} as Shipment['quotedParcel'],
       codAmount: f.order.total,
       providerStatus: 'delivered',
-    });
-    await db.getRepository(Order).update(f.order.id, { status: 'delivered' });
-    await new CodReconciliationService(
-      db,
-      new CoinService(db),
-    ).recordCollection(f.admin.id, f.order.id, {
-      mode,
-      waybillCode: shipment.orderCode!,
-      collectedAmount: f.order.total,
-      approvedCarrierFee: 0,
-      collectedAt: f.order.deliveryObservedAt!.toISOString(),
-      reason: 'Verified COD',
-      evidence: 'Matched signed collection statement',
     });
     await db.getRepository(Order).update(f.order.id, { status: 'dispute' });
     const decision = await adjudication.decide(f.admin.id, f.issue.id, {
@@ -170,7 +156,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       await f.db
         .getRepository(Order)
         .update(ord.id, { createdAt: new Date(collectedAt.getTime() - 60000) });
-      const ship = await f.db.getRepository(Shipment).save({
+      await f.db.getRepository(Shipment).save({
         orderId: ord.id,
         state: 'BOOKED',
         orderCode: randomUUID(),
@@ -179,18 +165,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
         quotedParcel: {} as Shipment['quotedParcel'],
         codAmount: ord.total,
         providerStatus: 'delivered',
-      });
-      await new CodReconciliationService(
-        f.db,
-        new CoinService(f.db),
-      ).recordCollection(f.admin.id, ord.id, {
-        mode: 'EVIDENCE',
-        waybillCode: ship.orderCode!,
-        collectedAmount: ord.total,
-        approvedCarrierFee: 0,
-        collectedAt: collectedAt.toISOString(),
-        reason: 'Verified COD',
-        evidence: 'Signed proof',
       });
       await f.db.getRepository(Order).update(ord.id, { status: 'dispute' });
       const c = await f.db.getRepository(DisputeCase).save({
@@ -257,7 +231,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       orderId: f.order.id,
       deliveredAt,
       disputeDeadlineAt,
-      mode: 'EVIDENCE',
       actorId: f.admin.id,
       reason: 'Verified delivery',
       evidence: 'Signed handoff',
@@ -301,20 +274,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     const f = await fundedCodFixture('EVIDENCE', 40000);
     await adjudication.refreshIssue(f.issue.id);
 
-    await new CodReconciliationService(
-      f.db,
-      new CoinService(f.db),
-    ).recordRemittance(f.admin.id, {
-      reference: randomUUID(),
-      mode: 'EVIDENCE',
-      netAmount: f.order.total,
-      receivedAt: new Date().toISOString(),
-      reason: 'Received order cash',
-      evidence: 'Bank receipt',
-      allocations: [
-        { orderId: f.order.id, cashAmount: f.order.total, feeDeducted: 0 },
-      ],
-    });
     const settlement = new OrderSettlementService(
       f.db,
       new OrderFundingService(),
@@ -322,7 +281,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     );
     await settlement.verifyDelivery(f.admin.id, f.order.id, {
       deliveredAt: f.order.deliveryObservedAt!.toISOString(),
-      mode: 'EVIDENCE',
       reason: 'Verified delivery timestamp',
       evidence: 'Carrier receipt',
     });
@@ -337,7 +295,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     });
   });
 
-  it('isolates PayOS refunds into simulationBalance and blocks cancellation refund overlap', async () => {
+  it('credits PayOS refunds into balance and blocks cancellation refund overlap', async () => {
     const f = await fundedCodFixture();
     const checkout = await f.db.getRepository(Checkout).save({
       buyerId: f.buyer.id,
@@ -381,7 +339,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       await f.db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: f.buyer.id }),
-    ).toMatchObject({ balance: 0, simulationBalance: 100001 });
+    ).toMatchObject({ balance: 100001 });
 
     // Cancellation overlap check on another order
     const cancelled = await fundedCodFixture();
@@ -412,7 +370,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       orderId: f.order.id,
       shopId: f.shop.id,
       collectionId: null,
-      mode: 'EVIDENCE',
       type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
       amount: 60000,
       actorId: f.admin.id,
@@ -428,25 +385,10 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     const finance = new ShopFinanceService(f.db);
     const awaitingView = await finance.view(f.owner.id, f.shop.id, {});
     expect(awaitingView).toMatchObject({
-      held: 0,
-      receivable: 58201,
+      held: 58201,
+      receivable: 0,
       shippingDebit: 60000,
       paidOutDebt: 60000,
-    });
-
-    await new CodReconciliationService(
-      f.db,
-      new CoinService(f.db),
-    ).recordRemittance(f.admin.id, {
-      reference: randomUUID(),
-      mode: 'EVIDENCE',
-      netAmount: f.order.total,
-      receivedAt: new Date().toISOString(),
-      reason: 'Received order cash alongside shipping debit',
-      evidence: 'Bank receipt',
-      allocations: [
-        { orderId: f.order.id, cashAmount: f.order.total, feeDeducted: 0 },
-      ],
     });
 
     const fundedView = await finance.view(f.owner.id, f.shop.id, {});
@@ -469,7 +411,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       orderId: f.order.id,
       deliveredAt,
       disputeDeadlineAt,
-      mode: 'EVIDENCE',
       actorId: f.admin.id,
       reason: 'Verified delivery',
       evidence: 'Signed handoff',

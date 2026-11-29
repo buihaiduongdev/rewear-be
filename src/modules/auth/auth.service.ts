@@ -29,13 +29,6 @@ import type {
 } from './schemas/auth-input.schema';
 import type { JwtPayload, RefreshJwtPayload } from './types';
 
-type TokenPair = {
-  accessToken: string;
-  refreshToken: string;
-  user: Pick<User, 'id' | 'email' | 'fullName' | 'role'>;
-};
-type Message = { message: string };
-
 @Injectable()
 export class AuthService {
   constructor(
@@ -61,13 +54,11 @@ export class AuthService {
     return user;
   }
 
-  async login(user: User): Promise<TokenPair> {
+  async login(user: User) {
     return this.issueTokenPair(user);
   }
 
-  async refresh({
-    refreshToken: rawToken,
-  }: RefreshTokenInput): Promise<TokenPair> {
+  async refresh({ refreshToken: rawToken }: RefreshTokenInput) {
     let payload: RefreshJwtPayload;
     try {
       payload = await this.jwtService.verifyAsync<RefreshJwtPayload>(rawToken, {
@@ -103,9 +94,7 @@ export class AuthService {
     });
   }
 
-  async logout({
-    refreshToken: rawToken,
-  }: RefreshTokenInput): Promise<Message> {
+  async logout({ refreshToken: rawToken }: RefreshTokenInput) {
     await this.refreshTokenRepository.update(
       { tokenHash: this.hashToken(rawToken), revokedAt: IsNull() },
       { revokedAt: new Date() },
@@ -113,7 +102,7 @@ export class AuthService {
     return { message: 'Logged out successfully' };
   }
 
-  async verifyEmail({ token: rawToken }: VerifyEmailInput): Promise<Message> {
+  async verifyEmail({ token: rawToken }: VerifyEmailInput) {
     await this.consumeAuthToken(
       rawToken,
       AuthTokenType.VERIFY_EMAIL,
@@ -126,7 +115,7 @@ export class AuthService {
     return { message: 'Email verified successfully' };
   }
 
-  async resendVerification(input: ResendVerificationInput): Promise<Message> {
+  async resendVerification(input: ResendVerificationInput) {
     const user = await this.userService.findByEmail(input.email);
     if (!user) {
       return {
@@ -148,7 +137,7 @@ export class AuthService {
     return { message: 'Verification email sent successfully.' };
   }
 
-  async forgotPassword(input: ForgotPasswordInput): Promise<Message> {
+  async forgotPassword(input: ForgotPasswordInput) {
     const user = await this.userService.findByEmail(input.email);
     if (user?.provider === AuthProvider.CREDENTIALS) {
       const token = await this.issueAuthToken(
@@ -163,7 +152,7 @@ export class AuthService {
     };
   }
 
-  async resetPassword(input: ResetPasswordInput): Promise<Message> {
+  async resetPassword(input: ResetPasswordInput) {
     const password = await argon2.hash(input.newPassword);
     await this.consumeAuthToken(
       input.token,
@@ -184,7 +173,7 @@ export class AuthService {
   private async issueTokenPair(
     user: User,
     refreshRepository = this.refreshTokenRepository,
-  ): Promise<TokenPair> {
+  ) {
     const tokenId = randomUUID();
     const payload: JwtPayload = {
       sub: user.id,

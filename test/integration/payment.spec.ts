@@ -25,7 +25,7 @@ import {
   ProductModerationStatus,
   ProductStatus,
 } from '@/modules/product/enums';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
@@ -400,8 +400,8 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       (await db.getRepository(Product).findOneByOrFail({ id: product.id }))
         .status,
     ).toBe(ProductStatus.ACTIVE);
-    expect(
-      (await new WalletService(db).mine(buyer.id, {})).simulationBalance,
-    ).toBe(230000);
+    expect((await new WalletService(db).mine(buyer.id, {})).balance).toBe(
+      230000,
+    );
   });
 });

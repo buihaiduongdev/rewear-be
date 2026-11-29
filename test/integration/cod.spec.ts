@@ -33,7 +33,7 @@ import {
   ProductModerationStatus,
   ProductStatus,
 } from '@/modules/product/enums';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
@@ -200,7 +200,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     ).selectCoins(f.buyer.id, f.checkout.id, {
       requestId: randomUUID(),
       amount: 20000,
-      mode: 'EVIDENCE',
     });
     const [order] = await cod.place(f.buyer.id, f.checkout.id, {
       expectedTotal: 210000,
@@ -210,7 +209,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       shippingFee: 30000,
       total: 210000,
       coinDiscount: 20000,
-      coinMode: 'EVIDENCE',
     });
     expect(
       await f.db.getRepository(CoinOrderDebit).countBy({ orderId: order.id }),
@@ -527,7 +525,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     expect(savedProduct.reservedOrderId).toBeNull();
     const wallet = await new WalletService(f.db).mine(f.buyer.id, {});
     expect(wallet.balance).toBe(0);
-    expect(wallet.simulationBalance).toBe(0);
   });
 
   it('counts self-cancelled checkouts once and restricts new COD after five while allowing old-order reads', async () => {

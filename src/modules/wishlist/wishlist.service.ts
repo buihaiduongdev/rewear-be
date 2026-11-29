@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 
 import { DataSource } from 'typeorm';
 
@@ -70,13 +70,10 @@ export class WishlistService {
     };
   }
 
-  async add(userId: string, productId: string): Promise<WishlistView> {
-    const product = await this.dataSource
+  async add(userId: string, productId: string): Promise<void> {
+    await this.dataSource
       .getRepository(Product)
-      .findOneBy({ id: productId });
-    if (!product) {
-      throw new NotFoundException('Product not found');
-    }
+      .findOneByOrFail({ id: productId });
 
     await this.dataSource
       .createQueryBuilder()
@@ -85,15 +82,11 @@ export class WishlistService {
       .values({ userId, productId })
       .orIgnore()
       .execute();
-
-    return this.findMine(userId);
   }
 
-  async remove(userId: string, productId: string): Promise<WishlistView> {
+  async remove(userId: string, productId: string): Promise<void> {
     await this.dataSource
       .getRepository(WishlistItem)
       .delete({ userId, productId });
-
-    return this.findMine(userId);
   }
 }

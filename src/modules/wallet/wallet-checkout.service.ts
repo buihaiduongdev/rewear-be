@@ -34,9 +34,9 @@ import { WALLET_HOLD_STATE } from './constants/wallet.constant';
 import { WalletAccount, WalletCheckoutHold, WalletDebit } from './entities';
 import { walletBalanceSchema } from './schemas/wallet.schema';
 import type { ReserveWalletCheckoutInput } from './schemas/wallet.schema';
-import { releaseWalletHold, walletPoolFields } from './wallet-hold.helper';
+import { releaseWalletHold } from './wallet-hold.helper';
 
-export { releaseWalletHold, walletPoolFields };
+export { releaseWalletHold };
 
 export function walletCheckoutTotal(
   orders: { subtotal: number; shippingFee: number; coinDiscount?: number }[],
@@ -85,7 +85,6 @@ export async function verifiedWalletCapture(
     hold.capturedAt &&
     hold.buyerId === debit.buyerId &&
     hold.checkoutId === debit.checkoutId &&
-    hold.mode === debit.mode &&
     hold.amount === debit.amount &&
     hold.amount ===
       hold.orders.reduce(
@@ -108,8 +107,6 @@ export async function verifiedWalletCapture(
     order.total ===
       order.subtotal + order.shippingFee - (order.coinDiscount ?? 0) &&
     (snapshot.coinDiscount ?? 0) === (order.coinDiscount ?? 0) &&
-    (snapshot.coinMode ?? null) === (order.coinMode ?? null) &&
-    (!(order.coinDiscount ?? 0) || order.coinMode === debit.mode) &&
     JSON.stringify(snapshot.items) === JSON.stringify(order.items) &&
     JSON.stringify(snapshot.address) === JSON.stringify(order.address);
   return captureMatches && checkoutMatches && snapshotMatches ? debit : null;
@@ -190,8 +187,6 @@ export class WalletCheckoutService {
         throw new ConflictException(
           'Resolve external payment before choosing wallet',
         );
-      if ((checkout.coinDiscount ?? 0) > 0 && checkout.coinMode !== input.mode)
-        throw new ConflictException('Wallet and coins must use the same mode');
       const orders = await this.paymentPricing.snapshot(
         manager,
         checkout,
@@ -209,16 +204,15 @@ export class WalletCheckoutService {
         where: { userId: buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      const [available, held] = walletPoolFields(input.mode);
-      if (!account || account[available] < amount)
+      if (!account || account.balance < amount)
         throw new ConflictException('Insufficient verified wallet funds');
       if (
-        !walletBalanceSchema.safeParse(account[available] + account[held])
+        !walletBalanceSchema.safeParse(account.balance + account.heldBalance)
           .success
       )
         throw new ConflictException('Wallet balance requires reconciliation');
-      account[available] -= amount;
-      account[held] += amount;
+      account.balance -= amount;
+      account.heldBalance += amount;
       await manager.save(account);
       checkout.walletPaymentSelected = true;
       checkout.walletSelectedAt = now;
@@ -228,7 +222,6 @@ export class WalletCheckoutService {
         manager.create(WalletCheckoutHold, {
           checkoutId,
           buyerId,
-          mode: input.mode,
           state: WALLET_HOLD_STATE.HELD,
           amount,
           orders,
@@ -300,7 +293,6 @@ export class WalletCheckoutService {
         manager,
         checkout.id,
         createdOrders,
-        hold.mode,
         stockCheckedAt,
       );
       checkout.status = CHECKOUT_STATUS.PAID;
@@ -330,13 +322,13 @@ export class WalletCheckoutService {
       where: { userId: hold.buyerId },
       lock: { mode: 'pessimistic_write' },
     });
-    const [available, held] = walletPoolFields(hold.mode);
     if (
-      account[held] < hold.amount ||
-      !walletBalanceSchema.safeParse(account[available] + account[held]).success
+      account.heldBalance < hold.amount ||
+      !walletBalanceSchema.safeParse(account.balance + account.heldBalance)
+        .success
     )
       throw new ConflictException('Wallet hold requires reconciliation');
-    account[held] -= hold.amount;
+    account.heldBalance -= hold.amount;
     await manager.save(account);
     const debit = await manager.save(
       WalletDebit,
@@ -344,7 +336,6 @@ export class WalletCheckoutService {
         holdId: hold.id,
         buyerId: hold.buyerId,
         checkoutId: hold.checkoutId,
-        mode: hold.mode,
         amount: hold.amount,
       }),
     );

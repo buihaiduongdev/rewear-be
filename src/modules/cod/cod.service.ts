@@ -207,7 +207,6 @@ export class CodService {
           manager,
           order,
           shipment.carrierFee ?? order.shippingFee,
-          data.mode,
           adminId,
         );
       } else {

@@ -27,7 +27,6 @@ import {
   type RatingInput,
   ratingInputSchema,
   ratingListSchema,
-  type RatingMode,
   type RatingModerationInput,
   ratingModerationSchema,
   ratingReplySchema,
@@ -47,15 +46,15 @@ export class RatingsController {
   shop(
     @Param('shopId', { schema: uuidSchema }) shopId: string,
     @Query({ schema: ratingListSchema })
-    query: { mode: RatingMode; offset: number },
+    query: { offset: number },
   ) {
-    return this.ratings.publicShop(shopId, query.mode, query.offset);
+    return this.ratings.publicShop(shopId, query.offset);
   }
   @Get('mine')
   @Serialize(z.array(privateRatingSchema))
   mine(
     @CurrentUser() user: User,
-    @Query({ schema: ratingListSchema.omit({ mode: true }) })
+    @Query({ schema: ratingListSchema })
     query: { offset: number },
   ) {
     return this.ratings.mine(user.id, query.offset);
@@ -74,7 +73,7 @@ export class RatingsController {
   history(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
-    @Query({ schema: ratingListSchema.omit({ mode: true }) })
+    @Query({ schema: ratingListSchema })
     query: { offset: number },
   ) {
     return this.ratings.history(user.id, id, query.offset);
@@ -96,7 +95,7 @@ export class RatingsController {
   replyHistory(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
-    @Query({ schema: ratingListSchema.omit({ mode: true }) })
+    @Query({ schema: ratingListSchema })
     query: { offset: number },
   ) {
     return this.ratings.replyHistory(user.id, id, query.offset);

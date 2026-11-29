@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -19,13 +18,7 @@ import { ShopStatus } from '@/modules/shop/enums';
 import { CHAT_SIDE } from './constants/chat.constant';
 import { ChatConversation, ChatMessage } from './entities';
 import { ChatMessageMedia } from './entities/chat-message-media.entity';
-import {
-  type ChatPageInput,
-  type ChatSide,
-  chatUploadSchema,
-  type SendChatInput,
-  sendChatSchema,
-} from './schemas/chat.schema';
+import { type ChatPageInput, type SendChatInput } from './schemas/chat.schema';
 
 @Injectable()
 export class ChatService {
@@ -37,74 +30,59 @@ export class ChatService {
     private readonly storage: StorageService,
   ) {}
 
-  async open(buyerId: string, shopId: string) {
-    const manager = this.db.manager;
-    let row = await manager.findOneBy(ChatConversation, { buyerId, shopId });
-    if (!row) {
-      const shopCheck = await manager
-        .createQueryBuilder(Shop, 'shop')
-        .leftJoin(
-          ShopMember,
-          'member',
-          'member.shopId = shop.id AND member.userId = :buyerId',
-          { buyerId },
-        )
-        .select('shop.status', 'status')
-        .addSelect('member.id', 'memberId')
-        .where('shop.id = :shopId', { shopId })
-        .getRawOne<{ status: ShopStatus; memberId: string | null }>();
-      if (shopCheck?.status !== ShopStatus.ACTIVE) {
-        throw new ForbiddenException('Shop is not accepting new chat messages');
-      }
-      if (shopCheck.memberId) {
-        throw new BadRequestException(
-          'Shop members cannot open a buyer conversation with their own Shop',
-        );
-      }
-      await manager
-        .createQueryBuilder()
-        .insert()
-        .into(ChatConversation)
-        .values({ buyerId, shopId })
-        .orIgnore()
-        .execute();
-      row = await manager.findOneByOrFail(ChatConversation, {
-        buyerId,
-        shopId,
-      });
+  async openConversation(buyerId: string, shopId: string) {
+    const existing = await this.db.manager.findOneBy(ChatConversation, {
+      buyerId,
+      shopId,
+    });
+    if (existing) return existing;
+
+    const canOpen = await this.db.manager
+      .createQueryBuilder(Shop, 'shop')
+      .leftJoin(
+        ShopMember,
+        'member',
+        'member.shopId = shop.id AND member.userId = :buyerId',
+        { buyerId },
+      )
+      .where(
+        'shop.id = :shopId AND shop.status = :status AND member.id IS NULL',
+        { shopId, status: ShopStatus.ACTIVE },
+      )
+      .getExists();
+    if (!canOpen) {
+      throw new ForbiddenException('Cannot open chat with this shop');
     }
-    return row;
+
+    const { raw } = await this.db.manager
+      .createQueryBuilder()
+      .insert()
+      .into(ChatConversation)
+      .values({ buyerId, shopId })
+      .orUpdate(['buyerId'], ['buyerId', 'shopId'])
+      .returning('*')
+      .execute();
+    return raw[0] as ChatConversation;
   }
 
-  async detail(userId: string, id: string) {
-    const { row, side } = await this.loadConversation(
-      this.db.manager,
-      userId,
-      id,
-    );
-    const unreadMap = await this.unreadCounts(
-      this.db.manager,
-      [row.id],
-      userId,
-    );
-    return this.conversationView(row, side, unreadMap.get(row.id) ?? 0);
+  async getConversation(userId: string, id: string) {
+    const { row } = await this.getAuthorizedConversation(userId, id);
+    return (await this.toConversationViews([row], userId))[0];
   }
 
-  async list(userId: string, input: ChatPageInput) {
-    const manager = this.db.manager;
-    const member = await manager.findOneBy(ShopMember, { userId });
+  async listConversations(userId: string, input: ChatPageInput) {
+    const member = await this.db.manager.findOneBy(ShopMember, { userId });
     const shopId =
       member &&
       (await this.authorization.hasPermission(
         userId,
         member.shopId,
         SHOP_PERMISSIONS.CHAT_MANAGE,
-        manager,
       ))
         ? member.shopId
         : null;
 
-    const [rows, total] = await manager
+    const [rows, total] = await this.db.manager
       .createQueryBuilder(ChatConversation, 'conversation')
       .leftJoinAndSelect('conversation.buyer', 'buyer')
       .leftJoinAndSelect('conversation.shop', 'shop')
@@ -122,26 +100,16 @@ export class ChatService {
 
     if (!rows.length) return { items: [], total, ...input };
 
-    const unreadMap = await this.unreadCounts(
-      manager,
-      rows.map((r) => r.id),
-      userId,
-    );
-
-    const items = rows.map((row) =>
-      this.conversationView(
-        row,
-        row.buyerId === userId ? CHAT_SIDE.BUYER : CHAT_SIDE.SHOP,
-        unreadMap.get(row.id) ?? 0,
-      ),
-    );
-    return { items, total, ...input };
+    return {
+      items: await this.toConversationViews(rows, userId),
+      total,
+      ...input,
+    };
   }
 
-  async messages(userId: string, id: string, input: ChatPageInput) {
-    const manager = this.db.manager;
-    await this.loadConversation(manager, userId, id);
-    const [rows, total] = await manager
+  async listMessages(userId: string, id: string, input: ChatPageInput) {
+    await this.getAuthorizedConversation(userId, id);
+    const [rows, total] = await this.db.manager
       .createQueryBuilder(ChatMessage, 'message')
       .where('message.conversationId = :id', { id })
       .orderBy('message.createdAt', 'DESC')
@@ -150,49 +118,66 @@ export class ChatService {
       .skip(input.offset)
       .getManyAndCount();
     rows.reverse();
+
+    const links = rows.length
+      ? await this.db.manager.find(ChatMessageMedia, {
+          where: { messageId: In(rows.map((row) => row.id)) },
+          relations: { media: true },
+          order: { sortOrder: 'ASC' },
+        })
+      : [];
+
     return {
-      items: await this.messageViews(manager, rows),
+      items: rows.map((row) => ({
+        id: row.id,
+        conversationId: row.conversationId,
+        senderId: row.senderId,
+        text: row.text,
+        createdAt: row.createdAt,
+        media: links
+          .filter((link) => link.messageId === row.id)
+          .map(({ media }) => ({
+            id: media.id,
+            mimeType: media.mimeType,
+            sizeBytes: media.sizeBytes,
+          })),
+      })),
       total,
       ...input,
     };
   }
 
-  send(userId: string, id: string, input: SendChatInput) {
-    const parsed = sendChatSchema.parse(input);
+  sendMessage(userId: string, id: string, input: SendChatInput) {
     return this.db.transaction(async (manager) => {
-      const { row } = await this.loadConversation(manager, userId, id);
+      const { row } = await this.getAuthorizedConversation(userId, id, manager);
 
-      for (const mediaId of [...parsed.mediaIds].sort()) {
-        const media = await this.media.verifyMedia(
+      const verifiedMedia = (
+        await this.media.verifyMedias(
           manager,
           userId,
-          mediaId,
+          input.mediaIds,
           undefined,
           'private',
-        );
-        if (
-          !chatUploadSchema.safeParse({
-            mimeType: media.mimeType,
-            sizeBytes: media.sizeBytes,
-          }).success
-        ) {
-          throw new BadRequestException('Invalid chat attachment');
-        }
-      }
+        )
+      ).map(({ id: mediaId, mimeType, sizeBytes }) => ({
+        id: mediaId,
+        mimeType,
+        sizeBytes,
+      }));
 
       const message = await manager.save(
         ChatMessage,
         manager.create(ChatMessage, {
           conversationId: id,
           senderId: userId,
-          text: parsed.text ?? null,
+          text: input.text ?? null,
         }),
       );
 
-      if (parsed.mediaIds.length) {
+      if (input.mediaIds.length) {
         await manager.save(
           ChatMessageMedia,
-          parsed.mediaIds.map((mediaId, sortOrder) =>
+          input.mediaIds.map((mediaId, sortOrder) =>
             manager.create(ChatMessageMedia, {
               mediaId,
               messageId: message.id,
@@ -216,29 +201,36 @@ export class ChatService {
           senderId: message.senderId,
         },
       });
-      return (await this.messageViews(manager, [message]))[0];
+      return {
+        id: message.id,
+        conversationId: message.conversationId,
+        senderId: message.senderId,
+        text: message.text,
+        createdAt: message.createdAt,
+        media: verifiedMedia,
+      };
     });
   }
 
-  read(userId: string, id: string) {
-    return this.db.transaction(async (manager) => {
-      const { row, side } = await this.loadConversation(manager, userId, id);
-      const now = new Date();
-      if (side === CHAT_SIDE.BUYER) {
-        row.buyerLastReadAt = now;
-      } else {
-        row.shopLastReadAt = now;
-      }
-      await manager.save(row);
-      return this.conversationView(row, side, 0);
-    });
+  async markAsRead(userId: string, id: string) {
+    const { row, side } = await this.getAuthorizedConversation(userId, id);
+    const now = new Date();
+    await this.db.manager.update(
+      ChatConversation,
+      row.id,
+      side === CHAT_SIDE.BUYER
+        ? { buyerLastReadAt: now }
+        : { shopLastReadAt: now },
+    );
+    return (await this.toConversationViews([row], userId, true))[0];
   }
 
-  async download(userId: string, id: string) {
+  async getMediaDownloadUrl(userId: string, id: string) {
     const link = await this.db.manager
       .createQueryBuilder(ChatMessageMedia, 'link')
       .innerJoinAndSelect('link.media', 'media')
       .innerJoinAndSelect('link.message', 'message')
+      .innerJoinAndSelect('message.conversation', 'conversation')
       .where('link.mediaId = :mediaId', { mediaId: id })
       .andWhere('media.visibility = :visibility', { visibility: 'private' })
       .andWhere('media.retiredAt IS NULL')
@@ -246,24 +238,29 @@ export class ChatService {
     if (!link) {
       throw new NotFoundException('Attached chat media not found');
     }
-    await this.loadConversation(
-      this.db.manager,
-      userId,
-      link.message.conversationId,
-    );
+    await this.resolveConversationSide(link.message.conversation, userId);
     return this.storage.createDownloadUrl(link.media.storageKey);
   }
 
-  private async loadConversation(
-    manager: EntityManager,
+  private async getAuthorizedConversation(
     userId: string,
     id: string,
+    manager: EntityManager = this.db.manager,
   ) {
     const row = await manager.findOneOrFail(ChatConversation, {
       where: { id },
       relations: { buyer: true, shop: true },
     });
-    if (row.buyerId === userId) return { row, side: CHAT_SIDE.BUYER };
+    const side = await this.resolveConversationSide(row, userId, manager);
+    return { row, side };
+  }
+
+  private async resolveConversationSide(
+    row: ChatConversation,
+    userId: string,
+    manager: EntityManager = this.db.manager,
+  ) {
+    if (row.buyerId === userId) return CHAT_SIDE.BUYER;
     if (
       await this.authorization.hasPermission(
         userId,
@@ -272,19 +269,15 @@ export class ChatService {
         manager,
       )
     ) {
-      return { row, side: CHAT_SIDE.SHOP };
+      return CHAT_SIDE.SHOP;
     }
     throw new ForbiddenException('Chat access denied');
   }
 
-  private async unreadCounts(
-    manager: EntityManager,
-    conversationIds: string[],
-    userId: string,
-  ) {
+  private async countUnreadMessages(conversationIds: string[], userId: string) {
     if (!conversationIds.length) return new Map<string, number>();
     const rows: Array<{ conversationId: string; cnt: string }> =
-      await manager.query(
+      await this.db.manager.query(
         `
         SELECT m."conversationId", COUNT(*)::int AS cnt
         FROM chat_messages m
@@ -302,44 +295,26 @@ export class ChatService {
     return new Map(rows.map((r) => [r.conversationId, Number(r.cnt)]));
   }
 
-  private conversationView(
-    row: ChatConversation,
-    side: ChatSide,
-    unreadCount: number,
+  private async toConversationViews(
+    rows: ChatConversation[],
+    userId: string,
+    skipUnread = false,
   ) {
-    return {
+    const unreadMap = skipUnread
+      ? new Map<string, number>()
+      : await this.countUnreadMessages(
+          rows.map((r) => r.id),
+          userId,
+        );
+    return rows.map((row) => ({
       id: row.id,
       buyerId: row.buyerId,
       buyerName: row.buyer.fullName,
       shopId: row.shopId,
       shopName: row.shop.name,
-      side,
-      unreadCount,
+      side: row.buyerId === userId ? CHAT_SIDE.BUYER : CHAT_SIDE.SHOP,
+      unreadCount: unreadMap.get(row.id) ?? 0,
       lastMessageAt: row.lastMessageAt,
-    };
-  }
-
-  private async messageViews(manager: EntityManager, rows: ChatMessage[]) {
-    const links = rows.length
-      ? await manager.find(ChatMessageMedia, {
-          where: { messageId: In(rows.map((row) => row.id)) },
-          relations: { media: true },
-          order: { sortOrder: 'ASC' },
-        })
-      : [];
-    return rows.map((row) => ({
-      id: row.id,
-      conversationId: row.conversationId,
-      senderId: row.senderId,
-      text: row.text,
-      createdAt: row.createdAt,
-      media: links
-        .filter((link) => link.messageId === row.id)
-        .map(({ media }) => ({
-          id: media.id,
-          mimeType: media.mimeType,
-          sizeBytes: media.sizeBytes,
-        })),
     }));
   }
 }

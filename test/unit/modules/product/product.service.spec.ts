@@ -20,7 +20,7 @@ import {
   suggestDescriptionSchema,
   updateProductStatusSchema,
 } from '@/modules/product/schemas';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 
 jest.mock('nestjs-paginate', () => ({

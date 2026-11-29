@@ -1,7 +1,6 @@
 import { Check, Column, Entity, Index } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 
 @Entity('coin_purchase_rewards')
 @Index(['orderId'], { unique: true })
@@ -15,9 +14,6 @@ export class CoinPurchaseReward extends BaseEntity {
 
   @Column('uuid')
   buyerId: string;
-
-  @Column('varchar')
-  mode: ReconciliationMode;
 
   @Column('integer')
   grantedAmount: number;

@@ -155,17 +155,12 @@ describe('Verified Shop ratings HTTP', () => {
       .get(`/api/ratings/shops/${order.shopId}`)
       .expect(200);
     expect(result.body.data.summary).toMatchObject({
-      mode: 'EVIDENCE',
       count: 1,
       average: 1,
     });
     expect(result.body.data.ratings[0]).not.toHaveProperty('orderId');
     expect(result.body.data.ratings[0]).not.toHaveProperty('buyerId');
     expect(result.body.data.ratings[0]).not.toHaveProperty('storageKey');
-    const sim = await request(app.getHttpServer())
-      .get(`/api/ratings/shops/${order.shopId}?mode=SIMULATION`)
-      .expect(200);
-    expect(sim.body.data.summary.count).toBe(0);
   });
   it('protects the dedicated Shop reply permission and retains the reply on buyer edits', async () => {
     await request(app.getHttpServer())

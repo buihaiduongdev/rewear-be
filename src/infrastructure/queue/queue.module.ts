@@ -12,7 +12,9 @@ import { ConfigService } from '@/modules/config';
         connection: {
           host: configService.redis.host,
           port: configService.redis.port,
+          username: configService.redis.username,
           password: configService.redis.password,
+          ...(configService.redis.tls ? { tls: {} } : {}),
         },
         defaultJobOptions: {
           attempts: 3,

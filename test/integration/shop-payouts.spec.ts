@@ -55,37 +55,33 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
       userId: owner.id,
       memberRole: ShopMemberRole.OWNER,
     });
-    for (const mode of ['EVIDENCE', 'SIMULATION'] as const) {
-      const order = await db.getRepository(Order).save({
-        checkoutOrderId: randomUUID(),
-        buyerId: owner.id,
-        shopId: shop.id,
-        shopName: shop.name,
-        paymentMethod: 'COD',
-        status: 'delivered',
-        subtotal: 1000,
-        shippingFee: 0,
-        total: 1000,
-        commissionBasisPoints: 0,
-        sellerConfirmBy: new Date(),
-        address: {},
-        items: [],
-      });
-      const credit = await db.getRepository(ShopLedgerEntry).save({
-        shopId: shop.id,
-        orderId: order.id,
-        mode,
-        type: 'COD_FUNDED_HELD',
-        amount: 1000,
-      });
-      await db.getRepository(ShopSettlement).save({
-        shopId: shop.id,
-        orderId: order.id,
-        creditId: credit.id,
-        mode,
-        amount: 1000,
-      });
-    }
+    const order = await db.getRepository(Order).save({
+      checkoutOrderId: randomUUID(),
+      buyerId: owner.id,
+      shopId: shop.id,
+      shopName: shop.name,
+      paymentMethod: 'COD',
+      status: 'delivered',
+      subtotal: 1000,
+      shippingFee: 0,
+      total: 1000,
+      commissionBasisPoints: 0,
+      sellerConfirmBy: new Date(),
+      address: {},
+      items: [],
+    });
+    const credit = await db.getRepository(ShopLedgerEntry).save({
+      shopId: shop.id,
+      orderId: order.id,
+      type: 'COD_FUNDED_HELD',
+      amount: 1000,
+    });
+    await db.getRepository(ShopSettlement).save({
+      shopId: shop.id,
+      orderId: order.id,
+      creditId: credit.id,
+      amount: 1000,
+    });
     const bank = await service.saveBank(owner.id, shop.id, {
       bankCode: 'VCB',
       accountNumber: '12345678',
@@ -95,7 +91,6 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
     });
     const input = {
       requestId: randomUUID(),
-      mode: 'EVIDENCE' as const,
       amount: 600,
       bankAccountId: bank.id,
     };
@@ -112,14 +107,13 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
     };
   }
 
-  it('atomically permits one active request across modes, reserves exact sources and snapshots recipient', async () => {
+  it('atomically permits one active request, reserves exact sources and snapshots recipient', async () => {
     const f = await fixture();
     const results = await Promise.allSettled([
       service.request(f.owner.id, f.shop.id, f.input),
       service.request(f.owner.id, f.shop.id, {
         ...f.input,
         requestId: randomUUID(),
-        mode: 'SIMULATION',
       }),
     ]);
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
@@ -132,7 +126,6 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
     const allocation = await f.db
       .getRepository(ShopPayoutAllocation)
       .findBy({ payoutId: payout.id });
-    expect(allocation.map((a) => a.mode)).toEqual([payout.mode]);
     expect(allocation.reduce((sum, a) => sum + a.amount, 0)).toBe(600);
     await service.saveBank(
       f.owner.id,
@@ -151,7 +144,7 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
         .recipientSnapshot.accountNumber,
     ).toBe('12345678');
     await service.cancel(f.owner.id, f.shop.id, payout.id);
-    const funds = await readPayoutSources(f.db.manager, f.shop.id, payout.mode);
+    const funds = await readPayoutSources(f.db.manager, f.shop.id);
     expect(funds.available).toBe(1000);
     expect(funds.payoutLocked).toBe(0);
   });
@@ -167,16 +160,15 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
       service.cancel(f.owner.id, f.shop.id, payout.id),
     ).rejects.toThrow('Only pending payouts');
     expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE'))
-        .payoutLocked,
+      (await readPayoutSources(f.db.manager, f.shop.id)).payoutLocked,
     ).toBe(600);
     await service.fail(admin, payout.id, {
       reason: 'Bank verified rejection',
       evidence: 'Bank trace confirms transfer failed',
     });
-    expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE')).available,
-    ).toBe(1000);
+    expect((await readPayoutSources(f.db.manager, f.shop.id)).available).toBe(
+      1000,
+    );
     const next = await service.request(f.owner.id, f.shop.id, {
       ...f.input,
       requestId: randomUUID(),
@@ -194,9 +186,9 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
     const evidence = proof(next);
     await service.succeed(admin, next.id, evidence);
     await service.succeed(admin, next.id, evidence);
-    expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE')).paidOut,
-    ).toBe(600);
+    expect((await readPayoutSources(f.db.manager, f.shop.id)).paidOut).toBe(
+      600,
+    );
     const ownerView = payoutOwnerViewSchema.parse(
       await service.ownerView(f.owner.id, f.shop.id),
     );
@@ -215,8 +207,7 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
       .findOneByOrFail({ id: payout.id });
     expect(saved.status).toBe('PROCESSING');
     expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE'))
-        .payoutLocked,
+      (await readPayoutSources(f.db.manager, f.shop.id)).payoutLocked,
     ).toBe(600);
   });
 });

@@ -26,14 +26,16 @@ import {
 } from './applications/constants/shop-application.constant';
 import { ShopApplication } from './applications/entities';
 import { Shop, ShopMember } from './entities';
+import { ShopFollow } from './entities/shop-follow.entity';
 import { ShopInvitation } from './entities/shop-invitation.entity';
 import { ShopMemberRole, ShopStatus } from './enums';
 import { ShopInvitationStatus } from './enums/shop-invitation-status.enum';
+import type { ShopFollowQuery } from './schemas/shop.schema';
 import type {
   CreateShopInput,
   InviteShopMemberInput,
   UpdateShopInput,
-} from './schemas/shop-input.schema';
+} from './schemas/shop.schema';
 
 @Injectable()
 export class ShopService {
@@ -48,6 +50,70 @@ export class ShopService {
     private readonly storageService: StorageService,
     private readonly outboxService: OutboxService,
   ) {}
+
+  async follow(userId: string, shopId: string) {
+    const manager = this.dataSource.manager;
+    const existing = await manager.findOneBy(ShopFollow, { userId, shopId });
+    if (existing) {
+      return { shopId, following: true, followedAt: existing.createdAt };
+    }
+    await manager.findOneByOrFail(Shop, {
+      id: shopId,
+      status: ShopStatus.ACTIVE,
+    });
+    await manager
+      .createQueryBuilder()
+      .insert()
+      .into(ShopFollow)
+      .values({ userId, shopId })
+      .orIgnore()
+      .execute();
+    const row = await manager.findOneByOrFail(ShopFollow, { userId, shopId });
+    return { shopId, following: true, followedAt: row.createdAt };
+  }
+
+  async unfollow(userId: string, shopId: string) {
+    await this.dataSource.manager.delete(ShopFollow, { userId, shopId });
+    return { shopId, following: false, followedAt: null };
+  }
+
+  async followState(userId: string, shopId: string) {
+    const manager = this.dataSource.manager;
+    const row = await manager.findOneBy(ShopFollow, { userId, shopId });
+    if (!row) {
+      await manager.findOneByOrFail(Shop, {
+        id: shopId,
+        status: ShopStatus.ACTIVE,
+      });
+    }
+    return { shopId, following: !!row, followedAt: row?.createdAt ?? null };
+  }
+
+  async listFollowedShops(userId: string, input: ShopFollowQuery) {
+    const [rows, totalCount] = await this.dataSource.manager.findAndCount(
+      ShopFollow,
+      {
+        where: { userId },
+        relations: { shop: true },
+        order: { createdAt: 'DESC', id: 'DESC' },
+        take: input.limit,
+        skip: input.offset,
+      },
+    );
+    return {
+      items: rows.map((row) => ({
+        shopId: row.shopId,
+        followedAt: row.createdAt,
+        shop: {
+          id: row.shop.id,
+          name: row.shop.name,
+          status: row.shop.status,
+        },
+      })),
+      totalCount,
+      ...input,
+    };
+  }
 
   private toView(shop: Shop) {
     return {

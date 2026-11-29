@@ -2,14 +2,9 @@ import { randomUUID } from 'node:crypto';
 
 import ms from 'ms';
 
-import { CodReconciliationService } from '@/modules/cod-reconciliation/cod-reconciliation.service';
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
-import {
-  CoinAccount,
-  CoinOrderDebit,
-  CoinPurchaseReward,
-} from '@/modules/coins/entities';
+import { CoinAccount, CoinPurchaseReward } from '@/modules/coins/entities';
 import { refundFunding } from '@/modules/dispute/dispute-refund.service';
 import { DisputeDecision } from '@/modules/dispute/entities/dispute-decision.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
@@ -29,15 +24,11 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
   });
   afterAll(async () => database?.destroy());
 
-  async function fixture(
-    mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
-    discount = 0,
-  ) {
+  async function fixture(discount = 0) {
     const db = database.dataSource;
     const f = await adjudicationFixture(db);
     if (discount) {
       f.order.coinDiscount = discount;
-      f.order.coinMode = mode;
       f.order.total -= discount;
       f.order.items = f.order.items.map((item) => ({
         ...item,
@@ -58,14 +49,12 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
           f.buyer.id,
           randomUUID(),
           discount,
-          mode,
           now,
         );
         await coins.reserveCheckoutCoins(
           manager,
           checkout,
           discount,
-          mode,
           randomUUID(),
           now,
         );
@@ -86,7 +75,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       orderId: f.order.id,
       deliveredAt,
       disputeDeadlineAt,
-      mode,
       actorId: f.admin.id,
       reason: 'Verified delivery',
       evidence: 'signed proof',
@@ -101,18 +89,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       codAmount: f.order.total,
       providerStatus: 'delivered',
     });
-    await new CodReconciliationService(
-      db,
-      new CoinService(db),
-    ).recordCollection(f.admin.id, f.order.id, {
-      mode,
-      waybillCode: shipment.orderCode!,
-      collectedAmount: f.order.total,
-      approvedCarrierFee: 0,
-      collectedAt: deliveredAt.toISOString(),
-      reason: 'Matched collection',
-      evidence: 'Signed collection statement',
-    });
     return {
       ...f,
       db,
@@ -123,21 +99,9 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
   }
 
   it('burns COD coins on collection and funds gross seller value using net cash plus proved subsidy', async () => {
-    const f = await fixture('EVIDENCE', 10000);
+    const f = await fixture(10000);
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
       entitlement: 450,
-    });
-    const finance = new CodReconciliationService(f.db, new CoinService(f.db));
-    await finance.recordRemittance(f.admin.id, {
-      reference: randomUUID(),
-      mode: 'EVIDENCE',
-      netAmount: f.order.total,
-      receivedAt: new Date().toISOString(),
-      reason: 'Matched receipt',
-      evidence: 'Bank receipt',
-      allocations: [
-        { orderId: f.order.id, cashAmount: f.order.total, feeDeducted: 0 },
-      ],
     });
     const order = await f.db
       .getRepository(Order)
@@ -145,25 +109,12 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     const funding = await f.db.transaction((manager) =>
       new OrderFundingService().heldCredit(manager, order, f.shipment),
     );
-    expect(funding).toMatchObject({ amount: 97001, mode: 'EVIDENCE' });
+    expect(funding).toMatchObject({ amount: 97001 });
     expect(
       await f.db.transaction((manager) =>
         refundFunding(manager, order, new Date()),
       ),
-    ).toEqual({ mode: 'EVIDENCE' });
-    await f.db
-      .getRepository(CoinOrderDebit)
-      .update({ orderId: order.id }, { mode: 'SIMULATION' });
-    expect(
-      await f.db.transaction((manager) =>
-        refundFunding(manager, order, new Date()),
-      ),
-    ).toBeNull();
-    expect(
-      await f.db.transaction((manager) =>
-        new OrderFundingService().heldCredit(manager, order, f.shipment),
-      ),
-    ).toBeNull();
+    ).toMatchObject({ type: 'COD_FUNDED_HELD', amount: 97001 });
   });
 
   it('rewards once after verified 72h via evaluateDue and concurrent evaluate without waiting COD remittance', async () => {
@@ -179,7 +130,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     expect(reward).toMatchObject({
       grantedAmount: 500,
       entitlement: 500,
-      mode: 'EVIDENCE',
     });
     expect(
       await f.db
@@ -193,8 +143,8 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     ).toBe(1);
   });
 
-  it('keeps simulated grants separate and refuses an altered delivery deadline', async () => {
-    const f = await fixture('SIMULATION');
+  it('refuses an altered delivery deadline', async () => {
+    const f = await fixture();
     await f.db
       .getRepository(Order)
       .update(f.order.id, { disputeDeadlineAt: new Date() });
@@ -203,14 +153,13 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       disputeDeadlineAt: new Date(f.deliveredAt.getTime() + ms('72h')),
     });
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
-      mode: 'SIMULATION',
       entitlement: 500,
     });
     expect(
       await f.db
         .getRepository(CoinAccount)
         .findOneByOrFail({ userId: f.buyer.id }),
-    ).toMatchObject({ balance: 0, simulationBalance: 500 });
+    ).toMatchObject({ balance: 500 });
   });
 
   it('waits for open disputes to finish', async () => {
@@ -252,7 +201,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       orderId: f.order.id,
       buyerId: f.buyer.id,
       shopId: f.shop.id,
-      mode: 'EVIDENCE',
       amount: 40000,
       commissionReversed: 1200,
       sellerDebit: 38800,

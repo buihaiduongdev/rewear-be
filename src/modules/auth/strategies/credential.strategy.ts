@@ -23,7 +23,7 @@ export class CredentialAuthStrategy implements AuthStrategy<LoginInput> {
       );
     }
 
-    const user = await this.userService.findOneByEmail(email);
+    const user = await this.userService.findByEmail(email, true);
     if (!user?.password || !(await verify(user.password, password))) {
       throw authError(
         AUTH_ERROR_CODE.INVALID_CREDENTIALS,

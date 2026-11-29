@@ -10,8 +10,6 @@ import {
 
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 import { User } from '@/modules/user/entities';
 
 import { WalletCheckoutHold } from './wallet-checkout-hold.entity';
@@ -19,10 +17,6 @@ import { WalletCheckoutHold } from './wallet-checkout-hold.entity';
 @Entity('wallet_debits')
 @Index(['holdId'], { unique: true })
 @Check('CHK_wallet_debit_amount', '"amount" > 0')
-@Check(
-  'CHK_wallet_debit_mode',
-  `"mode" IN ('${RECONCILIATION_MODE.EVIDENCE}','${RECONCILIATION_MODE.SIMULATION}')`,
-)
 export class WalletDebit extends BaseEntity {
   @Column('uuid')
   holdId: string;
@@ -44,9 +38,6 @@ export class WalletDebit extends BaseEntity {
   @ManyToOne(() => Checkout, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'checkoutId' })
   checkout: Checkout;
-
-  @Column({ type: 'varchar', length: 16 })
-  mode: ReconciliationMode;
 
   @Column('integer')
   amount: number;

@@ -29,7 +29,6 @@ import { ChatConversation, ChatMessage } from '@/modules/chat/entities';
 import { sendChatSchema } from '@/modules/chat/schemas/chat.schema';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout, CheckoutOrder } from '@/modules/checkout/entities';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
@@ -49,10 +48,10 @@ import {
   ProductStatus,
 } from '@/modules/product/enums';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
-import { ShopFollow } from '@/modules/shop-follows/entities/shop-follow.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopFollow } from '@/modules/shop/entities/shop-follow.entity';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
@@ -610,7 +609,6 @@ export async function seedBuyerOrders(
           disputeDeadlineAt: new Date(
             now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
           ),
-          mode: RECONCILIATION_MODE.SIMULATION,
           actorId: users[0].id,
           reason: 'Simulated delivery for demo orders',
           evidence: 'Seed fixture; not a carrier record',

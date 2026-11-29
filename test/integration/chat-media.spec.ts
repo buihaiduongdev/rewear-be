@@ -74,7 +74,7 @@ describe('Chat private media PostgreSQL', () => {
   afterAll(async () => database?.destroy());
   async function fixture() {
     const f = await adjudicationFixture(database.dataSource);
-    const thread = await service.open(f.buyer.id, f.shop.id);
+    const thread = await service.openConversation(f.buyer.id, f.shop.id);
     const ticket = await uploads.createUploadTicket(f.buyer.id, {
       mimeType: 'video/mp4',
       sizeBytes: 1024,
@@ -85,10 +85,10 @@ describe('Chat private media PostgreSQL', () => {
   }
   it('attaches owned media once and never exposes storage keys in messages', async () => {
     const f = await fixture();
-    await expect(service.download(f.buyer.id, f.upload.id)).rejects.toThrow(
-      'Attached chat media not found',
-    );
-    const sent = await service.send(f.buyer.id, f.thread.id, {
+    await expect(
+      service.getMediaDownloadUrl(f.buyer.id, f.upload.id),
+    ).rejects.toThrow('Attached chat media not found');
+    const sent = await service.sendMessage(f.buyer.id, f.thread.id, {
       mediaIds: [f.upload.id],
     });
     expect(JSON.stringify(sent)).not.toContain('storageKey');
@@ -99,28 +99,28 @@ describe('Chat private media PostgreSQL', () => {
       }),
     ]);
     await expect(
-      service.send(f.buyer.id, f.thread.id, {
+      service.sendMessage(f.buyer.id, f.thread.id, {
         mediaIds: [f.upload.id],
       }),
     ).rejects.toThrow('Upload ticket not found or already attached');
-    expect(await service.download(f.owner.id, f.upload.id)).toHaveProperty(
-      'url',
-    );
+    expect(
+      await service.getMediaDownloadUrl(f.owner.id, f.upload.id),
+    ).toHaveProperty('url');
   });
   it('denies other users attaching or viewing media', async () => {
     const f = await fixture();
     const other = await adjudicationFixture(database.dataSource);
-    const thread = await service.open(other.buyer.id, f.shop.id);
+    const thread = await service.openConversation(other.buyer.id, f.shop.id);
     await expect(
-      service.send(other.buyer.id, thread.id, {
+      service.sendMessage(other.buyer.id, thread.id, {
         mediaIds: [f.upload.id],
       }),
     ).rejects.toThrow('Upload ticket not found or already attached');
-    await service.send(f.buyer.id, f.thread.id, {
+    await service.sendMessage(f.buyer.id, f.thread.id, {
       mediaIds: [f.upload.id],
     });
-    await expect(service.download(other.buyer.id, f.upload.id)).rejects.toThrow(
-      'Chat access denied',
-    );
+    await expect(
+      service.getMediaDownloadUrl(other.buyer.id, f.upload.id),
+    ).rejects.toThrow('Chat access denied');
   });
 });
