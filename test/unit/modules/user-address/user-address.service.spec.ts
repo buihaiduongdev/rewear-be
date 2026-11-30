@@ -1,5 +1,5 @@
 import { EntityNotFoundError } from 'typeorm';
-import type { DataSource, EntityManager, Repository } from 'typeorm';
+import type { EntityManager, Repository } from 'typeorm';
 
 import type { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
@@ -14,19 +14,14 @@ describe('UserAddressService', () => {
     userId,
     user: {} as User,
     recipientName: 'Nguyễn Văn A',
-    label: 'Nhà',
     phone: '0912345678',
-    addressLine1: '12 Nguyễn Huệ',
-    addressLine2: null,
-    countryCode: 'VN',
+    addressLine: '12 Nguyễn Huệ',
     provinceId: 202,
     provinceName: 'Hồ Chí Minh',
     districtId: 1442,
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    postalCode: '700000',
-    deliveryInstructions: null,
     isDefault: false,
     createdAt: new Date('2026-01-01T00:00:00.000Z'),
     updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -39,7 +34,7 @@ describe('UserAddressService', () => {
       | 'findOneByOrFail'
       | 'create'
       | 'save'
-      | 'remove'
+      | 'delete'
       | 'merge'
     >
   > = {
@@ -48,7 +43,7 @@ describe('UserAddressService', () => {
     findOneByOrFail: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
-    remove: jest.fn(),
+    delete: jest.fn(),
     merge: jest.fn(),
   };
   const manager: jest.Mocked<Pick<EntityManager, 'update' | 'save'>> = {
@@ -80,8 +75,10 @@ describe('UserAddressService', () => {
     }),
   };
   const service = new UserAddressService(
-    repository as unknown as Repository<UserAddress>,
-    { transaction } as unknown as DataSource,
+    {
+      ...repository,
+      manager: { transaction },
+    } as unknown as Repository<UserAddress>,
     new AdministrativeDivisionService(mockGhn as unknown as GhnShopClient),
   );
 
@@ -133,7 +130,7 @@ describe('UserAddressService', () => {
       service.create(userId, {
         recipientName: address.recipientName,
         phone: address.phone,
-        addressLine1: address.addressLine1,
+        addressLine: address.addressLine,
         provinceId: address.provinceId,
         districtId: address.districtId,
         wardCode: address.wardCode,
@@ -142,7 +139,7 @@ describe('UserAddressService', () => {
     expect(repository.create).toHaveBeenCalledWith({
       recipientName: address.recipientName,
       phone: address.phone,
-      addressLine1: address.addressLine1,
+      addressLine: address.addressLine,
       provinceId: address.provinceId,
       provinceName: address.provinceName,
       districtId: address.districtId,
@@ -150,11 +147,6 @@ describe('UserAddressService', () => {
       wardCode: address.wardCode,
       wardName: address.wardName,
       userId,
-      label: null,
-      addressLine2: null,
-      countryCode: 'VN',
-      postalCode: null,
-      deliveryInstructions: null,
       isDefault: false,
     });
     expect(transaction).not.toHaveBeenCalled();
@@ -170,7 +162,7 @@ describe('UserAddressService', () => {
       service.create(userId, {
         recipientName: address.recipientName,
         phone: address.phone,
-        addressLine1: address.addressLine1,
+        addressLine: address.addressLine,
         provinceId: address.provinceId,
         districtId: address.districtId,
         wardCode: address.wardCode,
@@ -228,10 +220,17 @@ describe('UserAddressService', () => {
   });
 
   it('deletes only an address owned by the current user', async () => {
-    repository.findOneByOrFail.mockResolvedValueOnce(address);
-    repository.remove.mockResolvedValueOnce(address);
+    repository.delete.mockResolvedValueOnce({ affected: 1, raw: [] });
 
     await expect(service.remove(userId, address.id)).resolves.toBeUndefined();
-    expect(repository.remove).toHaveBeenCalledWith(address);
+    expect(repository.delete).toHaveBeenCalledWith({ id: address.id, userId });
+  });
+
+  it('returns not found when deleting an absent or unowned address', async () => {
+    repository.delete.mockResolvedValueOnce({ affected: 0, raw: [] });
+
+    await expect(service.remove(userId, address.id)).rejects.toBeInstanceOf(
+      EntityNotFoundError,
+    );
   });
 });

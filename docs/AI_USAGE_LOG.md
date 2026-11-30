@@ -1431,3 +1431,15 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint 0 warnings/errors, Prettier, TypeScript, Build); `DB_SSL=false DB_NAME=rewear_test pnpm test` pass 20/20 payment core tests và 104/104 suites (543/543 tests); `DB_SSL=false DB_NAME=rewear_test pnpm test:e2e` pass 12/12 suites (30/30 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #90, branch `refactor/unify-sandbox-flow`, commit `093e597`.
+
+### 2026-11-30 — Tinh gọn địa chỉ nhận hàng
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Tinh gọn địa chỉ người dùng, đồng bộ dữ liệu mẫu và luồng checkout, giữ khả năng đọc snapshot địa chỉ cũ.
+- **Prompt chính:** Rà soát và tinh gọn module địa chỉ; gộp schema, giảm truy vấn, bỏ các trường không dùng, đổi địa chỉ chi tiết thành `addressLine` và cập nhật các luồng liên quan.
+- **Đầu ra AI được sử dụng:** Điều chỉnh entity, schema, service và kiểm thử địa chỉ; cập nhật checkout, kho lấy hàng và seed; tạo issue FE #37 để đồng bộ API.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định các trường cần bỏ, giữ tên mã địa giới theo GHN và chấp nhận thay đổi dữ liệu trên database phát triển.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104/104 suites, 550/550 tests và 20/20 payment core tests; `pnpm test:e2e` đạt 12/12 suites, 30/30 tests với PostgreSQL và Redis tạm.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Giữ tên cột cũ để bảo toàn dữ liệu không cần thiết với database phát triển; đã đổi cột theo yêu cầu.
+- **Minh chứng:** PR #91, branch `refactor/simplify-user-address`, commit `cae1e2f`.
