@@ -1420,6 +1420,34 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #87; branch `refactor/sync-clean-auxiliary-modules`.
 
+
+### 2026-11-29 — Tự đăng ký kho GHN riêng theo shop Rewear
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ triển khai và kiểm chứng.
+- **Yêu cầu:** Sàn TMĐT phải tạo/lưu GHN Shop ID theo từng địa chỉ lấy hàng seller, không yêu cầu tạo một kho thủ công chung cho toàn sàn.
+- **Thay đổi:** Giữ endpoint kết nối pickup hiện có; tách token-only cho API đọc danh sách/catalogue, hỗ trợ trang cuối shops=null. Khi không cấu hình Shop ID nền tảng, backend tra shop đang hoạt động để làm header đăng ký, rồi lưu ID mới do GHN trả về cho đúng pickup seller. Báo phí dùng ID pickup riêng, không bắt buộc ID chung trong env.
+- **An toàn:** Kiểm tra cấu hình/quyền truy cập trước khi ghi CREATING. Mã cấu hình sẵn phải có trong danh sách tài khoản và active. Không tự retry POST không rõ kết quả, không reset UNKNOWN, không đưa token vào FE/DB/log. Tài khoản GHN chưa có shop active vẫn cần khởi tạo shop đầu tiên theo yêu cầu GHN.
+- **Kiểm chứng:** 63 unit suites / 360 tests đạt; TypeScript noEmit, Oxlint và Nest build đạt. Regression tests xác nhận hai ID khác nhau (header đăng ký và kho seller), cấu hình lỗi không đổi pickup, NULL cuối trang, quote dùng ID seller và giữ UNKNOWN khi timeout.
+- **Review:** Đã sửa finding ID cấu hình chỉ kiểm tra dạng số nhưng chưa kiểm tra active; review lại không còn Important finding trong phạm vi.
+- **Giới hạn:** Chưa nghiệm thu đăng ký kho qua GHN staging thực tế; không tạo kho/vận đơn trong test. Giá trị Shop ID mẫu không hợp lệ trong env local đã bỏ để bật tự tra, giữ nguyên token; không sửa dữ liệu pickup/database.
+- **Minh chứng:** Nhánh local fix/ghn-shop-auto-provisioning; docs/ghn-shop-provisioning.md. Chưa commit/push/merge.
+
+### 2026-11-29 — Canonical shop follow API cho FE issue #31
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ.
+- **Phạm vi:** Thêm GET users/me/followed-shops và GET/PUT/DELETE shops/:shopId/follow, giữ routes cũ, dùng chung service/schema/authentication.
+- **Kiểm chứng:** Route-contract regression red→green; 64 unit suites / 361 tests, TypeScript, Oxlint và Nest build đạt. FE cập nhật riêng Follow Shop OpenAPI và sinh lại Orval clients/models.
+- **Giới hạn:** Các case HTTP e2e auth/privacy/pagination đã bổ sung nhưng chưa chạy được do PostgreSQL authentication và Redis của test environment. Không reset database phát triển; chưa commit/push/merge.
+
+- **Publication verification:** Publication snapshot: 63 unit suites / 353 tests, TypeScript, Oxlint and Nest build pass. Database e2e remains blocked by test environment dependencies.
+
+### 2026-11-29 — Xuất bản GHN pickup auto-provisioning
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ theo yêu cầu đẩy code lên GitHub.
+- **Phạm vi:** Tự tìm header Shop ID hợp lệ để đăng ký kho theo shop, xử lý phân trang null, preflight trước CREATING và dùng GHN ID của pickup khi báo phí. Giữ kiểm soát UNKNOWN/no-blind-retry; không đưa token hoặc .env lên Git.
+- **Kiểm chứng:** 64 unit suites / 361 tests, 20 payment node tests, TypeScript, Oxlint và Nest build đạt. Không tạo kho/vận đơn mới trong bước xuất bản. UNKNOWN của Second Story cần đối chiếu riêng; chưa nghiệm thu booking/callback giao hàng end-to-end.
+- **Minh chứng:** docs/ghn-shop-provisioning.md; PR nối tiếp BE #88, chưa merge.
+
 ### 2026-11-29 — Gỡ bỏ chế độ SIMULATION/EVIDENCE và thống nhất luồng ví, xu, COD, đánh giá
 
 - **Người thực hiện:** Bùi Hải Dương
