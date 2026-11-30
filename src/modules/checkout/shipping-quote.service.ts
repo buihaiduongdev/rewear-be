@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { ConflictException, Injectable } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -135,25 +137,26 @@ export class ShippingQuoteService {
   async refresh(
     buyerId: string,
     checkoutId: string,
-  ): Promise<ShippingQuoteResult> {
-    const { checkout, now } = await this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const currentNow = new Date(clock);
-      const row = await manager.findOneOrFail(Checkout, {
-        where: { id: checkoutId, buyerId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      await pruneIdentityCheckout(manager, row, currentNow, this.coinService);
-      return { checkout: row, now: currentNow };
-    });
+  ): Promise<ShippingQuoteResult & { quotedAddress: Checkout['address'] }> {
+    const { checkout, now, orders } = await this.db.transaction(
+      async (manager) => {
+        const [{ now: clock }] = await manager.query(
+          'SELECT clock_timestamp() AS now',
+        );
+        const currentNow = new Date(clock);
+        const row = await manager.findOneOrFail(Checkout, {
+          where: { id: checkoutId, buyerId },
+          lock: { mode: 'pessimistic_write' },
+        });
+        await pruneIdentityCheckout(manager, row, currentNow, this.coinService);
+        const savedOrders = await manager.find(CheckoutOrder, {
+          where: { checkoutId },
+          order: { id: 'ASC' },
+        });
+        return { checkout: row, now: currentNow, orders: savedOrders };
+      },
+    );
     this.assertActive(checkout, now);
-
-    const orders = await this.db.getRepository(CheckoutOrder).find({
-      where: { checkoutId },
-      order: { id: 'ASC' },
-    });
     const { inputs, results } = await quoteInputs(this.db.manager, orders);
     await this.quoteOrders(inputs, results);
 
@@ -165,6 +168,11 @@ export class ShippingQuoteService {
       this.db.query('SELECT clock_timestamp() AS now'),
     ]);
     this.assertActive(currentCheckout, new Date(afterClock));
+    if (!isDeepStrictEqual(checkout.address, currentCheckout.address)) {
+      throw new ConflictException(
+        'Delivery address changed. Refresh the shipping quote',
+      );
+    }
 
     const quoted = results.filter(
       (order) => order.status === SHIPPING_QUOTE_ORDER_STATUS.QUOTED,
@@ -192,6 +200,7 @@ export class ShippingQuoteService {
         ? quoted.reduce((sum, order) => sum + order.fee!, 0)
         : null;
     return {
+      quotedAddress: checkout.address,
       identityReviewRequired: !!currentCheckout.identityReviewRequired,
       status,
       environment: SHIPPING_QUOTE_ENVIRONMENT.SANDBOX,

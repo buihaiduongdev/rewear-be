@@ -1471,3 +1471,19 @@
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104/104 suites, 550/550 tests và 20/20 payment core tests; `pnpm test:e2e` đạt 12/12 suites, 30/30 tests với PostgreSQL và Redis tạm.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Giữ tên cột cũ để bảo toàn dữ liệu không cần thiết với database phát triển; đã đổi cột theo yêu cầu.
 - **Minh chứng:** PR #91, branch `refactor/simplify-user-address`, commit `cae1e2f`.
+
+### 2026-11-30 — Khôi phục backend khi đổi cột địa chỉ
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ chẩn đoán và sửa lỗi web không tải API.
+- **Nguyên nhân:** Entity UserAddress dùng addressLine nhưng database cũ vẫn có addressLine1. Thiếu migration khiến đồng bộ schema không khởi động được; không phải người dùng lưu địa chỉ rỗng.
+- **Sửa:** Migration đổi tên cột giữ dữ liệu, chạy trước synchronize; hỗ trợ database mới/đã nâng cấp và dừng an toàn nếu cả hai cột cùng tồn tại. Giữ hợp đồng pickup addressLine1 riêng.
+- **Kiểm chứng:** Regression 3 case fail trước sửa, 4/4 đạt sau sửa. 66 unit suites / 379 tests, TypeScript, Oxlint và Nest build đạt. Backup riêng trước phục hồi; đối chiếu 13/13 street values giữ nguyên, 3 pickup còn đủ. Browser trang chủ và API danh mục/sản phẩm HTTP200.
+- **Giới hạn:** Chỉ sửa local theo yêu cầu khôi phục; chưa xuất bản. Không reset/seed database, không tạo kho/vận đơn hoặc giao dịch tiền.
+- **Minh chứng:** src/database/migrations/1796000000000-rename-user-address-line.ts, test/unit/database/address-line-migration.spec.ts, docs/address-schema-recovery.md.
+
+### 2026-11-30 — Đổi địa chỉ checkout và kiểm tra kết nối GHN
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ triển khai và kiểm chứng.
+- **Thay đổi:** Cho phép đổi địa chỉ nhận trong checkout đang giữ hàng, cập nhật địa chỉ của từng đơn shop và kiểm tra báo phí theo đúng địa chỉ khi thanh toán. Bổ sung thao tác admin cho phép thử lại kết nối kho GHN sau khi kiểm tra hết danh sách shop thuộc token.
+- **Kiểm chứng:** Cùng một checkout, GHN Sandbox báo 20.900 đ tại TP.HCM và 53.900 đ sau khi đổi sang Điện Biên, Hà Nội. ID checkout và hạn giữ hàng giữ nguyên. Kiểm thử hồi quy kiểm tra báo phí cũ bị từ chối khi địa chỉ đã đổi.
+- **Giới hạn:** GHN Sandbox vẫn từ chối xem trước vận đơn với một số địa chỉ đã thử. Không tạo vận đơn hoặc giao dịch thanh toán trong lượt kiểm chứng này.

@@ -10,11 +10,10 @@ dotenv.config();
 export const dbOptions: DataSourceOptions = {
   ...databaseConfig(),
   entities: [path.join(__dirname, '..', 'modules', '**', '*.entity.{js,ts}')],
+  migrations: [path.join(__dirname, 'migrations', '*.{js,ts}')],
+  migrationsRun: true,
   synchronize: true,
   ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
 };
 
-export const AppDataSource = new DataSource({
-  ...dbOptions,
-  migrations: [path.join(__dirname, 'migrations', '*.{js,ts}')],
-});
+export const AppDataSource = new DataSource(dbOptions);

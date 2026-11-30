@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Serialize } from '@/common/decorators';
@@ -8,6 +16,7 @@ import { User } from '@/modules/user/entities';
 
 import { CheckoutService } from './checkout.service';
 import {
+  changeCheckoutAddressSchema,
   checkoutSchema,
   type CreateCheckoutInput,
   createCheckoutSchema,
@@ -73,6 +82,17 @@ export class CheckoutController {
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
     return this.checkoutService.findMine(user.id, id);
+  }
+
+  @AuthenticatedAccess()
+  @Patch(':id/address')
+  @Serialize(checkoutSchema)
+  changeAddress(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: changeCheckoutAddressSchema }) input: { addressId: string },
+  ) {
+    return this.checkoutService.changeAddress(user.id, id, input.addressId);
   }
 
   @AuthenticatedAccess()
