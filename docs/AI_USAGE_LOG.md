@@ -1442,4 +1442,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định các trường cần bỏ, giữ tên mã địa giới theo GHN và chấp nhận thay đổi dữ liệu trên database phát triển.
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104/104 suites, 550/550 tests và 20/20 payment core tests; `pnpm test:e2e` đạt 12/12 suites, 30/30 tests với PostgreSQL và Redis tạm.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Giữ tên cột cũ để bảo toàn dữ liệu không cần thiết với database phát triển; đã đổi cột theo yêu cầu.
-- **Minh chứng:** Branch `refactor/simplify-user-address`; PR sẽ cập nhật sau khi tạo.
+- **Minh chứng:** PR #91, branch `refactor/simplify-user-address`, commit `cae1e2f`.
