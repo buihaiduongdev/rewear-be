@@ -1,4 +1,3 @@
-export const RATING_MODES = ['EVIDENCE', 'SIMULATION'] as const;
 export const RATING_MIME_TYPES = [
   'image/jpeg',
   'image/png',

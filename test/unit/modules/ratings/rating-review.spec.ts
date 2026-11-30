@@ -11,7 +11,6 @@ it('does not treat a cancellation preceding delivery as verified eligibility', (
       } as never,
       {
         deliveredAt,
-        mode: 'EVIDENCE',
         actorId: 'actor',
         reason: 'carrier',
         evidence: 'record',

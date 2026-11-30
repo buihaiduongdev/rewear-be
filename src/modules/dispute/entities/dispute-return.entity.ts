@@ -1,7 +1,6 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 
 import type { ReturnState } from '../schemas/dispute.schema';
 import { DisputeDecision } from './dispute-decision.entity';
@@ -31,9 +30,6 @@ export class DisputeReturn extends BaseEntity {
 
   @Column({ type: 'varchar', length: 24 })
   state: ReturnState;
-
-  @Column({ type: 'varchar', length: 16, nullable: true })
-  mode: ReconciliationMode | null;
 
   @Column({ type: 'text', nullable: true })
   labelCode: string | null;

@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import type { DeepPartial } from 'typeorm';
 
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 
 import { BaseFactory } from './base.factory';
 

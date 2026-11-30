@@ -1,7 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 import { Media } from '@/modules/media/entities';
 
 import type { PayoutStatus, RecipientSnapshot } from '../schemas/payout.schema';
@@ -11,7 +10,7 @@ import type { PayoutStatus, RecipientSnapshot } from '../schemas/payout.schema';
   unique: true,
   where: "status IN ('PENDING','PROCESSING')",
 })
-@Index('UQ_shop_payout_reference', ['mode', 'bankReference'], {
+@Index('UQ_shop_payout_reference', ['bankReference'], {
   unique: true,
   where: '"bankReference" IS NOT NULL',
 })
@@ -26,9 +25,6 @@ export class ShopPayout extends BaseEntity {
 
   @Column({ type: 'varchar', length: 100 })
   requestId: string;
-
-  @Column({ type: 'varchar', length: 16 })
-  mode: ReconciliationMode;
 
   @Column({ type: 'varchar', length: 20, default: 'PENDING' })
   status: PayoutStatus;

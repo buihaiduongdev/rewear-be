@@ -1,7 +1,6 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 
 import { Order } from './order.entity';
 
@@ -20,9 +19,6 @@ export class OrderDeliveryVerification extends BaseEntity {
 
   @Column('timestamptz')
   disputeDeadlineAt: Date;
-
-  @Column({ type: 'varchar', length: 16 })
-  mode: ReconciliationMode;
 
   @Column('uuid')
   actorId: string;

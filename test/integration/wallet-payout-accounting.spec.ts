@@ -76,15 +76,12 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       .getRepository(WalletAccount)
       .findOneByOrFail({ userId: f.buyer.id });
     expect(account).toMatchObject({
-      balance: 0,
-      simulationBalance: f.order.total,
+      balance: f.order.total,
     });
     const view = await wallet.mine(f.buyer.id, {});
     expect(view).toMatchObject({
-      balance: 0,
-      simulationBalance: f.order.total,
+      balance: f.order.total,
       heldBalance: 0,
-      simulationHeldBalance: 0,
     });
   });
   async function settlementFixture() {
@@ -98,7 +95,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       orderId: f.order.id,
       shopId: f.shop.id,
       collectionId: null,
-      mode: 'EVIDENCE',
       type: 'COD_FUNDED_HELD',
       amount: 97001,
       actorId: null,
@@ -107,7 +103,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       orderId: f.order.id,
       shopId: f.shop.id,
       creditId: credit.id,
-      mode: 'EVIDENCE',
       amount: 97001,
       refundDebit: 0,
     });
@@ -118,7 +113,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
     const payout = await f.db.getRepository(ShopPayout).save({
       shopId: f.shop.id,
       ownerId: f.owner.id,
-      mode: 'EVIDENCE',
       status: 'PENDING',
       amount: 60000,
       bankAccountId: randomUUID(),
@@ -130,35 +124,38 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       kind: 'SETTLEMENT',
       sourceId: f.settlement.id,
       orderId: f.order.id,
-      mode: 'EVIDENCE',
       amount: 60000,
     });
+    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
+      available: 37001,
+      payoutLocked: 60000,
+      paidOut: 0,
+    });
     expect(
-      await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE'),
-    ).toMatchObject({ available: 37001, payoutLocked: 60000, paidOut: 0 });
-    expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE', payout.id))
-        .available,
+      (await readPayoutSources(f.db.manager, f.shop.id, payout.id)).available,
     ).toBe(97001);
     await f.db
       .getRepository(DisputeIssue)
       .update(f.issue.id, { status: 'ACTIVE' });
-    expect(
-      await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE'),
-    ).toMatchObject({ available: 0, heldShortfall: 60000, reviewHeld: 97001 });
+    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
+      available: 0,
+      heldShortfall: 60000,
+      reviewHeld: 97001,
+    });
     await f.db
       .getRepository(ShopPayout)
       .update(payout.id, { status: 'CANCELLED' });
-    expect(
-      await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE'),
-    ).toMatchObject({ available: 0, payoutLocked: 0, reviewHeld: 97001 });
+    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
+      available: 0,
+      payoutLocked: 0,
+      reviewHeld: 97001,
+    });
   });
   it('records debt against a paid source while leaving another orders settlement intact', async () => {
     const f = await settlementFixture();
     const payout = await f.db.getRepository(ShopPayout).save({
       shopId: f.shop.id,
       ownerId: f.owner.id,
-      mode: 'EVIDENCE',
       status: 'SUCCEEDED',
       amount: 60000,
       bankAccountId: randomUUID(),
@@ -170,7 +167,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       kind: 'SETTLEMENT',
       sourceId: f.settlement.id,
       orderId: f.order.id,
-      mode: 'EVIDENCE',
       amount: 60000,
     });
     await f.db
@@ -188,7 +184,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       orderId: other.id,
       shopId: f.shop.id,
       collectionId: null,
-      mode: 'EVIDENCE',
       type: 'COD_FUNDED_HELD',
       amount: 777,
       actorId: null,
@@ -197,22 +192,15 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       orderId: other.id,
       shopId: f.shop.id,
       creditId: otherCredit.id,
-      mode: 'EVIDENCE',
       amount: 777,
       refundDebit: 0,
     });
-    expect(
-      await readPayoutSources(f.db.manager, f.shop.id, 'EVIDENCE'),
-    ).toMatchObject({
+    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
       available: 777,
       paidOutDebt: 50000,
       paidOut: 60000,
       heldShortfall: 0,
     });
-    expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, 'SIMULATION'))
-        .available,
-    ).toBe(0);
     expect(
       await f.db
         .getRepository(DisputeRefundCredit)

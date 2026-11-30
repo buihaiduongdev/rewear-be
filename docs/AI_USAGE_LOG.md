@@ -1420,6 +1420,7 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #87; branch `refactor/sync-clean-auxiliary-modules`.
 
+
 ### 2026-11-29 — Tự đăng ký kho GHN riêng theo shop Rewear
 
 - **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ triển khai và kiểm chứng.
@@ -1446,3 +1447,27 @@
 - **Phạm vi:** Tự tìm header Shop ID hợp lệ để đăng ký kho theo shop, xử lý phân trang null, preflight trước CREATING và dùng GHN ID của pickup khi báo phí. Giữ kiểm soát UNKNOWN/no-blind-retry; không đưa token hoặc .env lên Git.
 - **Kiểm chứng:** 64 unit suites / 361 tests, 20 payment node tests, TypeScript, Oxlint và Nest build đạt. Không tạo kho/vận đơn mới trong bước xuất bản. UNKNOWN của Second Story cần đối chiếu riêng; chưa nghiệm thu booking/callback giao hàng end-to-end.
 - **Minh chứng:** docs/ghn-shop-provisioning.md; PR nối tiếp BE #88, chưa merge.
+
+### 2026-11-29 — Gỡ bỏ chế độ SIMULATION/EVIDENCE và thống nhất luồng ví, xu, COD, đánh giá
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ hoàn toàn phân tách `mode` (`SIMULATION` / `EVIDENCE`) và các cột `simulationBalance` / `simulationHeldBalance` trên toàn bộ backend (`wallet`, `coins`, `checkout`, `payment`, `order`, `cod`, `dispute`, `ratings`, `shop-finance`, `seed`) để hệ thống vận hành trên một luồng sandbox thống nhất, đồng thời dọn gọn các phần phụ trợ (`shop-follows`, `wishlist`, `user`, `auth`, `chat`).
+- **Prompt chính:** Gỡ bỏ hoàn toàn phân tách `mode` (`SIMULATION` / `EVIDENCE`) và `simulationBalance` / `simulationHeldBalance` trên toàn bộ các phân hệ ví, xu, thanh toán, đơn hàng, COD, khiếu nại, đánh giá và tài chính cửa hàng; thống nhất về một luồng xử lý duy nhất và cập nhật đồng bộ toàn bộ kiểm thử unit, integration và E2E.
+- **Đầu ra AI được sử dụng:** Gỡ bỏ cột `mode` và `simulationBalance`/`simulationHeldBalance` khỏi các entity, schema, service và controller liên quan; tách `consumeOrderCoins` để tự động khấu trừ xu COD khi ghi nhận giao hàng thành công; cập nhật `initial-data.seed.ts` và toàn bộ các bộ kiểm thử unit, integration và E2E.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ hẳn cơ chế tách `mode` trên môi trường sandbox thống nhất để tránh lệch giữa nguồn tiền COD và xác nhận giao hàng, rà soát thay đổi và kiểm tra toàn bộ bộ kiểm thử trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint 0 warnings/errors, Prettier, TypeScript, Build); `DB_SSL=false DB_NAME=rewear_test pnpm test` pass 20/20 payment core tests và 104/104 suites (543/543 tests); `DB_SSL=false DB_NAME=rewear_test pnpm test:e2e` pass 12/12 suites (30/30 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #90, branch `refactor/unify-sandbox-flow`, commit `093e597`.
+
+### 2026-11-30 — Tinh gọn địa chỉ nhận hàng
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Tinh gọn địa chỉ người dùng, đồng bộ dữ liệu mẫu và luồng checkout, giữ khả năng đọc snapshot địa chỉ cũ.
+- **Prompt chính:** Rà soát và tinh gọn module địa chỉ; gộp schema, giảm truy vấn, bỏ các trường không dùng, đổi địa chỉ chi tiết thành `addressLine` và cập nhật các luồng liên quan.
+- **Đầu ra AI được sử dụng:** Điều chỉnh entity, schema, service và kiểm thử địa chỉ; cập nhật checkout, kho lấy hàng và seed; tạo issue FE #37 để đồng bộ API.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định các trường cần bỏ, giữ tên mã địa giới theo GHN và chấp nhận thay đổi dữ liệu trên database phát triển.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104/104 suites, 550/550 tests và 20/20 payment core tests; `pnpm test:e2e` đạt 12/12 suites, 30/30 tests với PostgreSQL và Redis tạm.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Giữ tên cột cũ để bảo toàn dữ liệu không cần thiết với database phát triển; đã đổi cột theo yêu cầu.
+- **Minh chứng:** PR #91, branch `refactor/simplify-user-address`, commit `cae1e2f`.

@@ -10,7 +10,6 @@ import { DataSource, EntityManager } from 'typeorm';
 
 import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
 import { shipmentPayloadSchema } from '@/infrastructure/shipping/schemas/ghn-shipment.schema';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
 import { Order } from '@/modules/order/entities';
 import { assertShopOrderManager } from '@/modules/order/order.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -163,7 +162,6 @@ export class DisputeReturnService {
         buyerId: disputeCase.buyerId,
         shopId: disputeCase.shopId,
         state: RETURN_STATE.WAITING_LABEL,
-        mode: null,
         labelCode: null,
         instructions: null,
         handoverBy: null,
@@ -186,7 +184,6 @@ export class DisputeReturnService {
   async createLabel(_adminId: string, id: string, input: ReturnLabelInput) {
     const data = returnLabelInputSchema.parse(input);
     let bookedCode = data.waybillCode;
-    let mode = data.mode;
 
     if (!bookedCode && data.parcel) {
       const target = await this.db.manager.findOneByOrFail(DisputeReturn, {
@@ -214,7 +211,6 @@ export class DisputeReturnService {
         accountId,
       );
       bookedCode = created.orderCode;
-      mode = RECONCILIATION_MODE.SIMULATION;
     }
 
     return this.db.transaction(async (manager) => {
@@ -230,7 +226,6 @@ export class DisputeReturnService {
       if (row.state !== RETURN_STATE.WAITING_LABEL) {
         throw new ConflictException('Return is not waiting for label');
       }
-      row.mode = mode;
       row.labelCode = bookedCode!;
       row.instructions = data.instructions ?? RETURN_BOOKING_INSTRUCTIONS;
       row.handoverBy = new Date(now.getTime() + RETURN_POLICY.HANDOVER_MS);

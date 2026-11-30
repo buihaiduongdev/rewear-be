@@ -74,7 +74,6 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       orderId: order.id,
       deliveredAt,
       disputeDeadlineAt: new Date(),
-      mode: 'EVIDENCE',
       actorId: admin.id,
       reason: 'Verified carrier',
       evidence: 'Signed carrier receipt',
@@ -154,7 +153,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       ...f.input,
       comment: 'Changed after moderation',
     });
-    const page = await ratings.publicShop(f.shop.id, 'EVIDENCE', 0);
+    const page = await ratings.publicShop(f.shop.id, 0);
     expect(page.summary.count).toBe(1);
     expect(page.ratings[0].comment).toBeNull();
     await expect(
@@ -173,23 +172,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       reason: 'Verified fake transaction',
       evidence: 'Investigation case',
     });
-    expect(
-      (await ratings.publicShop(f.shop.id, 'EVIDENCE', 0)).summary.count,
-    ).toBe(0);
-  });
-  it('isolates simulation publicly while the buyer can see their own rating in every mode', async () => {
-    const f = await fixture();
-    await f.db
-      .getRepository(OrderDeliveryVerification)
-      .update(f.proof.id, { mode: 'SIMULATION' });
-    await ratings.upsert(f.buyer.id, f.input);
-    expect(
-      (await ratings.publicShop(f.shop.id, 'EVIDENCE', 0)).summary.count,
-    ).toBe(0);
-    expect(
-      (await ratings.publicShop(f.shop.id, 'SIMULATION', 0)).summary.count,
-    ).toBe(1);
-    expect(await ratings.mine(f.buyer.id, 0)).toHaveLength(1);
+    expect((await ratings.publicShop(f.shop.id, 0)).summary.count).toBe(0);
   });
   it('allows explicitly granted Staff replies and denies them immediately after revocation', async () => {
     const f = await fixture();
@@ -238,11 +221,8 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       'Changed reply',
     );
   });
-  it('updates one cross-mode buyer/Shop rating when a legitimate later order becomes the basis', async () => {
+  it('updates one buyer/Shop rating when a legitimate later order becomes the basis', async () => {
     const f = await fixture();
-    await f.db
-      .getRepository(OrderDeliveryVerification)
-      .update(f.proof.id, { mode: 'SIMULATION' });
     const original = await ratings.upsert(f.buyer.id, f.input);
     const laterOrder = await f.db.getRepository(Order).save({
       ...f.order,
@@ -254,7 +234,6 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       ...f.proof,
       id: randomUUID(),
       orderId: laterOrder.id,
-      mode: 'EVIDENCE',
     });
     const updated = await ratings.upsert(f.buyer.id, {
       ...f.input,
@@ -266,9 +245,6 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       count: 1,
       average: 5,
     });
-    expect(
-      (await ratings.publicShop(f.shop.id, 'SIMULATION')).summary.count,
-    ).toBe(0);
     expect(
       await f.db
         .getRepository(ShopRating)

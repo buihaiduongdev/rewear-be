@@ -23,11 +23,11 @@ import {
 import {
   createShopSchema,
   updateShopSchema,
-} from '@/modules/shop/schemas/shop-input.schema';
+} from '@/modules/shop/schemas/shop.schema';
 import {
   createUserAddressSchema,
   updateUserAddressSchema,
-} from '@/modules/user-address/schemas/user-address-input.schema';
+} from '@/modules/user-address/schemas/user-address.schema';
 import {
   createUserSchema,
   updateProfileSchema,
@@ -135,20 +135,28 @@ describe('Request schema compatibility', () => {
     expect(schema.parse({})).toEqual({});
   });
 
-  it('preserves explicit null for nullable text but treats legacy null optional flags as absent', () => {
+  it.each(['label', 'postalCode', 'deliveryInstructions', 'countryCode'])(
+    'rejects removed address field %s',
+    (field) => {
+      expect(
+        updateUserAddressSchema.safeParse({ [field]: 'value' }).success,
+      ).toBe(false);
+    },
+  );
+
+  it('accepts addressLine as the address field', () => {
     expect(
-      updateUserAddressSchema.parse({
-        label: null,
-        addressLine2: null,
-        postalCode: null,
-        deliveryInstructions: null,
-      }),
-    ).toEqual({
-      label: null,
-      addressLine2: null,
-      postalCode: null,
-      deliveryInstructions: null,
-    });
+      updateUserAddressSchema.parse({ addressLine: '12 Nguyễn Huệ' }),
+    ).toEqual({ addressLine: '12 Nguyễn Huệ' });
+  });
+
+  it('rejects the removed second address line', () => {
+    expect(
+      updateUserAddressSchema.safeParse({ addressLine2: 'Floor 3' }).success,
+    ).toBe(false);
+  });
+
+  it('preserves explicit null for nullable text but treats legacy null optional flags as absent', () => {
     expect(
       updateProductSchema.parse({ description: null, size: null }),
     ).toEqual({ description: null, size: null });
@@ -162,7 +170,7 @@ describe('Request schema compatibility', () => {
     const address = {
       recipientName: '  Nguyễn   An ',
       phone: '0912345678',
-      addressLine1: ' 12  Nguyễn Huệ ',
+      addressLine: ' 12  Nguyễn Huệ ',
       provinceId: 202,
       districtId: 1442,
       wardCode: '20101',

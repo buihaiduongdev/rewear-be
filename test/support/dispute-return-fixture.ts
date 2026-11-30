@@ -3,8 +3,6 @@ import { randomUUID } from 'node:crypto';
 import type { DataSource } from 'typeorm';
 
 import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
-import { CodReconciliationService } from '@/modules/cod-reconciliation/cod-reconciliation.service';
-import { CoinService } from '@/modules/coins/coin.service';
 import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudication.service';
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
@@ -18,7 +16,7 @@ import { adjudicationFixture } from './adjudication-fixture';
 
 export async function disputeReturnFixture(
   db: DataSource,
-  mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
+  _mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
 ) {
   const f = await adjudicationFixture(db);
   const shipment = await db.getRepository(Shipment).save({
@@ -42,20 +40,6 @@ export async function disputeReturnFixture(
     codAmount: f.order.total,
     providerStatus: 'delivered',
   });
-  await db.getRepository(Order).update(f.order.id, { status: 'delivered' });
-  await new CodReconciliationService(db, new CoinService(db)).recordCollection(
-    f.admin.id,
-    f.order.id,
-    {
-      mode,
-      waybillCode: shipment.orderCode!,
-      collectedAmount: f.order.total,
-      approvedCarrierFee: 0,
-      collectedAt: f.order.deliveryObservedAt!.toISOString(),
-      reason: 'Verified collection',
-      evidence: 'Signed carrier collection proof',
-    },
-  );
   await db.getRepository(Order).update(f.order.id, { status: 'dispute' });
 
   const outbox = new OutboxService();

@@ -2,17 +2,19 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
-import { createUserAddressSchema } from '@/modules/user-address/schemas/user-address-input.schema';
+import { createUserAddressSchema } from '@/modules/user-address/schemas/user-address.schema';
 
 export const savePickupLocationSchema = createUserAddressSchema
   .pick({
     phone: true,
-    addressLine1: true,
     provinceId: true,
     districtId: true,
     wardCode: true,
   })
-  .extend({ contactName: trimmedTextSchema.min(1).max(100) });
+  .extend({
+    contactName: trimmedTextSchema.min(1).max(100),
+    addressLine1: trimmedTextSchema.min(1).max(255),
+  });
 export type SavePickupLocationInput = z.output<typeof savePickupLocationSchema>;
 
 export const pickupLocationSchema = z.object({

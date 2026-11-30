@@ -24,6 +24,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
 COPY --from=builder /app/dist ./dist
+COPY docker-compose.prod.yml ./docker-compose.prod.yml
 
 EXPOSE 3001
 

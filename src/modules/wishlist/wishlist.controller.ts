@@ -1,4 +1,12 @@
-import { Body, Controller, Delete, Get, Param, Put } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Put,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Serialize } from '@/common/decorators';
@@ -31,22 +39,22 @@ export class WishlistController {
 
   @AuthenticatedAccess()
   @Put('items/:productId')
-  @Serialize(wishlistSchema)
+  @HttpCode(204)
   add(
     @CurrentUser() user: User,
     @Param('productId', { schema: uuidSchema }) productId: string,
     @Body({ schema: addWishlistItemSchema }) _input: AddWishlistItemInput,
-  ): Promise<WishlistView> {
+  ): Promise<void> {
     return this.wishlistService.add(user.id, productId);
   }
 
   @AuthenticatedAccess()
   @Delete('items/:productId')
-  @Serialize(wishlistSchema)
+  @HttpCode(204)
   remove(
     @CurrentUser() user: User,
     @Param('productId', { schema: uuidSchema }) productId: string,
-  ): Promise<WishlistView> {
+  ): Promise<void> {
     return this.wishlistService.remove(user.id, productId);
   }
 }

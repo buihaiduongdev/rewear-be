@@ -105,7 +105,6 @@ describe('Receipt and delivery verification HTTP permissions', () => {
     `/api/admin/orders/${order.id}/delivery-verification`;
   const proof = () => ({
     deliveredAt: order.deliveryObservedAt!.toISOString(),
-    mode: 'EVIDENCE',
     reason: 'Checked signed carrier proof',
     evidence: privateProof,
   });

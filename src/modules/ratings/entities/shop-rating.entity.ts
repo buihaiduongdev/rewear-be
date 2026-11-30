@@ -6,11 +6,9 @@ import { OrderDeliveryVerification } from '@/modules/order/entities/order-delive
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 
-import type { RatingMode } from '../schemas/rating.schema';
-
 @Entity('shop_ratings')
 @Index(['buyerId', 'shopId'], { unique: true })
-@Index(['shopId', 'mode', 'invalidated', 'updatedAt'])
+@Index(['shopId', 'invalidated', 'updatedAt'])
 @Check('"stars" BETWEEN 1 AND 5')
 export class ShopRating extends BaseEntity {
   @Column('uuid')
@@ -33,8 +31,6 @@ export class ShopRating extends BaseEntity {
   @ManyToOne(() => OrderDeliveryVerification, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'deliveryVerificationId' })
   deliveryVerification: OrderDeliveryVerification;
-  @Column({ type: 'varchar', length: 16 })
-  mode: RatingMode;
   @Column('integer')
   stars: number;
   @Column({ type: 'text', nullable: true })

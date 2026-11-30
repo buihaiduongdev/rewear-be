@@ -72,13 +72,11 @@ describe('coin checkout payment routes', () => {
     await service.selectCoins(row.buyerId, row.id, {
       requestId,
       amount: 500,
-      mode: 'SIMULATION',
     });
     expect(reserve).toHaveBeenCalledWith(
       manager,
       expect.objectContaining({ subtotal: 10000, expiresAt: expires }),
       500,
-      'SIMULATION',
       requestId,
       now,
     );
@@ -110,7 +108,6 @@ describe('coin checkout payment routes', () => {
         ).selectCoins(row.buyerId, row.id, {
           requestId: randomUUID(),
           amount: 0,
-          mode: 'SIMULATION',
         }),
       ).rejects.toThrow('Resolve payment');
       expect(reserve).not.toHaveBeenCalled();
@@ -145,31 +142,6 @@ describe('coin checkout payment routes', () => {
     ).rejects.toThrow('outside PayOS limits');
     expect(row.coinDiscount).toBe(100);
   });
-  it('PayOS gateway rejects evidence coins before preparing provider amounts', async () => {
-    const row = checkout();
-    row.coinMode = 'EVIDENCE';
-    const manager = managerFor(row);
-    const pricing = { snapshot: jest.fn() };
-    const service = new PaymentService(
-      {} as DataSource,
-      null,
-      pricing as unknown as PaymentPricing,
-      { record: jest.fn() } as unknown as OutboxService,
-      new CoinService({} as DataSource),
-      null,
-      {} as never,
-    );
-    await expect(
-      (service as any).prepareAttempt(
-        manager,
-        row.buyerId,
-        row.id,
-        randomUUID(),
-        {},
-      ),
-    ).rejects.toThrow('simulation coins');
-    expect(pricing.snapshot).not.toHaveBeenCalled();
-  });
   it('COD stores net collection and gross subtotal and item snapshots', async () => {
     const row = checkout();
     const manager = managerFor(row);
@@ -178,7 +150,6 @@ describe('coin checkout payment routes', () => {
       subtotal: 10000,
       shippingFee: 2000,
       coinDiscount: 1000,
-      coinMode: 'SIMULATION',
       items: [{ productId: randomUUID(), price: 10000, coinDiscount: 1000 }],
     };
     const service = new CodService(

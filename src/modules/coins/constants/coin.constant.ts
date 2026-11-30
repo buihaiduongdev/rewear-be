@@ -1,7 +1,5 @@
 import { MAX_VND_AMOUNT } from '@/common/constants/money.constant';
 
-export const COIN_MODES = ['EVIDENCE', 'SIMULATION'] as const;
-
 export const COIN_RESERVATION_STATE = {
   HELD: 'HELD',
   COD: 'COD',

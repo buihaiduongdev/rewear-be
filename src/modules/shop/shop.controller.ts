@@ -8,6 +8,8 @@ import {
   Param,
   Patch,
   Post,
+  Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
@@ -27,26 +29,75 @@ import {
   shopSchema,
 } from './schemas';
 import {
+  shopFollowInputSchema,
+  shopFollowPageSchema,
+  type ShopFollowQuery,
+  shopFollowQuerySchema,
+  shopFollowStateSchema,
+} from './schemas/shop.schema';
+import {
   createShopSchema,
   inviteSchema,
   updateShopSchema,
-} from './schemas/shop-input.schema';
+} from './schemas/shop.schema';
 import type {
   CreateShopInput,
   InviteShopMemberInput,
   UpdateShopInput,
-} from './schemas/shop-input.schema';
+} from './schemas/shop.schema';
 import {
   acceptedShopMemberSchema,
   shopInvitationListSchema,
   shopInvitationSchema,
-} from './schemas/shop-invitation.schema';
+} from './schemas/shop.schema';
 import { ShopService } from './shop.service';
 
 @ApiTags('Shops')
 @Controller()
 export class ShopController {
   constructor(private readonly shopService: ShopService) {}
+
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Get('users/me/followed-shops')
+  @Serialize(shopFollowPageSchema)
+  listFollowedShops(
+    @CurrentUser() user: User,
+    @Query({ schema: shopFollowQuerySchema }) query: ShopFollowQuery,
+  ) {
+    return this.shopService.listFollowedShops(user.id, query);
+  }
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Get('shops/:shopId/follow')
+  @Serialize(shopFollowStateSchema)
+  followState(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+  ) {
+    return this.shopService.followState(user.id, shopId);
+  }
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Put('shops/:shopId/follow')
+  @Serialize(shopFollowStateSchema)
+  follow(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Body({ schema: shopFollowInputSchema }) _input: Record<string, never>,
+  ) {
+    return this.shopService.follow(user.id, shopId);
+  }
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Delete('shops/:shopId/follow')
+  @Serialize(shopFollowStateSchema)
+  unfollow(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+  ) {
+    return this.shopService.unfollow(user.id, shopId);
+  }
 
   @Get('shops')
   @PublicAccess()

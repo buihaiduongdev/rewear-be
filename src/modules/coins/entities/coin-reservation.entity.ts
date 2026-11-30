@@ -1,7 +1,6 @@
 import { Check, Column, Entity, Index } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 
 import type { CoinReservationState } from '../schemas/coin.schema';
 
@@ -18,9 +17,6 @@ export class CoinReservation extends BaseEntity {
 
   @Column('uuid')
   buyerId: string;
-
-  @Column('varchar')
-  mode: ReconciliationMode;
 
   @Column('integer')
   amount: number;

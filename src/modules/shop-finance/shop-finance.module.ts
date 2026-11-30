@@ -2,7 +2,6 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { StorageModule } from '@/infrastructure/storage';
-import { CodCollection } from '@/modules/cod-reconciliation/entities';
 import { MediaModule } from '@/modules/media';
 import { OrderModule } from '@/modules/order/order.module';
 
@@ -23,7 +22,6 @@ import { ShopPayoutService } from './shop-payout.service';
     MediaModule,
     StorageModule,
     TypeOrmModule.forFeature([
-      CodCollection,
       ShopLedgerEntry,
       ShopSettlement,
       ShopBankAccount,

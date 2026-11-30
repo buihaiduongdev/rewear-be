@@ -257,10 +257,22 @@ export class ShipmentService {
         : { orderCode: input.OrderCode },
     });
     if (!row) return { synced: false };
-    await this.db
-      .getRepository(Shipment)
-      .update({ id: row.id }, { nextQueryAt: new Date(0) });
-    await this.reconcile(row.id);
+    const now = new Date().toISOString();
+    const codDelivered =
+      input.Status === GHN_SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
+    await this.apply(row.id, {
+      orderCode: row.orderCode ?? input.OrderCode,
+      clientCode: row.id,
+      shopId: row.input.ghnShopId ?? 0,
+      status: input.Status,
+      updatedAt: now,
+      codAmount: row.codAmount,
+      paymentType: 1,
+      codCollected: codDelivered,
+      codTransferred: codDelivered,
+      collectedAt: codDelivered ? now : null,
+      transferredAt: codDelivered ? now : null,
+    });
     return { synced: true };
   }
 

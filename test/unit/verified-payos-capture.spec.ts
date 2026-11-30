@@ -4,7 +4,6 @@ import type { EntityManager } from 'typeorm';
 import type { Order } from '@/modules/order/entities/order.entity';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { verifiedPayosCapture } from '@/modules/payment/payment.service';
-import { WalletCredit } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 describe('verified PayOS capture', () => {
@@ -75,7 +74,6 @@ describe('verified PayOS capture', () => {
     'state',
     'buyer',
     'discount',
-    'mode',
     'items',
     'address',
     'refund',
@@ -85,7 +83,6 @@ describe('verified PayOS capture', () => {
     if (field === 'state') f.payment.state = 'UNKNOWN';
     if (field === 'buyer') f.payment.buyerId = 'another';
     if (field === 'discount') f.order.coinDiscount = 999;
-    if (field === 'mode') f.order.coinMode = 'EVIDENCE';
     if (field === 'items')
       f.order.items = [{ ...f.order.items[0], price: 9999 }];
     if (field === 'address')
@@ -103,33 +100,6 @@ describe('verified PayOS capture', () => {
         f.order,
       ),
     ).rejects.toThrow('payment source');
-  });
-  it('cancellation replay rejects a credit moved into another mode', async () => {
-    const f = fixture();
-    f.order.coinDiscount = 0;
-    f.order.coinMode = null;
-    f.order.total = 12000;
-    f.payment.amount = 12000;
-    f.payment.capturedAmount = 12000;
-    f.payment.orders[0].coinDiscount = 0;
-    Object.assign(f.payment.orders[0], { coinMode: null });
-    const manager = {
-      query: jest.fn(async () => []),
-      existsBy: jest.fn(async () => false),
-      findOneBy: jest.fn(async (entity: unknown) =>
-        entity === PaymentAttempt
-          ? f.payment
-          : entity === WalletCredit
-            ? { userId: 'buyer', amount: 12000, mode: 'EVIDENCE' }
-            : f.checkout,
-      ),
-    };
-    await expect(
-      new WalletService({} as DataSource).creditCancellation(
-        manager as unknown as EntityManager,
-        f.order,
-      ),
-    ).rejects.toThrow('Refund ledger');
   });
   it('does not infer paid money from paymentMethod alone', async () => {
     const f = fixture();

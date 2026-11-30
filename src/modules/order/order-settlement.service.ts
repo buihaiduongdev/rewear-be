@@ -2,17 +2,22 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
 
-import { requiresFulfillmentReview } from '@/modules/cod-reconciliation/cod-reconciliation.service';
+import { GHN_SHIPMENT_STATUS } from '@/infrastructure/shipping/constants/ghn-shipment.constant';
 import { OPEN_DISPUTE_STATES } from '@/modules/dispute/constants/dispute.constant';
 import { orderRefundDebit } from '@/modules/dispute/dispute-refund.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
+import {
+  SHIPMENT_STATE,
+  UNSAFE_CARRIER_REVIEW_REASONS,
+} from '@/modules/shipment/constants/shipment.constant';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 
 import {
+  ORDER_CANCEL_STATE,
   ORDER_EVENT_ACTION,
   ORDER_POLICY,
   ORDER_STATUS,
@@ -20,9 +25,45 @@ import {
 import { Order, OrderDeliveryVerification, OrderEvent } from './entities';
 import { OrderFundingService } from './order-funding.service';
 import {
+  type OrderState,
   type VerifyDeliveryInput,
   verifyDeliverySchema,
 } from './schemas/order.schema';
+
+const DELIVERED_ORDER_STATES: readonly OrderState[] = [
+  ORDER_STATUS.DELIVERED,
+  ORDER_STATUS.COMPLETED,
+];
+
+function requiresFulfillmentReview(
+  order: Order,
+  shipment: Shipment,
+  _now?: Date,
+): boolean {
+  const isDeliveryVerified =
+    DELIVERED_ORDER_STATES.includes(order.status) &&
+    Boolean(order.deliveryObservedAt) &&
+    shipment.providerStatus === GHN_SHIPMENT_STATUS.DELIVERED;
+  const isShipmentCancelled = shipment.state === SHIPMENT_STATE.CANCELLED;
+  const hasReturnInProgress = Boolean(
+    shipment.returnRequestedAt || order.carrierReturnedAt,
+  );
+  const isCancellationUnresolved = Boolean(
+    order.cancelState && order.cancelState !== ORDER_CANCEL_STATE.CLOSED,
+  );
+  const hasUnsafeCarrierData = Boolean(
+    shipment.reviewReason &&
+    UNSAFE_CARRIER_REVIEW_REASONS.includes(shipment.reviewReason),
+  );
+  return (
+    !isDeliveryVerified ||
+    isShipmentCancelled ||
+    hasReturnInProgress ||
+    isCancellationUnresolved ||
+    order.handoverReviewRequired ||
+    hasUnsafeCarrierData
+  );
+}
 
 const receiptStates = [ORDER_STATUS.DELIVERED, ORDER_STATUS.COMPLETED];
 
@@ -119,7 +160,6 @@ export class OrderSettlementService {
       if (existing) {
         const isSameVerification =
           existing.deliveredAt.getTime() === deliveredAt.getTime() &&
-          existing.mode === data.mode &&
           existing.reason === data.reason &&
           existing.evidence === data.evidence;
         if (!isSameVerification)
@@ -153,7 +193,6 @@ export class OrderSettlementService {
           actorId: adminId,
           deliveredAt,
           disputeDeadlineAt: deadline,
-          mode: data.mode,
           reason: data.reason,
           evidence: data.evidence,
         }),
@@ -219,12 +258,11 @@ export class OrderSettlementService {
         shipment,
       );
       if (!credit) return null;
-      if (!windowDue || verification?.mode !== credit.mode) return null;
+      if (!windowDue) return null;
       const refundDebit = await orderRefundDebit(
         manager,
         order.id,
         order.shopId,
-        credit.mode,
       );
       if (refundDebit > credit.amount)
         throw new ConflictException(
@@ -238,7 +276,6 @@ export class OrderSettlementService {
           creditId: credit.id,
           amount: credit.amount - refundDebit,
           refundDebit,
-          mode: credit.mode,
           createdAt: now,
         }),
       );

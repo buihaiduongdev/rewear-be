@@ -43,7 +43,7 @@ export class ChatController {
     @CurrentUser() user: User,
     @Body({ schema: openChatSchema }) input: { shopId: string },
   ) {
-    return this.chatService.open(user.id, input.shopId);
+    return this.chatService.openConversation(user.id, input.shopId);
   }
 
   @Get('conversations')
@@ -52,7 +52,7 @@ export class ChatController {
     @CurrentUser() user: User,
     @Query({ schema: chatPageSchema }) input: ChatPageInput,
   ) {
-    return this.chatService.list(user.id, input);
+    return this.chatService.listConversations(user.id, input);
   }
 
   @Get('conversations/:id')
@@ -61,7 +61,7 @@ export class ChatController {
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
-    return this.chatService.detail(user.id, id);
+    return this.chatService.getConversation(user.id, id);
   }
 
   @Get('conversations/:id/messages')
@@ -71,7 +71,7 @@ export class ChatController {
     @Param('id', { schema: uuidSchema }) id: string,
     @Query({ schema: chatPageSchema }) input: ChatPageInput,
   ) {
-    return this.chatService.messages(user.id, id, input);
+    return this.chatService.listMessages(user.id, id, input);
   }
 
   @Post('conversations/:id/messages')
@@ -82,7 +82,7 @@ export class ChatController {
     @Param('id', { schema: uuidSchema }) id: string,
     @Body({ schema: sendChatSchema }) input: SendChatInput,
   ) {
-    return this.chatService.send(user.id, id, input);
+    return this.chatService.sendMessage(user.id, id, input);
   }
 
   @Post('conversations/:id/read')
@@ -92,7 +92,7 @@ export class ChatController {
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
-    return this.chatService.read(user.id, id);
+    return this.chatService.markAsRead(user.id, id);
   }
 
   @Get('media/:id/download')
@@ -101,6 +101,6 @@ export class ChatController {
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
-    return this.chatService.download(user.id, id);
+    return this.chatService.getMediaDownloadUrl(user.id, id);
   }
 }

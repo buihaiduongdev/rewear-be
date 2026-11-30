@@ -23,10 +23,8 @@ import { ShopRating, ShopRatingMedia, ShopRatingVersion } from './entities';
 import {
   type RatingInput,
   ratingInputSchema,
-  type RatingMode,
   type RatingModerationInput,
   ratingModerationSchema,
-  ratingModeSchema,
   ratingReplySchema,
 } from './schemas/rating.schema';
 
@@ -34,7 +32,6 @@ export function hasDeliveryProof(
   order: { deliveryVerifiedAt?: Date | null; cancelledAt?: Date | null },
   proof: {
     deliveredAt: Date;
-    mode: string;
     actorId: string;
     reason: string;
     evidence: string;
@@ -46,7 +43,6 @@ export function hasDeliveryProof(
     proof.deliveredAt <= now &&
     (!order.cancelledAt || order.cancelledAt > proof.deliveredAt) &&
     order.deliveryVerifiedAt?.getTime() === proof.deliveredAt.getTime() &&
-    ['EVIDENCE', 'SIMULATION'].includes(proof.mode) &&
     proof.actorId &&
     proof.reason?.trim() &&
     proof.evidence?.trim(),
@@ -64,17 +60,15 @@ export function publicRating(row: ShopRating, mediaUrls: string[] = []) {
     reply: row.replyHidden ? null : row.reply,
     revision: row.revision,
     updatedAt: row.updatedAt,
-    mode: row.mode,
     verifiedTransaction: true,
   };
 }
 
-export function summarizeRatings(rows: ShopRating[], mode: RatingMode) {
-  const eligible = rows.filter((row) => row.mode === mode && !row.invalidated);
+export function summarizeRatings(rows: ShopRating[]) {
+  const eligible = rows.filter((row) => !row.invalidated);
   const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const row of eligible) distribution[row.stars]++;
   return {
-    mode,
     count: eligible.length,
     average: eligible.length
       ? eligible.reduce((sum, row) => sum + row.stars, 0) / eligible.length
@@ -157,7 +151,6 @@ export class RatingsService {
     manager: EntityManager,
     buyerId: string,
     order: Order,
-    mode: RatingMode,
     mediaIds: string[],
   ) {
     if (!mediaIds.length) return;
@@ -174,7 +167,7 @@ export class RatingsService {
       await manager.update(
         ShopRatingMedia,
         { id: In(existing.map((row) => row.id)) },
-        { mode, orderId: order.id },
+        { orderId: order.id },
       );
     }
     const existingIds = new Set(existing.map((row) => row.mediaId));
@@ -199,7 +192,6 @@ export class RatingsService {
         buyerId,
         shopId: order.shopId,
         orderId: order.id,
-        mode,
         mediaId: file.id,
       });
     }
@@ -216,7 +208,6 @@ export class RatingsService {
         ? {
             orderId: row.orderId,
             deliveryVerificationId: row.deliveryVerificationId,
-            mode: row.mode,
             stars: row.stars,
             comment: row.comment,
             mediaIds: row.mediaIds,
@@ -243,13 +234,7 @@ export class RatingsService {
         value.orderId,
         now,
       );
-      await this.attachMedia(
-        manager,
-        buyerId,
-        order,
-        proof.mode,
-        value.mediaIds,
-      );
+      await this.attachMedia(manager, buyerId, order, value.mediaIds);
       await manager.findOneOrFail(User, {
         where: { id: buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -271,7 +256,6 @@ export class RatingsService {
       Object.assign(row, {
         orderId: order.id,
         deliveryVerificationId: proof.id,
-        mode: proof.mode,
         stars: value.stars,
         comment: value.comment,
         mediaIds: value.mediaIds,
@@ -408,17 +392,15 @@ export class RatingsService {
     });
   }
 
-  async publicShop(shopId: string, mode: RatingMode = 'EVIDENCE', offset = 0) {
-    const parsed = ratingModeSchema.safeParse(mode);
-    if (!parsed.success) throw new BadRequestException('Invalid rating mode');
+  async publicShop(shopId: string, offset = 0) {
     const rows = await this.db.manager.find(ShopRating, {
-      where: { shopId, mode: parsed.data, invalidated: false },
+      where: { shopId, invalidated: false },
       order: { updatedAt: 'DESC', id: 'ASC' },
     });
     const pageRows = rows.slice(offset, offset + 50);
     const urlMap = await this.resolveMediaUrls(this.db.manager, pageRows);
     return {
-      summary: summarizeRatings(rows, parsed.data),
+      summary: summarizeRatings(rows),
       ratings: pageRows.map((row) =>
         publicRating(row, urlMap.get(row.id) ?? []),
       ),

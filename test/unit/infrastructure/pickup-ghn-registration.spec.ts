@@ -2,8 +2,8 @@ import { DataSource } from 'typeorm';
 
 import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
-import { PickupLocationService } from '@/modules/shipping/pickup-location.service';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
+import { PickupLocationService } from '@/modules/shipment/pickup-location.service';
 import { Shop } from '@/modules/shop/entities';
 
 function setup() {

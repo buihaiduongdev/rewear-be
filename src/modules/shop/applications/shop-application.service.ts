@@ -14,7 +14,7 @@ import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
-import { PickupLocation } from '@/modules/shipping/entities/pickup-location.entity';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopBankAccount } from '@/modules/shop-finance/entities';
 
 import { Shop, ShopMember } from '../entities';

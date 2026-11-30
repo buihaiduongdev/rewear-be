@@ -6,8 +6,6 @@ import {
   MAX_VND_AMOUNT,
   MONEY_CURRENCY,
 } from '@/common/constants/money.constant';
-import { RECONCILIATION_MODE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
-import type { ReconciliationMode } from '@/modules/cod-reconciliation/schemas/cod-reconciliation.schema';
 import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
@@ -51,9 +49,7 @@ export class WalletService {
       manager.create(WalletAccount, {
         userId,
         balance: 0,
-        simulationBalance: 0,
         heldBalance: 0,
-        simulationHeldBalance: 0,
       })
     );
   }
@@ -80,8 +76,7 @@ export class WalletService {
       throw new ConflictException(
         'Cancellation payment source requires reconciliation',
       );
-    const mode = capture?.mode ?? RECONCILIATION_MODE.SIMULATION;
-    if (!(await verifiedOrderCoinDebit(manager, order, mode)))
+    if (!(await verifiedOrderCoinDebit(manager, order)))
       throw new ConflictException(
         'Cancellation coin source requires reconciliation',
       );
@@ -90,21 +85,12 @@ export class WalletService {
       orderId: order.id,
     });
     if (existing) {
-      if (
-        existing.userId !== order.buyerId ||
-        existing.amount !== refundAmount ||
-        existing.mode !== mode
-      )
+      if (existing.userId !== order.buyerId || existing.amount !== refundAmount)
         throw new ConflictException('Refund ledger requires reconciliation');
       return existing;
     }
-    const simulated = mode === RECONCILIATION_MODE.SIMULATION;
-    const balanceField = simulated ? 'simulationBalance' : 'balance';
-    const held = simulated
-      ? account.simulationHeldBalance
-      : account.heldBalance;
-    const balance = account[balanceField] + refundAmount;
-    if (!walletBalanceSchema.safeParse(balance + held).success)
+    const balance = account.balance + refundAmount;
+    if (!walletBalanceSchema.safeParse(balance + account.heldBalance).success)
       throw new ConflictException('Wallet balance requires reconciliation');
     const credit = await manager.save(
       WalletCredit,
@@ -114,10 +100,9 @@ export class WalletService {
         paymentRefundId: null,
         amount: refundAmount,
         reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
-        mode,
       }),
     );
-    account[balanceField] = balance;
+    account.balance = balance;
     await manager.save(account);
     return credit;
   }
@@ -128,7 +113,6 @@ export class WalletService {
       userId: string;
       paymentRefundId: string;
       amount: number;
-      mode?: ReconciliationMode;
     },
   ) {
     if (
@@ -138,7 +122,6 @@ export class WalletService {
     ) {
       throw new ConflictException('Invalid late payment refund amount');
     }
-    const mode = input.mode ?? RECONCILIATION_MODE.SIMULATION;
     const account = await this.lockOrCreateAccount(manager, input.userId);
     const existing = await manager.findOneBy(WalletCredit, {
       paymentRefundId: input.paymentRefundId,
@@ -146,20 +129,14 @@ export class WalletService {
     if (existing) {
       if (
         existing.userId !== input.userId ||
-        existing.amount !== input.amount ||
-        existing.mode !== mode
+        existing.amount !== input.amount
       ) {
         throw new ConflictException('Refund ledger requires reconciliation');
       }
       return existing;
     }
-    const simulated = mode === RECONCILIATION_MODE.SIMULATION;
-    const balanceField = simulated ? 'simulationBalance' : 'balance';
-    const held = simulated
-      ? account.simulationHeldBalance
-      : account.heldBalance;
-    const balance = account[balanceField] + input.amount;
-    if (!walletBalanceSchema.safeParse(balance + held).success) {
+    const balance = account.balance + input.amount;
+    if (!walletBalanceSchema.safeParse(balance + account.heldBalance).success) {
       throw new ConflictException('Wallet balance requires reconciliation');
     }
     const credit = await manager.save(
@@ -170,10 +147,9 @@ export class WalletService {
         paymentRefundId: input.paymentRefundId,
         amount: input.amount,
         reason: WALLET_CREDIT_REASON.LATE_PAYMENT_REFUND,
-        mode,
       }),
     );
-    account[balanceField] = balance;
+    account.balance = balance;
     await manager.save(account);
     return credit;
   }
@@ -199,9 +175,7 @@ export class WalletService {
     ]);
     return {
       balance: account?.balance ?? 0,
-      simulationBalance: account?.simulationBalance ?? 0,
       heldBalance: account?.heldBalance ?? 0,
-      simulationHeldBalance: account?.simulationHeldBalance ?? 0,
       disputeRefunds,
       currency: MONEY_CURRENCY.VND,
       credits,

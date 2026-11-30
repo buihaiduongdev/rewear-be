@@ -1,44 +1,18 @@
-import { MODULE_METADATA } from '@nestjs/common/constants';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import { Test } from '@nestjs/testing';
+import { RequestMethod } from '@nestjs/common';
+import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 
-import { ShopFollowModule } from '@/modules/shop-follows/shop-follow.module';
-import { ShopFollowService } from '@/modules/shop-follows/shop-follow.service';
+import { ShopController } from '@/modules/shop/shop.controller';
 
-describe('canonical follow route contract', () => {
-  it('publishes unique authenticated canonical and legacy operations', async () => {
-    const controllers = Reflect.getMetadata(
-      MODULE_METADATA.CONTROLLERS,
-      ShopFollowModule,
-    );
-    const module = await Test.createTestingModule({
-      controllers,
-      providers: [{ provide: ShopFollowService, useValue: {} }],
-    }).compile();
-    const app = module.createNestApplication();
-    app.setGlobalPrefix('api');
-    await app.init();
-    try {
-      const doc = SwaggerModule.createDocument(
-        app,
-        new DocumentBuilder().addBearerAuth().build(),
-      );
-      for (const path of [
-        '/api/users/me/followed-shops',
-        '/api/shops/{shopId}/follow',
-        '/api/shop-follows',
-        '/api/shop-follows/shops/{shopId}',
-      ])
-        expect(doc.paths).toHaveProperty(path);
-      const operations = Object.values(doc.paths).flatMap((path) =>
-        Object.values(path!),
-      );
-      const ids = operations.map((operation) => operation.operationId);
-      expect(new Set(ids).size).toBe(ids.length);
-      for (const operation of operations)
-        expect(operation.security).toEqual([{ bearer: [] }]);
-    } finally {
-      await app.close();
-    }
+describe('shop follow routes', () => {
+  it.each([
+    ['listFollowedShops', RequestMethod.GET, 'users/me/followed-shops'],
+    ['followState', RequestMethod.GET, 'shops/:shopId/follow'],
+    ['follow', RequestMethod.PUT, 'shops/:shopId/follow'],
+    ['unfollow', RequestMethod.DELETE, 'shops/:shopId/follow'],
+  ])('%s exposes the expected route', (method, httpMethod, path) => {
+    const handler = ShopController.prototype[method as keyof ShopController];
+    expect(Reflect.getMetadata(PATH_METADATA, ShopController)).toBe('/');
+    expect(Reflect.getMetadata(PATH_METADATA, handler)).toBe(path);
+    expect(Reflect.getMetadata(METHOD_METADATA, handler)).toBe(httpMethod);
   });
 });

@@ -80,7 +80,6 @@ test('pricing requires a current complete server quote and snapshots Shop money,
     [
       {
         coinDiscount: 0,
-        coinMode: null,
         checkoutOrderId: 'order',
         shopId: 'shop',
         shopName: 'Shop',

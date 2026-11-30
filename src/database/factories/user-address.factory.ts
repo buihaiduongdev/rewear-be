@@ -10,8 +10,7 @@ export class UserAddressFactory extends BaseFactory<UserAddress> {
     return {
       recipientName: faker.person.fullName(),
       phone: '0901234567',
-      addressLine1: faker.location.streetAddress(),
-      countryCode: 'VN',
+      addressLine: faker.location.streetAddress(),
       provinceId: 202,
       provinceName: 'Hồ Chí Minh',
       districtId: 1442,

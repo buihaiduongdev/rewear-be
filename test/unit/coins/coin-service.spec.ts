@@ -53,8 +53,6 @@ function createInMemoryManager() {
                     userId,
                     balance: 0,
                     heldBalance: 0,
-                    simulationBalance: 0,
-                    simulationHeldBalance: 0,
                   } as CoinAccount);
                 }
               },
@@ -161,7 +159,6 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       buyerId,
       rewardOrderId,
       500,
-      'EVIDENCE',
       now,
     );
     expect(store.accounts.get(buyerId)?.balance).toBe(500);
@@ -172,7 +169,6 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
         buyerId,
         randomUUID(),
         COIN_POLICY.MAX_POSTGRES_AMOUNT,
-        'EVIDENCE',
         now,
       ),
     ).rejects.toThrow('limit exceeded');
@@ -189,7 +185,6 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
         store.manager,
         checkout,
         401,
-        'EVIDENCE',
         randomUUID(),
         now,
       ),
@@ -199,7 +194,6 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       store.manager,
       checkout,
       400,
-      'EVIDENCE',
       randomUUID(),
       now,
     );
@@ -212,28 +206,16 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       id: randomUUID(),
       buyerId,
       coinDiscount: 400,
-      coinMode: 'EVIDENCE' as const,
     } as Order;
 
-    await coins.consumeCheckoutCoins(
-      store.manager,
-      checkout.id,
-      [order],
-      'EVIDENCE',
-      now,
-    );
+    await coins.consumeCheckoutCoins(store.manager, checkout.id, [order], now);
     expect(store.reservations).toHaveLength(0);
     expect(store.debits).toHaveLength(1);
     expect(store.accounts.get(buyerId)).toMatchObject({
       balance: 100,
       heldBalance: 0,
     });
-    expect(await verifiedOrderCoinDebit(store.manager, order, 'EVIDENCE')).toBe(
-      true,
-    );
-    expect(
-      await verifiedOrderCoinDebit(store.manager, order, 'SIMULATION'),
-    ).toBe(false);
+    expect(await verifiedOrderCoinDebit(store.manager, order)).toBe(true);
   });
 
   it('commits COD holds, handles consumeOrderCoins replay after reservation removal, and claws back refunded rewards', async () => {
@@ -246,7 +228,6 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       buyerId,
       rewardedOrderId,
       500,
-      'EVIDENCE',
       now,
     );
 
@@ -260,14 +241,12 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       id: randomUUID(),
       buyerId,
       coinDiscount: 300,
-      coinMode: 'EVIDENCE' as const,
     };
 
     await coins.reserveCheckoutCoins(
       store.manager,
       checkout,
       300,
-      'EVIDENCE',
       randomUUID(),
       now,
     );
@@ -284,21 +263,18 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
     const firstDebit = await coins.consumeOrderCoins(
       store.manager,
       codOrder,
-      'EVIDENCE',
       now,
     );
     expect(store.reservations).toHaveLength(0);
     const replayDebit = await coins.consumeOrderCoins(
       store.manager,
       codOrder,
-      'EVIDENCE',
       now,
     );
     expect(replayDebit?.id).toBe(firstDebit?.id);
 
     store.disputeRefunds.push({
       orderId: rewardedOrderId,
-      mode: 'EVIDENCE',
       amount: 60000,
     } as DisputeRefundCredit);
 

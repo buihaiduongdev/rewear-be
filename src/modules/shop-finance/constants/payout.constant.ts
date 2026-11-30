@@ -1,4 +1,4 @@
-import { SHOP_LEDGER_TYPE } from '@/modules/cod-reconciliation/constants/cod-reconciliation.constant';
+import { SHOP_LEDGER_TYPE } from '@/modules/cod/constants/cod-reconciliation.constant';
 
 export const PAYOUT_SOURCE_KIND = {
   SETTLEMENT: 'SETTLEMENT',

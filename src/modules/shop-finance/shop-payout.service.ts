@@ -329,7 +329,6 @@ export class ShopPayoutService {
       if (replay) {
         if (
           replay.amount !== data.amount ||
-          replay.mode !== data.mode ||
           replay.bankAccountId !== data.bankAccountId
         )
           throw new ConflictException('Request ID already used');
@@ -342,7 +341,7 @@ export class ShopPayoutService {
         })
       )
         throw new ConflictException('Shop already has an active payout');
-      const funds = await readPayoutSources(manager, shopId, data.mode);
+      const funds = await readPayoutSources(manager, shopId);
       const allocations = allocatePayout(funds.sources, data.amount);
       const payout = await manager.save(
         ShopPayout,
@@ -350,7 +349,6 @@ export class ShopPayoutService {
           shopId,
           ownerId: userId,
           requestId: data.requestId,
-          mode: data.mode,
           amount: data.amount,
           bankAccountId: bank.id,
           status: PAYOUT_STATUS.PENDING,
@@ -378,7 +376,7 @@ export class ShopPayoutService {
 
   private async backed(manager: EntityManager, payout: ShopPayout) {
     const [funds, allocations] = await Promise.all([
-      readPayoutSources(manager, payout.shopId, payout.mode, payout.id),
+      readPayoutSources(manager, payout.shopId, payout.id),
       manager.findBy(ShopPayoutAllocation, { payoutId: payout.id }),
     ]);
     return (

@@ -86,7 +86,6 @@ export async function pruneIdentityCheckout(
   }
   await coinService.releaseCheckoutCoins(manager, checkout.id, now);
   checkout.coinDiscount = 0;
-  checkout.coinMode = null;
 
   const removedProductIds = removed.flatMap((o) =>
     o.items.map((item) => item.productId),
@@ -360,17 +359,17 @@ export class CheckoutService {
     return {
       recipientName: address.recipientName,
       phone: address.phone,
-      addressLine1: address.addressLine1,
-      addressLine2: address.addressLine2,
-      countryCode: address.countryCode,
+      addressLine1: address.addressLine,
+      addressLine2: null,
+      countryCode: 'VN',
       provinceId: address.provinceId,
       provinceName: address.provinceName,
       districtId: address.districtId,
       districtName: address.districtName,
       wardCode: address.wardCode,
       wardName: address.wardName,
-      postalCode: address.postalCode,
-      deliveryInstructions: address.deliveryInstructions,
+      postalCode: null,
+      deliveryInstructions: null,
     };
   }
 
@@ -432,12 +431,10 @@ export class CheckoutService {
           subtotal: orders.reduce((sum, row) => sum + row.subtotal, 0),
         },
         input.amount,
-        input.mode,
         input.requestId,
         now,
       );
       checkout.coinDiscount = input.amount;
-      checkout.coinMode = input.amount ? input.mode : null;
       await manager.save(checkout);
       return this.view(checkout, orders);
     });

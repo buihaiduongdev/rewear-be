@@ -43,14 +43,12 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
       manager,
       order,
       32000,
-      'EVIDENCE',
       'admin-1',
     );
     const replay = await service.recordCodShippingDebit(
       manager,
       order,
       32000,
-      'EVIDENCE',
       'admin-1',
     );
 
@@ -59,12 +57,11 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
       shopId: order.shopId,
       orderId: order.id,
       type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
-      mode: 'EVIDENCE',
       amount: 64000,
     });
     expect(saved).toHaveLength(1);
     await expect(
-      service.recordCodShippingDebit(manager, order, 30000, 'EVIDENCE'),
+      service.recordCodShippingDebit(manager, order, 30000),
     ).rejects.toThrow('reconciliation');
   });
 
@@ -196,7 +193,6 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
 
     const payload = {
       fault: 'SELLER' as const,
-      mode: 'SIMULATION' as const,
       sellable: true,
       reason: 'Wrong size packed',
     };

@@ -13,8 +13,6 @@ import { AllExceptionsFilter } from '@/common/filters/all-exception.filter';
 import { TransformInterceptor } from '@/common/interceptors/transform.interceptor';
 import { StorageService } from '@/infrastructure/storage';
 import { AuthProvider } from '@/modules/auth/enums';
-import { CodReconciliationService } from '@/modules/cod-reconciliation/cod-reconciliation.service';
-import { CoinService } from '@/modules/coins/coin.service';
 import { DisputeWorker } from '@/modules/dispute/dispute.worker';
 import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { Order } from '@/modules/order/entities';
@@ -148,7 +146,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
         },
       ],
     });
-    const shipment = await db.getRepository(Shipment).save({
+    await db.getRepository(Shipment).save({
       orderId: order.id,
       state: 'BOOKED',
       orderCode: randomUUID(),
@@ -157,18 +155,6 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
       quotedParcel: {} as Shipment['quotedParcel'],
       codAmount: order.total,
       providerStatus: 'delivered',
-    });
-    await new CodReconciliationService(
-      db,
-      new CoinService(db),
-    ).recordCollection(admin.id, order.id, {
-      mode: 'EVIDENCE',
-      waybillCode: shipment.orderCode!,
-      collectedAmount: order.total,
-      approvedCarrierFee: 0,
-      collectedAt: deliveredAt.toISOString(),
-      reason: 'Verified COD collection',
-      evidence: 'Signed carrier proof',
     });
     await db.getRepository(OrderDeliveryVerification).save({
       orderId: order.id,
@@ -287,7 +273,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
     await request(app.getHttpServer())
       .post(`/api/admin/dispute-returns/${returnId}/label`)
       .auth(token(admin), { type: 'bearer' })
-      .send({ mode: 'EVIDENCE', waybillCode: 'GHN-E2E-RETURN-01' })
+      .send({ waybillCode: 'GHN-E2E-RETURN-01' })
       .expect(200);
 
     await request(app.getHttpServer())

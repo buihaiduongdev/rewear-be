@@ -18,8 +18,10 @@ describe('WishlistService', () => {
     delete: jest.fn(),
   };
 
-  const mockProductRepo: jest.Mocked<Pick<Repository<Product>, 'findOneBy'>> = {
-    findOneBy: jest.fn(),
+  const mockProductRepo: jest.Mocked<
+    Pick<Repository<Product>, 'findOneByOrFail'>
+  > = {
+    findOneByOrFail: jest.fn(),
   };
 
   const mockQueryBuilder = {
@@ -111,40 +113,40 @@ describe('WishlistService', () => {
   });
 
   describe('add', () => {
-    it('adds product to wishlist and returns updated list', async () => {
-      mockProductRepo.findOneBy.mockResolvedValueOnce({
+    it('adds product to wishlist', async () => {
+      mockProductRepo.findOneByOrFail.mockResolvedValueOnce({
         id: productId,
       } as Product);
-      mockWishlistRepo.find.mockResolvedValueOnce([]);
 
-      const result = await service.add(userId, productId);
+      await expect(service.add(userId, productId)).resolves.toBeUndefined();
 
-      expect(mockProductRepo.findOneBy).toHaveBeenCalledWith({ id: productId });
+      expect(mockProductRepo.findOneByOrFail).toHaveBeenCalledWith({
+        id: productId,
+      });
       expect(mockQueryBuilder.insert).toHaveBeenCalled();
-      expect(result).toEqual({ items: [], totalCount: 0 });
     });
 
-    it('throws NotFoundException when product does not exist', async () => {
-      mockProductRepo.findOneBy.mockResolvedValueOnce(null);
+    it('throws when product does not exist', async () => {
+      mockProductRepo.findOneByOrFail.mockRejectedValueOnce(
+        new Error('Entity not found'),
+      );
 
       await expect(service.add(userId, productId)).rejects.toThrow(
-        'Product not found',
+        'Entity not found',
       );
     });
   });
 
   describe('remove', () => {
-    it('removes item from wishlist and returns updated list', async () => {
+    it('removes item from wishlist', async () => {
       mockWishlistRepo.delete.mockResolvedValueOnce({ raw: [], affected: 1 });
-      mockWishlistRepo.find.mockResolvedValueOnce([]);
 
-      const result = await service.remove(userId, productId);
+      await expect(service.remove(userId, productId)).resolves.toBeUndefined();
 
       expect(mockWishlistRepo.delete).toHaveBeenCalledWith({
         userId,
         productId,
       });
-      expect(result).toEqual({ items: [], totalCount: 0 });
     });
   });
 });
