@@ -158,19 +158,14 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
     address = await db.getRepository(UserAddress).save({
       userId: buyer.id,
       recipientName: 'Buyer',
-      label: null,
       phone: '0912345678',
-      addressLine1: '10 Test Street',
-      addressLine2: null,
-      countryCode: 'VN',
+      addressLine: '10 Test Street',
       provinceId: 202,
       provinceName: 'Ho Chi Minh City',
       districtId: 1442,
       districtName: 'District 1',
       wardCode: '26734',
       wardName: 'Test ward',
-      postalCode: null,
-      deliveryInstructions: null,
       isDefault: true,
     });
   });

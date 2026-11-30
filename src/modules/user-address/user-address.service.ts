@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, Repository } from 'typeorm';
+import { EntityNotFoundError, Repository } from 'typeorm';
 
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 
@@ -9,14 +9,13 @@ import { UserAddress } from './entities';
 import type {
   CreateUserAddressInput,
   UpdateUserAddressInput,
-} from './schemas/user-address-input.schema';
+} from './schemas/user-address.schema';
 
 @Injectable()
 export class UserAddressService {
   constructor(
     @InjectRepository(UserAddress)
     private readonly userAddressRepository: Repository<UserAddress>,
-    private readonly dataSource: DataSource,
     private readonly administrativeDivisionService: AdministrativeDivisionService,
   ) {}
 
@@ -35,21 +34,14 @@ export class UserAddressService {
     userId: string,
     input: CreateUserAddressInput,
   ): Promise<UserAddress> {
-    const administrativeAddress =
-      await this.administrativeDivisionService.resolveAddress(
+    const address = this.userAddressRepository.create({
+      ...input,
+      ...(await this.administrativeDivisionService.resolveAddress(
         input.provinceId,
         input.districtId,
         input.wardCode,
-      );
-    const address = this.userAddressRepository.create({
-      ...input,
-      ...administrativeAddress,
+      )),
       userId,
-      label: input.label ?? null,
-      addressLine2: input.addressLine2 ?? null,
-      countryCode: input.countryCode ?? 'VN',
-      postalCode: input.postalCode ?? null,
-      deliveryInstructions: input.deliveryInstructions ?? null,
       isDefault: input.isDefault ?? false,
     });
 
@@ -82,15 +74,16 @@ export class UserAddressService {
   }
 
   async remove(userId: string, id: string): Promise<void> {
-    const address = await this.findOne(userId, id);
-    await this.userAddressRepository.remove(address);
+    const result = await this.userAddressRepository.delete({ id, userId });
+    if (!result.affected)
+      throw new EntityNotFoundError(UserAddress, { id, userId });
   }
 
   private saveAsDefault(
     userId: string,
     address: UserAddress,
   ): Promise<UserAddress> {
-    return this.dataSource.transaction(async (manager) => {
+    return this.userAddressRepository.manager.transaction(async (manager) => {
       await manager.update(
         UserAddress,
         { userId, isDefault: true },

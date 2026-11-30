@@ -58,19 +58,14 @@ describe('commerce behavior with PostgreSQL', () => {
     const address = await db.getRepository(UserAddress).save({
       userId: buyer.id,
       recipientName: 'Buyer',
-      label: null,
       phone: '0912345678',
-      addressLine1: '10 Test Street',
-      addressLine2: null,
-      countryCode: 'VN',
+      addressLine: '10 Test Street',
       provinceId: 202,
       provinceName: 'Ho Chi Minh City',
       districtId: 1442,
       districtName: 'District 1',
       wardCode: '26734',
       wardName: 'Test ward',
-      postalCode: null,
-      deliveryInstructions: null,
       isDefault: true,
     });
 
@@ -179,6 +174,13 @@ describe('commerce behavior with PostgreSQL', () => {
       productIds: [product.id],
     });
     expect(held.status).toBe('HELD');
+    expect(held.address).toMatchObject({
+      addressLine1: '10 Test Street',
+      addressLine2: null,
+      countryCode: 'VN',
+      postalCode: null,
+      deliveryInstructions: null,
+    });
     expect(held.orders).toHaveLength(1);
     expect(held.orders[0].shopId).toBe(shop.id);
     expect(held.orders[0].items[0]).toMatchObject({

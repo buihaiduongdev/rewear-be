@@ -17,15 +17,14 @@ import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenti
 import { User } from '@/modules/user/entities';
 
 import { UserAddress } from './entities';
-import { userAddressListSchema, userAddressSchema } from './schemas';
 import {
+  type CreateUserAddressInput,
   createUserAddressSchema,
+  type UpdateUserAddressInput,
   updateUserAddressSchema,
-} from './schemas/user-address-input.schema';
-import type {
-  CreateUserAddressInput,
-  UpdateUserAddressInput,
-} from './schemas/user-address-input.schema';
+  userAddressListSchema,
+  userAddressSchema,
+} from './schemas';
 import { UserAddressService } from './user-address.service';
 
 @ApiTags('User Addresses')

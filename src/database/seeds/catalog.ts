@@ -130,7 +130,6 @@ export const SEED_USER_ADDRESSES: {
   districtName: string;
   wardCode: string;
   wardName: string;
-  label?: string;
   isDefault: boolean;
 }[] = [
   {
@@ -144,7 +143,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Hoàn Kiếm',
     wardCode: '1A0206',
     wardName: 'Phường Hàng Bài',
-    label: 'Trụ sở',
     isDefault: true,
   },
   {
@@ -158,7 +156,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Hoàn Kiếm',
     wardCode: '1A0206',
     wardName: 'Phường Hàng Bài',
-    label: 'Văn phòng',
     isDefault: false,
   },
   {
@@ -172,7 +169,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Hoàn Kiếm',
     wardCode: '1A0206',
     wardName: 'Phường Hàng Bài',
-    label: 'Nhà riêng',
     isDefault: false,
   },
   {
@@ -186,7 +182,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Chi nhánh',
     isDefault: false,
   },
   {
@@ -200,7 +195,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Nhà riêng',
     isDefault: true,
   },
   {
@@ -214,7 +208,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Văn phòng',
     isDefault: false,
   },
   {
@@ -228,7 +221,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Hoàn Kiếm',
     wardCode: '1A0206',
     wardName: 'Phường Hàng Bài',
-    label: 'Gia đình',
     isDefault: false,
   },
   {
@@ -242,7 +234,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Căn hộ',
     isDefault: false,
   },
   {
@@ -256,7 +247,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Cửa hàng',
     isDefault: true,
   },
   {
@@ -270,7 +260,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Cửa hàng',
     isDefault: true,
   },
   {
@@ -284,7 +273,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Hoàn Kiếm',
     wardCode: '1A0206',
     wardName: 'Phường Hàng Bài',
-    label: 'Cửa hàng',
     isDefault: true,
   },
   {
@@ -298,7 +286,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận 1',
     wardCode: '20101',
     wardName: 'Phường Bến Nghé',
-    label: 'Nhà riêng',
     isDefault: true,
   },
   {
@@ -312,7 +299,6 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Hoàn Kiếm',
     wardCode: '1A0206',
     wardName: 'Phường Hàng Bài',
-    label: 'Nhà riêng',
     isDefault: true,
   },
 ];
