@@ -90,13 +90,6 @@ test('pricing requires a current complete server quote and snapshots Shop money,
       },
     ],
   );
-  await assert.rejects(
-    pricing.snapshot(
-      manager,
-      { id: 'checkout', identityReviewRequired: true },
-      prepared(),
-    ),
-  );
   quote.status = 'EXPIRED';
   await assert.rejects(
     pricing.snapshot(manager, { id: 'checkout' }, prepared()),

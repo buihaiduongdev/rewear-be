@@ -13,15 +13,15 @@ export type TOutboxEventPayloadMap = {
     shopId: string;
     action: string;
   };
-  [EVENT_TYPES.SHOP_APPLICATION_DECIDED]: {
-    applicationId: string;
+  [EVENT_TYPES.SHOP_KYC_DECIDED]: {
+    kycId: string;
     shopId: string;
     applicantId: string;
     action: string;
     sendEmail: boolean;
   };
   [EVENT_TYPES.SHOP_IDENTITY_RENEWAL]: {
-    applicationId: string;
+    kycId: string;
     shopId: string;
     applicantId: string;
     identityExpiresOn: string;

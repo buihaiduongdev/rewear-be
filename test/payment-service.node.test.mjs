@@ -45,9 +45,6 @@ const deps = {
   isIncludedInAggregateTransId,
   In,
   ...policy,
-  ...(await load(
-    '../src/modules/shop/applications/constants/shop-application.constant.ts',
-  )),
   ...(await load('../src/modules/payment/constants/payment.constant.ts')),
   ...(await load('../src/modules/checkout/constants/checkout.constant.ts')),
   ...(await load('../src/common/constants/money.constant.ts')),
@@ -216,28 +213,6 @@ const paid = (attemptOrOrderCode, transId = 'FT24001', amount = 230000) => ({
   amount,
   amountPaid: amount,
   providerTransId: transId,
-});
-
-test('identity restriction prevents new PayOS requests and refunds an inflight captured payment', async () => {
-  const blocked = setup();
-  blocked.rows(Shop)[0].identityManualRestriction = true;
-  await assert.rejects(
-    blocked.service.create('buyer', 'checkout', { requestId: 'blocked' }),
-    /identity/,
-  );
-  assert.equal(blocked.calls(), 0);
-  for (const condition of ['restricted', 'review-required']) {
-    const f = setup();
-    await f.service.create('buyer', 'checkout', { requestId: 'request' });
-    const attempt = f.rows(PaymentAttempt)[0];
-    if (condition === 'restricted')
-      f.rows(Shop)[0].identityManualRestriction = true;
-    else f.checkout.identityReviewRequired = true;
-    await f.service.applyResult(attempt.id, paid(attempt));
-    assert.equal(f.rows(Order).length, 0);
-    assert.equal(f.rows(PaymentRefund).length, 1);
-    assert.equal(f.rows(Product)[0].status, 'HELD');
-  }
 });
 
 test('same client request, including concurrent calls, creates only one provider request', async () => {

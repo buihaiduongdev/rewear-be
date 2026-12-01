@@ -12,11 +12,8 @@ import { Product } from '@/modules/product/entities';
 import { ProductService } from '@/modules/product/product.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopBankAccount } from '@/modules/shop-finance/entities';
-import {
-  OwnerIdentity,
-  ShopApplicationDocument,
-} from '@/modules/shop/applications/entities';
-import { ShopApplicationService } from '@/modules/shop/applications/shop-application.service';
+import { ShopKyc } from '@/modules/shop-kyc/entities';
+import { ShopKycService } from '@/modules/shop-kyc/shop-kyc.service';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { ShopService } from '@/modules/shop/shop.service';
@@ -26,7 +23,7 @@ import { createTestDatabase } from '../support/database';
 
 describe('Shop Owner application (PostgreSQL)', () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;
-  let service: ShopApplicationService;
+  let service: ShopKycService;
   let shops: ShopService;
   let uploads: MediaService;
 
@@ -66,8 +63,8 @@ describe('Shop Owner application (PostgreSQL)', () => {
       } as never,
     );
     const outbox = new OutboxService();
-    service = new ShopApplicationService(
-      db,
+    service = new ShopKycService(
+      db.getRepository(ShopKyc),
       storage as unknown as StorageService,
       uploads,
       outbox,
@@ -75,7 +72,6 @@ describe('Shop Owner application (PostgreSQL)', () => {
     shops = new ShopService(
       db.getRepository(Shop),
       db.getRepository(ShopMember),
-      db,
       new ShopRoleService(db),
       uploads,
       storage as unknown as StorageService,
@@ -100,9 +96,7 @@ describe('Shop Owner application (PostgreSQL)', () => {
     await db.getRepository(Shop).update(
       { id: f.shop.id },
       {
-        status: ShopStatus.PENDING,
-        onboardingRequired: true,
-        approvedAt: null,
+        status: ShopStatus.INACTIVE,
         logoMediaId: logo.id,
       },
     );
@@ -135,7 +129,7 @@ describe('Shop Owner application (PostgreSQL)', () => {
         sizeBytes: 1024,
         visibility: 'private',
       });
-      const upload = await service.attach(f.owner.id, app.id, {
+      const upload = await service.attach(f.owner.id, f.shop.id, app.id, {
         slot,
         mediaId: ticket.mediaId,
       });
@@ -143,48 +137,47 @@ describe('Shop Owner application (PostgreSQL)', () => {
     }
     const input = {
       identity: {
-        documentType: 'NATIONAL_ID' as const,
         documentNumber: randomUUID()
           .replaceAll('-', '')
           .slice(0, 12)
           .replace(/[a-f]/g, '1'),
-        fullName: 'Applicant Owner',
-        birthDate: '2000-01-02',
-        expiresOn: '2099-01-01',
       },
       bankAccountId: bank.id,
-      documentIds: docs,
     };
-    return { ...f, app, bank, logo, input };
+    return { ...f, app, bank, logo, input, docs };
   }
 
-  it('reviews current shop/identity info, activates on approval, and hides admin notes from applicant', async () => {
+  it('reviews current shop/identity info and activates on approval', async () => {
     const f = await fixture();
     const db = database.dataSource;
-    const submitted = await service.submit(f.owner.id, f.app.id, f.input);
-    expect(submitted.state).toBe('SUBMITTED');
-    expect(submitted.shop.name).toBe(f.shop.name);
-    expect(submitted.bank?.id).toBe(f.bank.id);
-    await expect(service.detail(f.buyer.id, f.app.id)).rejects.toThrow(
+    const submitted = await service.submit(f.shop.id, f.app.id, f.input);
+    expect(submitted.submittedAt).toBeInstanceOf(Date);
+    await expect(service.detail(f.app.id, false, f.buyer.id)).rejects.toThrow(
       /not found|Could not find/i,
     );
-    await expect(
-      service.download(f.buyer.id, f.input.documentIds[0]),
-    ).rejects.toThrow('not found');
+    await expect(service.download(f.docs[0], f.buyer.id)).rejects.toThrow(
+      'not found',
+    );
 
     const approved = await service.decide(f.admin.id, f.app.id, {
       outcome: 'APPROVED',
       reason: 'Original identity and supporting documents checked',
-      adminNote: 'PRIVATE INTERNAL CHECK',
     });
-    expect(approved.state).toBe('APPROVED');
+    expect(approved.reviewedAt).toBeInstanceOf(Date);
 
     const shop = await db
       .getRepository(Shop)
       .findOneByOrFail({ id: f.shop.id });
     expect(shop.status).toBe(ShopStatus.ACTIVE);
-    expect(shop.approvedAt).toBeInstanceOf(Date);
-    expect(shop.identityExpiresOn).toBe('2099-01-01');
+    await expect(service.submit(f.shop.id, f.app.id, f.input)).rejects.toThrow(
+      'Could not find',
+    );
+    await expect(
+      service.attach(f.owner.id, f.shop.id, f.app.id, {
+        slot: 'FRONT',
+        mediaId: f.docs[0],
+      }),
+    ).rejects.toThrow('Could not find');
     expect(
       (
         await db
@@ -193,21 +186,21 @@ describe('Shop Owner application (PostgreSQL)', () => {
       ).accountNumber,
     ).toBe('123456789');
     expect(
-      JSON.stringify(await service.detail(f.owner.id, f.app.id)),
+      JSON.stringify(await service.detail(f.app.id, false, f.shop.id)),
     ).not.toContain('PRIVATE INTERNAL CHECK');
   });
 
-  it('blocks shop edits while pending review, allows edits on supplement/reject, and retires replaced logos', async () => {
+  it('allows shop edits before approval and retires replaced logos', async () => {
     const f = await fixture();
     const db = database.dataSource;
-    await service.submit(f.owner.id, f.app.id, f.input);
+    await service.submit(f.shop.id, f.app.id, f.input);
 
     await expect(
-      shops.update(f.shop.id, f.owner.id, { name: 'Blocked while pending' }),
-    ).rejects.toThrow('pending review');
+      shops.update(f.shop.id, f.owner.id, { name: 'Edited while inactive' }),
+    ).resolves.toMatchObject({ name: 'Edited while inactive' });
 
     await service.decide(f.admin.id, f.app.id, {
-      outcome: 'NEEDS_INFO',
+      outcome: 'REJECTED',
       reason: 'Update shop name and logo clarity',
     });
 
@@ -227,26 +220,24 @@ describe('Shop Owner application (PostgreSQL)', () => {
     expect(oldLogo.isAttached).toBe(false);
     expect(oldLogo.retiredAt).toBeInstanceOf(Date);
 
-    const resubmitted = await service.submit(f.owner.id, f.app.id, f.input);
-    expect(resubmitted.state).toBe('SUBMITTED');
-    expect(resubmitted.shop.name).toBe('Updated Supplement Shop');
+    const resubmitted = await service.submit(f.shop.id, f.app.id, f.input);
+    expect(resubmitted.submittedAt).toBeInstanceOf(Date);
   });
 
   it('keeps a newly created Shop private and prevents status and draft-product approval bypass', async () => {
     const db = database.dataSource;
     const f = await adjudicationFixture(db);
+    const logo = await uploads.createUploadTicket(f.buyer.id, {
+      mimeType: 'image/jpeg',
+      sizeBytes: 1024,
+      visibility: 'public',
+    });
     const pending = await shops.create(f.buyer.id, {
       name: 'New applicant Shop',
+      logoMediaId: logo.mediaId,
     });
-    expect(pending.status).toBe(ShopStatus.PENDING);
-    expect(pending.approvedAt).toBeNull();
+    expect(pending.status).toBe(ShopStatus.INACTIVE);
     await expect(shops.findOne(pending.id)).rejects.toThrow('Could not find');
-    await expect(
-      shops.update(pending.id, f.buyer.id, { status: ShopStatus.ACTIVE }),
-    ).rejects.toThrow('approval is required');
-    await expect(
-      shops.update(pending.id, f.buyer.id, { status: ShopStatus.INACTIVE }),
-    ).rejects.toThrow('approval is required');
 
     const products = new ProductService(
       db.getRepository(Product),
@@ -263,108 +254,15 @@ describe('Shop Owner application (PostgreSQL)', () => {
     ).rejects.toThrow('Shop is not active');
   });
 
-  it('accepts only passport slot for passport applications, enforces age/expiry, and hides unsubmitted/retired uploads from Admin', async () => {
+  it('keeps identity images private until submission', async () => {
     const f = await fixture();
-    const other = await fixture();
-    const db = database.dataSource;
-
-    expect(
-      (await service.detail(f.admin.id, f.app.id, true)).documents,
-    ).toEqual([]);
+    expect((await service.detail(f.app.id, true)).documents).toEqual([]);
+    await expect(service.download(f.docs[0], undefined, true)).rejects.toThrow(
+      'not found',
+    );
+    await service.submit(f.shop.id, f.app.id, f.input);
     await expect(
-      service.download(f.admin.id, f.input.documentIds[0], true),
-    ).rejects.toThrow('not found');
-    await expect(
-      service.submit(f.owner.id, f.app.id, {
-        ...f.input,
-        documentIds: other.input.documentIds,
-      }),
-    ).rejects.toThrow('documents are missing');
-    expect(
-      (
-        await db
-          .getRepository(ShopApplicationDocument)
-          .findOneByOrFail({ id: f.input.documentIds[0] })
-      ).isSelected,
-    ).toBe(false);
-
-    await expect(
-      service.submit(f.owner.id, f.app.id, {
-        ...f.input,
-        identity: { ...f.input.identity, birthDate: '2020-01-01' },
-      }),
-    ).rejects.toThrow('18');
-    await expect(
-      service.submit(f.owner.id, f.app.id, {
-        ...f.input,
-        identity: { ...f.input.identity, expiresOn: '2001-01-01' },
-      }),
-    ).rejects.toThrow('expired');
-    await expect(
-      service.submit(f.owner.id, f.app.id, {
-        ...f.input,
-        documentIds: [f.input.documentIds[0]],
-      }),
-    ).rejects.toThrow('documents are missing');
-
-    const ticket = await uploads.createUploadTicket(f.owner.id, {
-      mimeType: 'image/jpeg',
-      sizeBytes: 1024,
-      visibility: 'private',
-    });
-    const upload = await service.attach(f.owner.id, f.app.id, {
-      slot: 'PASSPORT',
-      mediaId: ticket.mediaId,
-    });
-    const submitted = await service.submit(f.owner.id, f.app.id, {
-      ...f.input,
-      identity: {
-        ...f.input.identity,
-        documentType: 'PASSPORT',
-        documentNumber: 'P12345678',
-      },
-      documentIds: [upload.id],
-    });
-    expect(submitted.documents.filter((d) => d.isSelected)).toHaveLength(1);
-    const adminView = await service.detail(f.admin.id, f.app.id, true);
-    expect(adminView.documents.map((d) => d.id)).toEqual([upload.id]);
-    await expect(
-      service.download(f.admin.id, f.input.documentIds[0], true),
-    ).rejects.toThrow('not found');
-    await expect(
-      service.download(f.admin.id, upload.id, true),
+      service.download(f.docs[0], undefined, true),
     ).resolves.toHaveProperty('url');
-  });
-
-  it('serializes duplicate identity approvals and leaves the losing Shop pending', async () => {
-    const first = await fixture();
-    const second = await fixture();
-    const a = await service.submit(first.owner.id, first.app.id, first.input);
-    const b = await service.submit(second.owner.id, second.app.id, {
-      ...second.input,
-      identity: {
-        ...second.input.identity,
-        documentNumber: first.input.identity.documentNumber,
-      },
-    });
-    const decision = {
-      outcome: 'APPROVED' as const,
-      reason: 'Identity documents verified',
-    };
-    const results = await Promise.allSettled([
-      service.decide(first.admin.id, a.id, decision),
-      service.decide(second.admin.id, b.id, decision),
-    ]);
-    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
-    expect(results.filter((r) => r.status === 'rejected')).toHaveLength(1);
-
-    const db = database.dataSource;
-    const matchedShops = await db
-      .getRepository(Shop)
-      .findBy([{ id: first.shop.id }, { id: second.shop.id }]);
-    expect(
-      matchedShops.filter((s) => s.status === ShopStatus.ACTIVE),
-    ).toHaveLength(1);
-    expect(await db.getRepository(OwnerIdentity).count()).toBeGreaterThan(0);
   });
 });

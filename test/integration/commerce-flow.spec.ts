@@ -26,6 +26,7 @@ import { UserRole } from '@/modules/user/enums';
 
 import type { TestDatabase } from '../support/database';
 import { createTestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('commerce behavior with PostgreSQL', () => {
   let database: TestDatabase;
@@ -69,7 +70,7 @@ describe('commerce behavior with PostgreSQL', () => {
       isDefault: true,
     });
 
-    const shop = await db.getRepository(Shop).save(shopFactory.build());
+    const shop = await createShopWithLogo(db, shopFactory.build());
     await db
       .getRepository(ShopMember)
       .save(memberFactory.build({ shopId: shop.id, userId: seller.id }));
@@ -199,7 +200,7 @@ describe('commerce behavior with PostgreSQL', () => {
     const shopFactory = new ShopFactory();
     const memberFactory = new ShopMemberFactory();
     const user = await db.getRepository(User).save(userFactory.build());
-    const shop = await db.getRepository(Shop).save(shopFactory.build());
+    const shop = await createShopWithLogo(db, shopFactory.build());
     await db
       .getRepository(ShopMember)
       .save(memberFactory.build({ shopId: shop.id, userId: user.id }));

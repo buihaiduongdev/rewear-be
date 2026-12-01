@@ -220,8 +220,18 @@ describe('Request schema compatibility', () => {
   it.each([createShopSchema, updateShopSchema])(
     'normalizes shop name with trimmedTextSchema and rejects whitespace-only',
     (schema) => {
-      expect(schema.safeParse({ name: '   ' }).success).toBe(false);
-      expect(schema.parse({ name: '  Closet  ' }).name).toBe('Closet');
+      expect(
+        schema.safeParse({
+          name: '   ',
+          logoMediaId: '0b8b4a7c-5a28-4ee3-90f6-62ba3c8f56c6',
+        }).success,
+      ).toBe(false);
+      expect(
+        schema.parse({
+          name: '  Closet  ',
+          logoMediaId: '0b8b4a7c-5a28-4ee3-90f6-62ba3c8f56c6',
+        }).name,
+      ).toBe('Closet');
     },
   );
 
@@ -259,15 +269,46 @@ describe('Request schema compatibility', () => {
     expect(updateCategorySchema.safeParse({ name: '!!!' }).success).toBe(false);
   });
 
+  it('requires a logo when creating a shop', () => {
+    expect(createShopSchema.safeParse({ name: 'Closet' }).success).toBe(false);
+    expect(
+      createShopSchema.safeParse({ name: 'Closet', logoMediaId: null }).success,
+    ).toBe(false);
+  });
+
+  it('does not allow updating shop status', () => {
+    expect(updateShopSchema.safeParse({ status: 'ACTIVE' }).success).toBe(
+      false,
+    );
+  });
+
+  it('does not allow clearing the shop logo', () => {
+    expect(updateShopSchema.safeParse({ logoMediaId: null }).success).toBe(
+      false,
+    );
+    expect(updateShopSchema.safeParse({ name: 'Closet' }).success).toBe(true);
+  });
+
   it('normalizes shop description and handles empty or null values', () => {
+    expect(
+      updateShopSchema.parse({ description: '   ' }).description,
+    ).toBeNull();
+    expect(
+      updateShopSchema.parse({ description: null }).description,
+    ).toBeUndefined();
     expect(
       createShopSchema.parse({
         name: 'Closet',
+        logoMediaId: '0b8b4a7c-5a28-4ee3-90f6-62ba3c8f56c6',
         description: '  Secondhand items  ',
       }).description,
     ).toBe('Secondhand items');
     expect(
-      createShopSchema.parse({ name: 'Closet', description: null }).description,
+      createShopSchema.parse({
+        name: 'Closet',
+        description: null,
+        logoMediaId: '0b8b4a7c-5a28-4ee3-90f6-62ba3c8f56c6',
+      }).description,
     ).toBeUndefined();
   });
 

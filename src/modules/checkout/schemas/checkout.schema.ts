@@ -67,7 +67,6 @@ export type CheckoutItem = Omit<
 };
 
 export const checkoutSchema = z.object({
-  identityReviewRequired: z.boolean().default(false),
   coinDiscount: z.number().int().nonnegative().default(0),
   id: z.uuid(),
   status: z.enum(CHECKOUT_STATUS),
