@@ -1498,4 +1498,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định trạng thái cửa hàng, phạm vi dữ liệu KYC và cách xử lý lời mời; trực tiếp review các thay đổi.
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104 suites, 569 tests và 19 payment core tests; `pnpm test:e2e` đạt 12 suites, 29 tests trên PostgreSQL và Redis riêng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Đã bỏ các kiểm tra và logic phân mảnh không cần thiết theo góp ý khi review.
-- **Minh chứng:** Branch `refactor/extract-shop-kyc`, commit `0a15c76`.
+- **Minh chứng:** PR #93, branch `refactor/extract-shop-kyc`, commit `0a15c76`.
