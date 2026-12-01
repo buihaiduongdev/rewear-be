@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
+import { isDeepStrictEqual } from 'node:util';
 
 import { loadTypeScriptModule } from './support/typescript-module-loader.mjs';
 
@@ -39,6 +40,7 @@ const { allocateCoins } = await import(
 let quote;
 globalThis.__paymentPricingDependencies = {
   ...constants,
+  isDeepStrictEqual,
   allocateCoins,
   ConflictException: Error,
   CheckoutOrder: class {},
@@ -52,7 +54,7 @@ const source = (
   .replace(/^import[\s\S]*?from ['"][^'"]+['"];\s*/gm, '')
   .replace(/@Injectable\(\)/g, '');
 const { PaymentPricing } = await import(
-  `data:text/javascript;base64,${Buffer.from(`const { allocateCoins, ConflictException, CheckoutOrder, SHIPPING_QUOTE_STATUS, SHIPPING_QUOTE_ORDER_STATUS, SHIPPING_QUOTE_MAX_AGE_MS } = globalThis.__paymentPricingDependencies;\n${stripTypeScriptTypes(source, { mode: 'transform' })}\n//# sourceURL=payment-pricing-under-test.js`).toString('base64')}`
+  `data:text/javascript;base64,${Buffer.from(`const { isDeepStrictEqual, allocateCoins, ConflictException, CheckoutOrder, SHIPPING_QUOTE_STATUS, SHIPPING_QUOTE_ORDER_STATUS, SHIPPING_QUOTE_MAX_AGE_MS } = globalThis.__paymentPricingDependencies;\n${stripTypeScriptTypes(source, { mode: 'transform' })}\n//# sourceURL=payment-pricing-under-test.js`).toString('base64')}`
 );
 
 test('pricing requires a current complete server quote and snapshots Shop money, address and items', async () => {
@@ -67,6 +69,7 @@ test('pricing requires a current complete server quote and snapshots Shop money,
   const manager = { find: async () => [order] };
   const pricing = new PaymentPricing();
   quote = {
+    quotedAddress: order.address,
     status: 'READY',
     grandTotal: 230000,
     quotedAt: new Date().toISOString(),
@@ -76,7 +79,11 @@ test('pricing requires a current complete server quote and snapshots Shop money,
   };
   const prepared = () => ({ checkoutId: 'checkout', quote });
   assert.deepEqual(
-    await pricing.snapshot(manager, { id: 'checkout' }, prepared()),
+    await pricing.snapshot(
+      manager,
+      { id: 'checkout', address: order.address },
+      prepared(),
+    ),
     [
       {
         coinDiscount: 0,
@@ -89,6 +96,14 @@ test('pricing requires a current complete server quote and snapshots Shop money,
         items: order.items.map((item) => ({ ...item, coinDiscount: 0 })),
       },
     ],
+  );
+  await assert.rejects(
+    pricing.snapshot(
+      manager,
+      { id: 'checkout', address: { ...order.address, wardCode: 'new-ward' } },
+      prepared(),
+    ),
+    /Refresh the shipping quote/,
   );
   await assert.rejects(
     pricing.snapshot(

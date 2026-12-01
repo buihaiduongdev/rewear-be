@@ -8,7 +8,10 @@ import {
 
 import { DataSource, EntityManager } from 'typeorm';
 
-import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import {
+  GhnShopClient,
+  matchesGhnShop,
+} from '@/infrastructure/shipping/clients/ghn-shop.client';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 import { Shop } from '@/modules/shop/entities';
 
@@ -239,20 +242,55 @@ export class PickupLocationService {
       const attempt = location.ghnSyncAttempt;
       if (location.ghnSyncStatus !== 'UNKNOWN' || !attempt)
         throw new ConflictException('No uncertain GHN creation to resolve');
-      const normalize = (v: string) =>
-        v.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-      if (
-        normalize(remote.name) !== normalize(attempt.name) ||
-        normalize(remote.phone) !== normalize(attempt.phone) ||
-        normalize(remote.address) !== normalize(attempt.address) ||
-        remote.district_id !== attempt.districtId ||
-        remote.ward_code !== attempt.wardCode
-      )
+      if (!matchesGhnShop(remote, attempt))
         throw new ConflictException(
           'GHN shop details do not match the original request',
         );
       location.ghnShopId = remote._id;
       location.ghnSyncStatus = 'CONNECTED';
+      location.ghnReviewedById = actorId;
+      location.ghnReviewReason = reason;
+      return { location: await manager.save(location) };
+    });
+  }
+
+  async allowGhnRetry(shopId: string, actorId: string, reason: string) {
+    const { location: snapshot } = await this.read(shopId);
+    if (snapshot?.ghnSyncStatus !== 'UNKNOWN' || !snapshot.ghnSyncAttempt)
+      throw new ConflictException('No uncertain GHN creation to review');
+
+    const startedAt = snapshot.ghnSyncStartedAt?.getTime();
+    const attempt = JSON.stringify(snapshot.ghnSyncAttempt);
+    let existing: Awaited<ReturnType<GhnShopClient['findMatchingShop']>>;
+    try {
+      existing = await this.ghn.findMatchingShop(snapshot.ghnSyncAttempt);
+    } catch {
+      throw new ServiceUnavailableException(
+        'GHN shop listing could not be verified',
+      );
+    }
+    if (existing)
+      throw new ConflictException(
+        'An existing GHN shop matches the original request. Review that shop before retrying.',
+      );
+
+    return this.db.transaction(async (manager) => {
+      await this.lockShop(manager, shopId);
+      const location = await manager.findOneOrFail(PickupLocation, {
+        where: { shopId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (
+        location.ghnSyncStatus !== 'UNKNOWN' ||
+        location.ghnSyncStartedAt?.getTime() !== startedAt ||
+        JSON.stringify(location.ghnSyncAttempt) !== attempt
+      )
+        throw new ConflictException(
+          'GHN connection attempt changed during review',
+        );
+
+      // A failed update can still have an older warehouse linked for existing shipments.
+      location.ghnSyncStatus = location.ghnShopId ? 'STALE' : 'NOT_CONNECTED';
       location.ghnReviewedById = actorId;
       location.ghnReviewReason = reason;
       return { location: await manager.save(location) };

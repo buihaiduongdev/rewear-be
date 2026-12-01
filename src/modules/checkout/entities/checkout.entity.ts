@@ -42,7 +42,7 @@ export class Checkout extends BaseEntity {
   requestedProductIds: string[];
 
   @Column('jsonb')
-  address: CheckoutAddress;
+  address: CheckoutAddress & { savedAddressId?: string };
 
   @Column({ type: 'varchar', length: 20 })
   status: CheckoutState;
