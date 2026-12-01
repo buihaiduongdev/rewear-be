@@ -84,7 +84,7 @@ export class GhnShipmentClient {
     codAmount: number,
     clientCode: string,
   ): Promise<Readonly<Record<string, unknown>>> {
-    this.config();
+    this.config(input.ghnShopId);
     try {
       bookingInputSchema.parse(input);
       const basics = {
@@ -114,7 +114,7 @@ export class GhnShipmentClient {
     }
   }
   async create(payload: Readonly<Record<string, unknown>>, ghnShopId?: number) {
-    this.config();
+    this.config(ghnShopId);
     try {
       const body = shipmentPayloadSchema.parse(payload);
       const result = createSchema.parse(
@@ -164,7 +164,7 @@ export class GhnShipmentClient {
     }
   }
   async cancel(orderCode: string, ghnShopId?: number): Promise<boolean> {
-    this.config();
+    this.config(ghnShopId);
     try {
       orderCodeSchema.parse(orderCode);
       const rows = cancelSchema.parse(
@@ -184,7 +184,7 @@ export class GhnShipmentClient {
   }
   /** Acknowledges a return request; physical return requires a later snapshot. */
   async requestReturn(orderCode: string, ghnShopId?: number): Promise<boolean> {
-    this.config();
+    this.config(ghnShopId);
     try {
       orderCodeSchema.parse(orderCode);
       const rows = cancelSchema.parse(
@@ -203,7 +203,7 @@ export class GhnShipmentClient {
     }
   }
   async print(orderCode: string, ghnShopId?: number): Promise<{ url: string }> {
-    this.config();
+    this.config(ghnShopId);
     try {
       orderCodeSchema.parse(orderCode);
       const row = printSchema.parse(

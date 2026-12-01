@@ -1420,6 +1420,34 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #87; branch `refactor/sync-clean-auxiliary-modules`.
 
+
+### 2026-11-29 — Tự đăng ký kho GHN riêng theo shop Rewear
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ triển khai và kiểm chứng.
+- **Yêu cầu:** Sàn TMĐT phải tạo/lưu GHN Shop ID theo từng địa chỉ lấy hàng seller, không yêu cầu tạo một kho thủ công chung cho toàn sàn.
+- **Thay đổi:** Giữ endpoint kết nối pickup hiện có; tách token-only cho API đọc danh sách/catalogue, hỗ trợ trang cuối shops=null. Khi không cấu hình Shop ID nền tảng, backend tra shop đang hoạt động để làm header đăng ký, rồi lưu ID mới do GHN trả về cho đúng pickup seller. Báo phí dùng ID pickup riêng, không bắt buộc ID chung trong env.
+- **An toàn:** Kiểm tra cấu hình/quyền truy cập trước khi ghi CREATING. Mã cấu hình sẵn phải có trong danh sách tài khoản và active. Không tự retry POST không rõ kết quả, không reset UNKNOWN, không đưa token vào FE/DB/log. Tài khoản GHN chưa có shop active vẫn cần khởi tạo shop đầu tiên theo yêu cầu GHN.
+- **Kiểm chứng:** 63 unit suites / 360 tests đạt; TypeScript noEmit, Oxlint và Nest build đạt. Regression tests xác nhận hai ID khác nhau (header đăng ký và kho seller), cấu hình lỗi không đổi pickup, NULL cuối trang, quote dùng ID seller và giữ UNKNOWN khi timeout.
+- **Review:** Đã sửa finding ID cấu hình chỉ kiểm tra dạng số nhưng chưa kiểm tra active; review lại không còn Important finding trong phạm vi.
+- **Giới hạn:** Chưa nghiệm thu đăng ký kho qua GHN staging thực tế; không tạo kho/vận đơn trong test. Giá trị Shop ID mẫu không hợp lệ trong env local đã bỏ để bật tự tra, giữ nguyên token; không sửa dữ liệu pickup/database.
+- **Minh chứng:** Nhánh local fix/ghn-shop-auto-provisioning; docs/ghn-shop-provisioning.md. Chưa commit/push/merge.
+
+### 2026-11-29 — Canonical shop follow API cho FE issue #31
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ.
+- **Phạm vi:** Thêm GET users/me/followed-shops và GET/PUT/DELETE shops/:shopId/follow, giữ routes cũ, dùng chung service/schema/authentication.
+- **Kiểm chứng:** Route-contract regression red→green; 64 unit suites / 361 tests, TypeScript, Oxlint và Nest build đạt. FE cập nhật riêng Follow Shop OpenAPI và sinh lại Orval clients/models.
+- **Giới hạn:** Các case HTTP e2e auth/privacy/pagination đã bổ sung nhưng chưa chạy được do PostgreSQL authentication và Redis của test environment. Không reset database phát triển; chưa commit/push/merge.
+
+- **Publication verification:** Publication snapshot: 63 unit suites / 353 tests, TypeScript, Oxlint and Nest build pass. Database e2e remains blocked by test environment dependencies.
+
+### 2026-11-29 — Xuất bản GHN pickup auto-provisioning
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ theo yêu cầu đẩy code lên GitHub.
+- **Phạm vi:** Tự tìm header Shop ID hợp lệ để đăng ký kho theo shop, xử lý phân trang null, preflight trước CREATING và dùng GHN ID của pickup khi báo phí. Giữ kiểm soát UNKNOWN/no-blind-retry; không đưa token hoặc .env lên Git.
+- **Kiểm chứng:** 64 unit suites / 361 tests, 20 payment node tests, TypeScript, Oxlint và Nest build đạt. Không tạo kho/vận đơn mới trong bước xuất bản. UNKNOWN của Second Story cần đối chiếu riêng; chưa nghiệm thu booking/callback giao hàng end-to-end.
+- **Minh chứng:** docs/ghn-shop-provisioning.md; PR nối tiếp BE #88, chưa merge.
+
 ### 2026-11-29 — Gỡ bỏ chế độ SIMULATION/EVIDENCE và thống nhất luồng ví, xu, COD, đánh giá
 
 - **Người thực hiện:** Bùi Hải Dương
@@ -1443,3 +1471,19 @@
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104/104 suites, 550/550 tests và 20/20 payment core tests; `pnpm test:e2e` đạt 12/12 suites, 30/30 tests với PostgreSQL và Redis tạm.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Giữ tên cột cũ để bảo toàn dữ liệu không cần thiết với database phát triển; đã đổi cột theo yêu cầu.
 - **Minh chứng:** PR #91, branch `refactor/simplify-user-address`, commit `cae1e2f`.
+
+### 2026-11-30 — Khôi phục backend khi đổi cột địa chỉ
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ chẩn đoán và sửa lỗi web không tải API.
+- **Nguyên nhân:** Entity UserAddress dùng addressLine nhưng database cũ vẫn có addressLine1. Thiếu migration khiến đồng bộ schema không khởi động được; không phải người dùng lưu địa chỉ rỗng.
+- **Sửa:** Migration đổi tên cột giữ dữ liệu, chạy trước synchronize; hỗ trợ database mới/đã nâng cấp và dừng an toàn nếu cả hai cột cùng tồn tại. Giữ hợp đồng pickup addressLine1 riêng.
+- **Kiểm chứng:** Regression 3 case fail trước sửa, 4/4 đạt sau sửa. 66 unit suites / 379 tests, TypeScript, Oxlint và Nest build đạt. Backup riêng trước phục hồi; đối chiếu 13/13 street values giữ nguyên, 3 pickup còn đủ. Browser trang chủ và API danh mục/sản phẩm HTTP200.
+- **Giới hạn:** Chỉ sửa local theo yêu cầu khôi phục; chưa xuất bản. Không reset/seed database, không tạo kho/vận đơn hoặc giao dịch tiền.
+- **Minh chứng:** src/database/migrations/1796000000000-rename-user-address-line.ts, test/unit/database/address-line-migration.spec.ts, docs/address-schema-recovery.md.
+
+### 2026-11-30 — Đổi địa chỉ checkout và kiểm tra kết nối GHN
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ triển khai và kiểm chứng.
+- **Thay đổi:** Cho phép đổi địa chỉ nhận trong checkout đang giữ hàng, cập nhật địa chỉ của từng đơn shop và kiểm tra báo phí theo đúng địa chỉ khi thanh toán. Bổ sung thao tác admin cho phép thử lại kết nối kho GHN sau khi kiểm tra hết danh sách shop thuộc token.
+- **Kiểm chứng:** Cùng một checkout, GHN Sandbox báo 20.900 đ tại TP.HCM và 53.900 đ sau khi đổi sang Điện Biên, Hà Nội. ID checkout và hạn giữ hàng giữ nguyên. Kiểm thử hồi quy kiểm tra báo phí cũ bị từ chối khi địa chỉ đã đổi.
+- **Giới hạn:** GHN Sandbox vẫn từ chối xem trước vận đơn với một số địa chỉ đã thử. Không tạo vận đơn hoặc giao dịch thanh toán trong lượt kiểm chứng này.

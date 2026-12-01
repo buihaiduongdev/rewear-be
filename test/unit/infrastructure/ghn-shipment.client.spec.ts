@@ -257,3 +257,48 @@ describe('return requests', () => {
     });
   });
 });
+
+describe('connected pickup without a global GHN Shop ID', () => {
+  it.each(['prepare', 'create', 'cancel', 'requestReturn', 'print'] as const)(
+    '%s uses the connected pickup shop',
+    async (operation) => {
+      const payload = await client.prepare(input, 530000, id);
+      requests = [];
+      delete process.env.GHN_SANDBOX_SHOP_ID;
+      const preparedExpected = expect.objectContaining({
+        client_order_code: id,
+        cod_amount: 530000,
+      });
+      let result: unknown;
+      let expected: unknown;
+      if (operation === 'prepare') {
+        result = await client.prepare({ ...input, ghnShopId: 456 }, 530000, id);
+        expected = preparedExpected;
+      } else if (operation === 'create') {
+        data = { order_code: 'GHN123', total_fee: 22000 };
+        result = await client.create(payload, 456);
+        expected = {
+          orderCode: 'GHN123',
+          fee: 22000,
+          estimatedDeliveryAt: null,
+        };
+      } else if (operation === 'print') {
+        data = { token: 'print-token' };
+        result = await client.print('GHN123', 456);
+        expected = {
+          url: 'https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=print-token',
+        };
+      } else {
+        data = [{ order_code: 'GHN123', result: true }];
+        result = await client[operation]('GHN123', 456);
+        expected = true;
+      }
+      expect(result).toEqual(expected);
+      expect(
+        requests.map((request) =>
+          new Headers(request.options?.headers).get('ShopId'),
+        ),
+      ).toEqual(operation === 'prepare' ? [] : ['456']);
+    },
+  );
+});

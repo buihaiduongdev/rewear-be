@@ -35,22 +35,52 @@ export type GhnShopInput = {
 export type GhnShopCreationResult =
   { status: 'CREATED'; shopId: number } | { status: 'UNKNOWN' };
 
+export type GhnRegistrationContext = { token: string; shopId: number };
+
+export function matchesGhnShop(
+  shop: Pick<
+    z.output<typeof shopSchema>,
+    'name' | 'phone' | 'address' | 'district_id' | 'ward_code'
+  >,
+  input: GhnShopInput,
+) {
+  const normalize = (value: string) =>
+    value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  return (
+    normalize(shop.name) === normalize(input.name) &&
+    normalize(shop.phone) === normalize(input.phone) &&
+    normalize(shop.address) === normalize(input.address) &&
+    shop.district_id === input.districtId &&
+    shop.ward_code === input.wardCode
+  );
+}
+
+const shopSchema = z.object({
+  _id: z.number().int().positive(),
+  name: z.string(),
+  phone: z.string(),
+  address: z.string(),
+  district_id: z.number().int(),
+  ward_code: z.string(),
+  status: z.number(),
+});
+const shopPageSchema = z.object({
+  last_offset: z.number().int().nullable().optional(),
+  shops: z
+    .array(shopSchema)
+    .nullable()
+    .transform((items) => items ?? []),
+});
+
 @Injectable()
 export class GhnShopClient {
   private headers(): Record<string, string> {
     const token = process.env.GHN_SANDBOX_TOKEN;
-    const shopId = Number(process.env.GHN_SANDBOX_SHOP_ID);
-    if (
-      process.env.GHN_SANDBOX_ENABLED !== 'true' ||
-      !token?.trim() ||
-      !Number.isSafeInteger(shopId) ||
-      shopId <= 0
-    ) {
+    if (process.env.GHN_SANDBOX_ENABLED !== 'true' || !token?.trim()) {
       throw new Error('GHN_NOT_CONFIGURED');
     }
     return {
       Token: token,
-      ShopId: String(shopId),
       'Content-Type': 'application/json',
     };
   }
@@ -107,26 +137,32 @@ export class GhnShopClient {
   }
 
   async findOwnedShop(shopId: number) {
-    const itemSchema = z.object({
-      _id: z.number().int().positive(),
-      name: z.string(),
-      phone: z.string(),
-      address: z.string(),
-      district_id: z.number().int(),
-      ward_code: z.string(),
-      status: z.number(),
-    });
-    const pageSchema = z.object({
-      last_offset: z.number().int().nullable().optional(),
-      shops: z.array(itemSchema),
-    });
+    return this.findShop((shop) => shop._id === shopId);
+  }
+
+  async findMatchingShop(input: GhnShopInput) {
+    return this.findShop((shop) => matchesGhnShop(shop, input), true);
+  }
+
+  private async findShop(
+    matches: (shop: z.output<typeof shopSchema>) => boolean,
+    requireCompleteListing = false,
+  ) {
     let offset = 0;
     for (let page = 0; page < 50; page++) {
-      const result = pageSchema.parse(
+      const result = shopPageSchema.parse(
         await this.catalog(`/v2/shop/all?offset=${offset}&limit=100`),
       );
-      const match = result.shops.find((shop) => shop._id === shopId);
+      const match = result.shops.find(matches);
       if (match) return match;
+      if (requireCompleteListing) {
+        const next = result.last_offset;
+        if (next === 0 || next === null) return null;
+        if (next === undefined || next <= offset)
+          throw new Error('GHN_SHOP_LIST_INCOMPLETE');
+        offset = next;
+        continue;
+      }
       if (
         !result.shops.length ||
         !result.last_offset ||
@@ -138,8 +174,33 @@ export class GhnShopClient {
     throw new Error('GHN_SHOP_LIST_INCOMPLETE');
   }
 
-  async create(input: GhnShopInput): Promise<GhnShopCreationResult> {
-    const headers = this.headers(); // Configuration errors occur before any request is sent.
+  async prepareRegistration(): Promise<GhnRegistrationContext> {
+    const token = this.headers().Token;
+    const configured = process.env.GHN_SANDBOX_SHOP_ID?.trim();
+    if (configured) {
+      const shopId = Number(configured);
+      if (!Number.isSafeInteger(shopId) || shopId <= 0)
+        throw new Error('GHN_INVALID_REGISTRATION_SHOP_ID');
+      const shop = await this.findOwnedShop(shopId);
+      if (!shop || shop.status !== 1)
+        throw new Error('GHN_REGISTRATION_SHOP_UNAVAILABLE');
+      return { token, shopId };
+    }
+    const shop = await this.findShop((item) => item.status === 1);
+    if (!shop) throw new Error('GHN_NO_ACTIVE_REGISTRATION_SHOP');
+    return { token, shopId: shop._id };
+  }
+
+  async create(
+    input: GhnShopInput,
+    context?: GhnRegistrationContext,
+  ): Promise<GhnShopCreationResult> {
+    const registration = context ?? (await this.prepareRegistration());
+    const headers = {
+      Token: registration.token,
+      ShopId: String(registration.shopId),
+      'Content-Type': 'application/json',
+    };
     try {
       const response = await fetch(`${GHN_STAGING}/v2/shop/register`, {
         method: 'POST',

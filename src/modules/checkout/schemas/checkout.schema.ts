@@ -25,6 +25,9 @@ export const createCheckoutSchema = z.strictObject({
     ),
 });
 export type CreateCheckoutInput = z.infer<typeof createCheckoutSchema>;
+export const changeCheckoutAddressSchema = createCheckoutSchema.pick({
+  addressId: true,
+});
 
 const addressSchema = z.object({
   recipientName: z.string(),
@@ -69,6 +72,7 @@ export type CheckoutItem = Omit<
 export const checkoutSchema = z.object({
   coinDiscount: z.number().int().nonnegative().default(0),
   id: z.uuid(),
+  deliveryAddressId: z.uuid(),
   status: z.enum(CHECKOUT_STATUS),
   expiresAt: dateTimeSchema.nullable(),
   holdSeconds: z.number().int(),

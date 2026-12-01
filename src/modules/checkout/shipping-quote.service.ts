@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { ConflictException, Injectable } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -132,7 +134,7 @@ export class ShippingQuoteService {
   async refresh(
     buyerId: string,
     checkoutId: string,
-  ): Promise<ShippingQuoteResult> {
+  ): Promise<ShippingQuoteResult & { quotedAddress: Checkout['address'] }> {
     const checkout = await this.db
       .getRepository(Checkout)
       .findOneByOrFail({ id: checkoutId, buyerId });
@@ -154,6 +156,11 @@ export class ShippingQuoteService {
       this.db.query('SELECT clock_timestamp() AS now'),
     ]);
     this.assertActive(currentCheckout, new Date(afterClock));
+    if (!isDeepStrictEqual(checkout.address, currentCheckout.address)) {
+      throw new ConflictException(
+        'Delivery address changed. Refresh the shipping quote',
+      );
+    }
 
     const quoted = results.filter(
       (order) => order.status === SHIPPING_QUOTE_ORDER_STATUS.QUOTED,
@@ -169,6 +176,7 @@ export class ShippingQuoteService {
         ? quoted.reduce((sum, order) => sum + order.fee!, 0)
         : null;
     return {
+      quotedAddress: checkout.address,
       status,
       environment: SHIPPING_QUOTE_ENVIRONMENT.SANDBOX,
       carrier: SHIPPING_QUOTE_CARRIER.GHN,

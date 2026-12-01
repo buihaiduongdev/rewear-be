@@ -284,6 +284,53 @@ export class CheckoutService {
     };
   }
 
+  async changeAddress(buyerId: string, id: string, addressId: string) {
+    return this.db.transaction(async (manager) => {
+      const checkout = await manager.findOneOrFail(Checkout, {
+        where: { id, buyerId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      const [{ now: clock }] = await manager.query(
+        'SELECT clock_timestamp() AS now',
+      );
+      const now = new Date(clock);
+      if (
+        checkout.status !== CHECKOUT_STATUS.HELD ||
+        !checkout.expiresAt ||
+        checkout.expiresAt <= now
+      )
+        throw new ConflictException('An active checkout is required');
+
+      const [paymentInProgress, walletHeld] = await Promise.all([
+        manager.existsBy(PaymentAttempt, {
+          checkoutId: id,
+          state: In(UNRESOLVED_PAYMENT_STATES),
+        }),
+        manager.existsBy(WalletCheckoutHold, {
+          checkoutId: id,
+          state: WALLET_HOLD_STATE.HELD,
+        }),
+      ]);
+      if (paymentInProgress || walletHeld) {
+        throw new ConflictException(
+          'Resolve the current payment before changing the delivery address',
+        );
+      }
+
+      const address = await this.snapshotAddress(manager, buyerId, addressId);
+      const orders = await this.loadOrders(manager, id);
+      // Keep the original addressId for idempotent checkout creation requests.
+      checkout.address = { ...address, savedAddressId: addressId };
+      await manager.save(checkout);
+      for (const order of orders) {
+        order.address = address;
+        order.shippingFee = null;
+      }
+      await manager.save(orders);
+      return this.view(checkout, orders);
+    });
+  }
+
   async selectCoins(
     buyerId: string,
     id: string,
@@ -509,6 +556,7 @@ export class CheckoutService {
     );
     return {
       ...checkout,
+      deliveryAddressId: checkout.address?.savedAddressId ?? checkout.addressId,
       orders: orders.map((order) => {
         const coinDiscount = allocation.get(order.id) ?? 0;
         const items = allocateCoins(

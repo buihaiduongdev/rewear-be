@@ -66,6 +66,17 @@ afterEach(() => {
 });
 
 describe('GHN staging preview boundary', () => {
+  it('quotes using the connected seller warehouse without a global Shop ID', async () => {
+    delete process.env.GHN_SANDBOX_SHOP_ID;
+    await expect(
+      new GhnSandboxAdapter().quote(
+        { ...input, ghnShopId: 456 },
+        AbortSignal.timeout(2000),
+      ),
+    ).resolves.toMatchObject({ fee: 20900 });
+    const options = (globalThis.fetch as jest.Mock).mock.calls[0][1];
+    expect(options.headers).toMatchObject({ ShopId: '456' });
+  });
   it('quotes one parcel using district and ward codes directly without creating an order', async () => {
     expect(
       await new GhnSandboxAdapter().quote(input, AbortSignal.timeout(2000)),
