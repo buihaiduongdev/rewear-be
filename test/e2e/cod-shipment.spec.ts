@@ -34,6 +34,7 @@ import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
 import { createTestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('COD to carrier and cancellation HTTP flow', () => {
   let app: INestApplication;
@@ -113,7 +114,7 @@ describe('COD to carrier and cancellation HTTP flow', () => {
         }),
       ),
     );
-    shop = await db.getRepository(Shop).save(new ShopFactory().build());
+    shop = await createShopWithLogo(db, new ShopFactory().build());
     await db
       .getRepository(ShopMember)
       .save(

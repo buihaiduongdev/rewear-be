@@ -9,12 +9,13 @@ import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { Order } from '@/modules/order/entities';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import { createPrivateMedia } from './private-media';
+import { createShopWithLogo } from './shop-fixture';
 
 export async function adjudicationFixture(db: DataSource) {
   const [buyer, owner, admin] = await db.getRepository(User).save(
@@ -26,7 +27,7 @@ export async function adjudicationFixture(db: DataSource) {
       role,
     })),
   );
-  const shop = await db.getRepository(Shop).save({ name: 'Decision Shop' });
+  const shop = await createShopWithLogo(db, { name: 'Decision Shop' });
   await db.getRepository(ShopMember).save({
     shopId: shop.id,
     userId: owner.id,

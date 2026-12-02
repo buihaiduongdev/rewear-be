@@ -12,12 +12,13 @@ import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.
 import { readPayoutSources } from '@/modules/shop-finance/payout-sources';
 import { payoutOwnerViewSchema } from '@/modules/shop-finance/schemas/payout.schema';
 import { ShopPayoutService } from '@/modules/shop-finance/shop-payout.service';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import { createTestDatabase, TestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('manual evidenced shop payouts (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -49,7 +50,7 @@ describe('manual evidenced shop payouts (PostgreSQL)', () => {
       provider: AuthProvider.CREDENTIALS,
       status: UserStatus.ACTIVE,
     });
-    const shop = await db.getRepository(Shop).save({ name: 'Payout shop' });
+    const shop = await createShopWithLogo(db, { name: 'Payout shop' });
     await db.getRepository(ShopMember).save({
       shopId: shop.id,
       userId: owner.id,

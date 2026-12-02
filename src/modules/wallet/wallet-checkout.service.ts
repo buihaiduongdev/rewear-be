@@ -25,7 +25,6 @@ import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
-import { shopAllowsIdentitySales } from '@/modules/shop/applications/constants/shop-application.constant';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -459,8 +458,6 @@ export class WalletCheckoutService {
       : [];
     if (shops.length !== shopIds.length)
       throw new NotFoundException('Active shop not found');
-    if (shops.some((shop) => !shopAllowsIdentitySales(shop, current)))
-      throw new ConflictException('Shop identity requires review');
     return current;
   }
 }

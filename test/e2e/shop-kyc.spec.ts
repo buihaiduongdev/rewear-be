@@ -24,24 +24,21 @@ import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
-import { ShopBankAccount } from '@/modules/shop-finance/entities';
-import { IdentityRenewalWorker } from '@/modules/shop/applications/identity-renewal.worker';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import type { User } from '@/modules/user/entities';
 
 import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase } from '../support/database';
 
-describe('Owner KYC application HTTP', () => {
+describe('Shop KYC HTTP', () => {
   let app: INestApplication;
   let db: DataSource;
   let f: Awaited<ReturnType<typeof adjudicationFixture>>;
   let stranger: User;
   let token: (user: User) => string;
   let shopId: string;
-  let applicationId: string;
-  let bankId: string;
+  let kycId: string;
   const docs: string[] = [];
 
   const storage = {
@@ -76,7 +73,6 @@ describe('Owner KYC application HTTP', () => {
       ShipmentWorker,
       DisputeWorker,
       CoinRewardWorker,
-      IdentityRenewalWorker,
     ])
       builder = builder.overrideProvider(worker).useValue({});
     const module = await builder
@@ -102,7 +98,11 @@ describe('Owner KYC application HTTP', () => {
 
   it('creates a pending Shop, blocks public sale/activation, and requires its current Owner for KYC', async () => {
     const server = app.getHttpServer();
-    await request(server).get('/api/shop-applications/mine').expect(401);
+    await request(server).get(`/api/shops/${f.shop.id}/kyc`).expect(401);
+    await request(server)
+      .get('/api/shops/me')
+      .auth(token(f.buyer), { type: 'bearer' })
+      .expect(404);
     const logo = await db.getRepository(Media).save({
       uploadedById: f.buyer.id,
       storageKey: `logos/${randomUUID()}.jpg`,
@@ -116,30 +116,33 @@ describe('Owner KYC application HTTP', () => {
       .post('/api/shops')
       .auth(token(f.buyer), { type: 'bearer' })
       .send({
-        name: 'Pending application Shop',
+        name: 'Pending KYC Shop',
         logoMediaId: logo.id,
       })
       .expect(201);
     shopId = created.body.data.id;
-    expect(created.body.data.status).toBe('PENDING');
+    expect(created.body.data.status).toBe('INACTIVE');
     await request(server).get(`/api/shops/${shopId}`).expect(404);
+    await request(server)
+      .get(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
+      .auth(token(f.buyer), { type: 'bearer' })
+      .expect(404);
     await request(server)
       .patch(`/api/shops/${shopId}`)
       .set('X-Shop-Id', shopId)
       .auth(token(f.buyer), { type: 'bearer' })
       .send({ status: 'ACTIVE' })
-      .expect(403);
+      .expect(400);
     await request(server)
-      .post(`/api/shops/${shopId}/application`)
+      .post(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
       .auth(token(stranger), { type: 'bearer' })
-      .expect(404);
-    const application = await request(server)
-      .post(`/api/shops/${shopId}/application`)
-      .auth(token(f.buyer), { type: 'bearer' })
-      .expect(200);
-    applicationId = application.body.data.id;
+      .expect(403);
     await db.getRepository(PickupLocation).save({
       shopId,
+      ghnSyncStatus: 'CONNECTED',
+      ghnShopId: Math.floor(Math.random() * 1_000_000_000) + 1,
       contactName: 'Owner pickup',
       phone: '0901234567',
       addressLine1: '12 Test street',
@@ -150,25 +153,16 @@ describe('Owner KYC application HTTP', () => {
       wardCode: '001',
       wardName: 'Ward',
     });
-    bankId = (
-      await db.getRepository(ShopBankAccount).save({
-        shopId,
-        bankCode: 'TEST',
-        accountNumber: '123456789',
-        accountName: 'Different recipient allowed',
-        confirmedBy: f.buyer.id,
-        confirmedAt: new Date(),
-        isDefault: true,
-      })
-    ).id;
   });
 
-  it('keeps identity uploads private, blocks shop edits while submitted, and rejects injected fields', async () => {
+  it('submits private identity images and shows KYC only to the shop owner', async () => {
     const server = app.getHttpServer();
-    await db
-      .getRepository(ShopMember)
-      .save({ shopId, userId: stranger.id, memberRole: ShopMemberRole.STAFF });
-    for (const slot of ['FRONT', 'BACK']) {
+    await db.getRepository(ShopMember).save({
+      shopId,
+      userId: stranger.id,
+      memberRole: ShopMemberRole.STAFF,
+    });
+    for (const _slot of ['FRONT', 'BACK']) {
       const ticket = await request(server)
         .post('/api/media/upload-ticket')
         .auth(token(f.buyer), { type: 'bearer' })
@@ -178,98 +172,128 @@ describe('Owner KYC application HTTP', () => {
           visibility: 'private',
         })
         .expect(201);
-      const upload = await request(server)
-        .post(`/api/shop-applications/${applicationId}/documents`)
-        .auth(token(f.buyer), { type: 'bearer' })
-        .send({ slot, mediaId: ticket.body.data.id })
-        .expect(200);
-      docs.push(upload.body.data.id);
+      docs.push(ticket.body.data.id);
     }
-    await request(server)
-      .get(`/api/shop-application-documents/${docs[0]}/download`)
-      .auth(token(stranger), { type: 'bearer' })
-      .expect(404);
-    await request(server)
-      .get(`/api/shop-application-documents/${docs[0]}/download`)
-      .auth(token(f.admin), { type: 'bearer' })
-      .expect(404);
-
     const input = {
-      identity: {
-        documentType: 'NATIONAL_ID',
-        documentNumber: '012345678901',
-        fullName: 'Private Applicant',
-        birthDate: '2000-01-01',
-        expiresOn: '2099-01-01',
-      },
-      bankAccountId: bankId,
-      documentIds: docs,
+      identity: { documentNumber: '012345678901' },
+      frontMediaId: docs[0],
+      backMediaId: docs[1],
     };
     await request(server)
-      .post(`/api/shop-applications/${applicationId}/submissions`)
+      .post(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
       .auth(token(f.buyer), { type: 'bearer' })
       .send({ ...input, applicantId: stranger.id })
       .expect(400);
     const submitted = await request(server)
-      .post(`/api/shop-applications/${applicationId}/submissions`)
+      .post(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
       .auth(token(f.buyer), { type: 'bearer' })
       .send(input)
       .expect(200);
+    kycId = submitted.body.data.id;
+    expect(
+      submitted.body.data.documents.map((doc: { id: string }) => doc.id).sort(),
+    ).toEqual([...docs].sort());
     expect(JSON.stringify(submitted.body)).not.toContain('storageKey');
+    await request(server)
+      .get(`/api/shops/${f.shop.id}/kyc`)
+      .set('X-Shop-Id', f.shop.id)
+      .auth(token(f.owner), { type: 'bearer' })
+      .expect(404);
+    await request(server)
+      .get(`/api/shops/${f.shop.id}/kyc/documents/${docs[0]}/download`)
+      .set('X-Shop-Id', f.shop.id)
+      .auth(token(f.owner), { type: 'bearer' })
+      .expect(404);
+    await request(server)
+      .get(`/api/shops/${shopId}/kyc/documents/${docs[0]}/download`)
+      .set('X-Shop-Id', shopId)
+      .auth(token(stranger), { type: 'bearer' })
+      .expect(403);
+    const mine = await request(server)
+      .get(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
+      .auth(token(f.buyer), { type: 'bearer' })
+      .expect(200);
+    expect(mine.body.data.id).toBe(kycId);
+    await request(server)
+      .get(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
+      .auth(token(stranger), { type: 'bearer' })
+      .expect(403);
+    const queue = await request(server)
+      .get('/api/shop-kyc/admin?page=1&limit=10')
+      .auth(token(f.admin), { type: 'bearer' })
+      .expect(200);
+    expect(
+      queue.body.data.data.map((item: { id: string }) => item.id),
+    ).toContain(kycId);
     await request(server)
       .patch(`/api/shops/${shopId}`)
       .set('X-Shop-Id', shopId)
       .auth(token(f.buyer), { type: 'bearer' })
-      .send({ name: 'Cannot edit while pending' })
-      .expect(409);
+      .send({ name: 'Edited while inactive' })
+      .expect(200);
     await request(server)
-      .get(`/api/shop-application-documents/${docs[0]}/download`)
+      .get(`/api/shop-kyc/admin/documents/${docs[0]}/download`)
       .auth(token(f.admin), { type: 'bearer' })
       .expect(200);
   });
 
-  it('approves current shop/identity info and keeps private notes and PII out of notices', async () => {
+  it('approves current shop/identity info and keeps PII out of notices', async () => {
     const server = app.getHttpServer();
     const input = {
       outcome: 'APPROVED',
       reason: 'Original document information verified',
-      adminNote: 'PRIVATE ADMIN NOTE',
     };
     await request(server)
-      .post(`/api/shop-applications/admin/${applicationId}/decisions`)
+      .post(`/api/shop-kyc/admin/${kycId}/decisions`)
       .auth(token(f.buyer), { type: 'bearer' })
       .send(input)
       .expect(403);
     await request(server)
-      .post(`/api/shop-applications/admin/${applicationId}/decisions`)
+      .post(`/api/shop-kyc/admin/${kycId}/decisions`)
       .auth(token(f.admin), { type: 'bearer' })
       .send(input)
       .expect(200);
     const detail = await request(server)
-      .get(`/api/shop-applications/${applicationId}`)
+      .get(`/api/shops/${shopId}/kyc`)
+      .set('X-Shop-Id', shopId)
       .auth(token(f.buyer), { type: 'bearer' })
       .expect(200);
-    expect(detail.body.data.state).toBe('APPROVED');
+    expect(detail.body.data.reviewedAt).toBeTruthy();
     expect(JSON.stringify(detail.body)).not.toContain('PRIVATE ADMIN NOTE');
     expect(detail.body.data).not.toHaveProperty('adminNote');
     await request(server).get(`/api/shops/${shopId}`).expect(200);
+    const queue = await request(server)
+      .get('/api/shop-kyc/admin?page=1&limit=10')
+      .auth(token(f.admin), { type: 'bearer' })
+      .expect(200);
+    expect(
+      queue.body.data.data.map((item: { id: string }) => item.id),
+    ).not.toContain(kycId);
     const outboxEvents = await db.getRepository(OutboxEvent).findBy({
-      eventType: EVENT_TYPES.SHOP_APPLICATION_DECIDED,
-      resourceId: applicationId,
+      eventType: EVENT_TYPES.SHOP_KYC_DECIDED,
+      resourceId: kycId,
     });
+    expect(
+      outboxEvents
+        .map((event) => (event.payload as { action: string }).action)
+        .sort(),
+    ).toEqual(['APPROVED', 'SUBMITTED']);
     const processor = app.get(NotificationEventProcessor);
     for (const event of outboxEvents) {
       await processor.handleEvent({
         eventId: event.id,
-        eventType:
-          event.eventType as typeof EVENT_TYPES.SHOP_APPLICATION_DECIDED,
+        eventType: event.eventType as typeof EVENT_TYPES.SHOP_KYC_DECIDED,
         resourceId: event.resourceId,
         payload: event.payload as never,
       });
     }
     const notifications = await db
       .getRepository(Notification)
-      .findBy({ entityId: applicationId });
+      .findBy({ entityId: kycId });
     expect(notifications.length).toBeGreaterThan(0);
     expect(
       JSON.stringify(notifications.map((n) => [n.title, n.body])),
@@ -278,91 +302,15 @@ describe('Owner KYC application HTTP', () => {
       app,
       new DocumentBuilder().build(),
     );
+    expect(doc.paths).toHaveProperty('/api/shop-kyc/admin/{id}/decisions');
     expect(doc.paths).toHaveProperty(
-      '/api/shop-applications/admin/{id}/decisions',
+      '/api/shop-kyc/admin/documents/{id}/download',
     );
-    expect(doc.paths).toHaveProperty(
-      '/api/shop-application-documents/{id}/download',
+    expect(doc.paths).not.toHaveProperty(
+      '/api/shops/{shopId}/identity-renewals',
     );
-  });
-
-  it('renews through private HTTP routes without bank/pickup resubmission and exposes a safe pause notice', async () => {
-    const server = app.getHttpServer();
-    await db
-      .getRepository(Shop)
-      .update(shopId, { identityManualRestriction: true });
-    const publicShop = await request(server)
-      .get(`/api/shops/${shopId}`)
-      .expect(200);
-    expect(publicShop.body.data.identitySalesPaused).toBe(true);
-    expect(publicShop.body.data).not.toHaveProperty('identityExpiresOn');
-    const memberships = await request(server)
-      .get('/api/shops/me')
-      .auth(token(f.buyer), { type: 'bearer' })
-      .expect(200);
-    expect(
-      memberships.body.data.find((m: { shopId: string }) => m.shopId === shopId)
-        .shop.identitySalesPaused,
-    ).toBe(true);
-    const renewal = await request(server)
-      .post(`/api/shops/${shopId}/identity-renewals`)
-      .auth(token(f.buyer), { type: 'bearer' })
-      .expect(200);
-    const id = renewal.body.data.id;
-    expect(renewal.body.data.kind).toBe('RENEWAL');
-    const original = await request(server)
-      .get(`/api/shop-applications/${applicationId}`)
-      .auth(token(f.buyer), { type: 'bearer' })
-      .expect(200);
-    const identity = {
-      ...original.body.data.identity,
-      expiresOn: '2099-01-01',
-    };
-    await request(server)
-      .post(`/api/shop-applications/${id}/renewal-submissions`)
-      .auth(token(f.buyer), { type: 'bearer' })
-      .send({ identity, documentIds: docs })
-      .expect(400);
-    const documentIds = [];
-    for (const slot of ['FRONT', 'BACK']) {
-      const ticket = await request(server)
-        .post('/api/media/upload-ticket')
-        .auth(token(f.buyer), { type: 'bearer' })
-        .send({
-          mimeType: 'image/jpeg',
-          sizeBytes: 1024,
-          visibility: 'private',
-        })
-        .expect(201);
-      const upload = await request(server)
-        .post(`/api/shop-applications/${id}/documents`)
-        .auth(token(f.buyer), { type: 'bearer' })
-        .send({ slot, mediaId: ticket.body.data.id })
-        .expect(200);
-      documentIds.push(upload.body.data.id);
-    }
-    const submitted = await request(server)
-      .post(`/api/shop-applications/${id}/renewal-submissions`)
-      .auth(token(f.buyer), { type: 'bearer' })
-      .send({ identity, documentIds })
-      .expect(200);
-    expect(submitted.body.data.bank).toBeNull();
-    expect(submitted.body.data.pickup).toBeNull();
-    await request(server)
-      .get(`/api/shop-applications/${id}`)
-      .auth(token(stranger), { type: 'bearer' })
-      .expect(404);
-    await request(server)
-      .post(`/api/shop-applications/admin/${id}/decisions`)
-      .auth(token(f.admin), { type: 'bearer' })
-      .send({
-        outcome: 'APPROVED',
-        reason: 'Renewed identity verified',
-      })
-      .expect(200);
-    const resumed = await request(server)
-      .get(`/api/shops/${shopId}`)
-      .expect(200);
-    expect(resumed.body.data.identitySalesPaused).toBe(false);
+    expect(doc.paths).not.toHaveProperty(
+      '/api/shop-kyc/{id}/renewal-submissions',
+    );
   });
 });

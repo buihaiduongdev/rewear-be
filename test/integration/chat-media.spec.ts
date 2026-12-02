@@ -106,6 +106,19 @@ describe('Chat private media PostgreSQL', () => {
     expect(
       await service.getMediaDownloadUrl(f.owner.id, f.upload.id),
     ).toHaveProperty('url');
+    await database.dataSource.getRepository(Media).update(f.upload.id, {
+      visibility: 'public',
+    });
+    await expect(
+      service.getMediaDownloadUrl(f.owner.id, f.upload.id),
+    ).rejects.toThrow('Attached chat media not found');
+    await database.dataSource.getRepository(Media).update(f.upload.id, {
+      visibility: 'private',
+      retiredAt: new Date(),
+    });
+    await expect(
+      service.getMediaDownloadUrl(f.owner.id, f.upload.id),
+    ).rejects.toThrow('Attached chat media not found');
   });
   it('denies other users attaching or viewing media', async () => {
     const f = await fixture();

@@ -31,6 +31,7 @@ import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
 import type { TestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('paid order acceptance with PostgreSQL', () => {
   let database: TestDatabase;
@@ -61,7 +62,7 @@ describe('paid order acceptance with PostgreSQL', () => {
     const category = await db
       .getRepository(Category)
       .save(new CategoryFactory().build());
-    const shop = await db.getRepository(Shop).save(new ShopFactory().build());
+    const shop = await createShopWithLogo(db, new ShopFactory().build());
     const membership = await db
       .getRepository(ShopMember)
       .save(
@@ -269,9 +270,7 @@ describe('paid order acceptance with PostgreSQL', () => {
 
   it('rejects one Shop order atomically, credits full goods plus shipping once and preserves other orders', async () => {
     const f = await fixture();
-    const otherShop = await f.db
-      .getRepository(Shop)
-      .save(new ShopFactory().build());
+    const otherShop = await createShopWithLogo(f.db, new ShopFactory().build());
     const sibling = await f.db.getRepository(Order).save({
       ...f.order,
       id: randomUUID(),

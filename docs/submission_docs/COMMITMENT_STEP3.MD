@@ -31,14 +31,14 @@ Xây dựng nền tảng thương mại điện tử chuyên biệt cho quần �
 
 ### 2.1. Danh mục phân hệ thực hiện cam kết
 
-Nhóm cam kết hoàn thành $100\%$ các phân hệ kỹ thuật cốt lõi và tích hợp hoạt động ổn định trên môi trường Staging/Production:
+Nhóm cam kết hoàn thành các phân hệ kỹ thuật cốt lõi và tích hợp hoạt động ổn định trên môi trường thử nghiệm:
 
 1. **Kiến trúc & Nền tảng hệ thống (FEAT-01)**:
-   - Backend NestJS theo Clean Architecture, quản trị cấu hình chặt chẽ với Zod.
+   - Backend NestJS theo module, kiểm tra cấu hình với Zod.
    - Cơ sở dữ liệu PostgreSQL TypeORM, cơ chế tự động Seed dữ liệu thử nghiệm, Rate Limiting chống DDoS/Spam và Swagger API Docs.
 2. **Quản lý Tài khoản, Sổ địa chỉ & Phân quyền Shop RBAC (FEAT-02)**:
    - Đăng nhập bảo mật JWT, OAuth Google và NextAuth Session.
-   - Sổ đa địa chỉ hành chính Việt Nam.
+   - Sổ đa địa chỉ hành chính Việt Nam; đăng ký shop và nộp giấy tờ định danh để admin duyệt.
    - Mô hình Shop thống nhất cho người bán: 1 Chủ sở hữu duy nhất (Owner) và phân quyền RBAC thành viên.
 3. **Quản lý Danh mục, Sản phẩm & Trợ lý AI (FEAT-03)**:
    - Danh mục thời trang phẳng 1 cấp, bộ lọc tìm kiếm đa tiêu chí (giá, size, màu, tình trạng).
@@ -50,16 +50,16 @@ Nhóm cam kết hoàn thành $100\%$ các phân hệ kỹ thuật cốt lõi và
 5. **Đóng gói quy chuẩn & Vận chuyển GHN Sandbox (FEAT-05)**:
    - Quản lý quy chuẩn kích thước/khối lượng kiện hàng theo phân loại trang phục; thiết lập địa chỉ kho lấy hàng riêng cho từng shop người bán.
    - Báo giá cước vận chuyển tự động và kết nối vận đơn qua Giao Hàng Nhanh (GHN Sandbox); phân hệ thiết kế theo Carrier Adapter Pattern sẵn sàng mở rộng thêm đối tác vận chuyển nội địa.
-6. **Thanh toán trực tuyến MoMo Sandbox & Cổng thanh toán dự phòng (FEAT-06)**:
-   - Tích hợp cổng thanh toán trực tuyến qua mã QR / Ví điện tử (ưu tiên MoMo Sandbox, thiết kế theo Payment Gateway Adapter sẵn sàng chuyển đổi dự phòng sang PayOS / VNPay Sandbox).
+6. **Thanh toán trực tuyến MoMo Sandbox hoặc PayOS (FEAT-06)**:
+   - Tích hợp cổng thanh toán trực tuyến qua mã QR / Ví điện tử (hỗ trợ MoMo Sandbox hoặc PayOS theo Payment Gateway Adapter).
    - Hỗ trợ tạo giao dịch thanh toán qua mã QR/ứng dụng, tự động cập nhật kết quả và đồng bộ trạng thái giao dịch.
    - Tiến trình worker tra soát định kỳ trước khi hết 10 phút giữ hàng; tự động hoàn tiền nếu giao dịch xác nhận sau thời gian giữ hàng.
-7. **Giao hàng thu hộ COD & Đối soát vận chuyển (FEAT-07)**:
-   - Tích hợp phương thức giao hàng thu hộ COD qua đối tác vận chuyển GHN Sandbox; cơ chế seller xác nhận đơn trong 24 giờ.
-   - Xử lý trách nhiệm chịu phí ship 2 chiều khi giao hàng thất bại hoặc người mua đổi ý; hạn chế lạm dụng đặt đơn COD.
-8. **Vòng đời đơn hàng & Ký quỹ Escrow 72h (FEAT-08)**:
-   - Quản lý trạng thái đơn hàng theo State Machine trạng thái đồng bộ.
-   - Cơ chế ký quỹ (Escrow) giữ tiền an toàn 72 giờ từ khi đơn vị vận chuyển giao hàng thành công để bảo vệ quyền lợi người mua.
+7. **Thanh toán thu hộ COD (FEAT-07)**:
+   - Hỗ trợ phương thức thanh toán khi nhận hàng (COD); cơ chế người bán xác nhận đơn trong 24 giờ.
+   - Xử lý phí vận chuyển 2 chiều khi giao thất bại và giới hạn lạm dụng đặt đơn COD.
+8. **Vòng đời đơn hàng & Quyết toán (FEAT-08)**:
+   - Quản lý trạng thái và các thao tác trong vòng đời đơn hàng.
+   - Ghi nhận tiền chờ quyết toán và thời hạn khiếu nại 72 giờ từ thời điểm giao hàng được xác minh; xử lý quyết toán cho shop trong môi trường thử nghiệm.
    - Tính năng người mua chủ động xác nhận nhận hàng sớm (Receipt Confirmed) và in nhãn vận đơn GHN trực tiếp.
 9. **Khiếu nại, Trả hàng & Admin Phân xử (FEAT-09)**:
    - Tiếp nhận khiếu nại (Report an issue) kèm bằng chứng hình ảnh và video mở hộp (unbox).
@@ -69,13 +69,13 @@ Nhóm cam kết hoàn thành $100\%$ các phân hệ kỹ thuật cốt lõi và
     - Ví nội bộ chỉ nhận tiền hoàn (Refund-only Wallet), hỗ trợ thanh toán 100% cho đơn hàng kế tiếp.
     - Cơ chế Xu thưởng sàn 0.5%, trừ tối đa 10% giá trị giỏ hàng.
     - Quy trình yêu cầu rút tiền của người bán và giao diện Admin kiểm duyệt ủy nhiệm chi ngân hàng.
-    - Hệ thống tương tác: Chat 1–1 Buyer–Shop kèm thẻ sản phẩm/đơn hàng, đánh giá Shop 1–5 sao, Wishlist, Follow shop và Thông báo in-app/Email.
+    - Hệ thống tương tác: Chat 1–1 Buyer–Shop, đánh giá Shop 1–5 sao, Wishlist, Follow shop và Thông báo in-app/Email.
 
 ### 2.2. Giới hạn phạm vi không thực hiện
 
 Để tập trung tối đa vào độ ổn định, chất lượng mã nguồn và tính toàn vẹn của nghiệp vụ mua bán secondhand, nhóm thống nhất không thực hiện các hạng mục sau:
 
-- Không triển khai cổng thanh toán thẻ quốc tế trực tiếp (Visa/Mastercard qua Stripe) ngoài lãnh thổ Việt Nam; tập trung hoàn thiện các giải pháp thanh toán trực tuyến nội địa (ưu tiên MoMo Sandbox / dự phòng PayOS) và giao hàng thu hộ COD (GHN Sandbox).
+- Không triển khai cổng thanh toán thẻ quốc tế trực tiếp (Visa/Mastercard qua Stripe) ngoài lãnh thổ Việt Nam; tập trung hoàn thiện các giải pháp thanh toán trực tuyến nội địa (MoMo Sandbox hoặc PayOS) và giao hàng thu hộ COD (GHN Sandbox).
 - Không xây dựng ví điện tử đa năng cho phép nạp tiền/chuyển tiền tự do giữa các tài khoản; chỉ sử dụng Ví hoàn tiền (Refund-only Wallet) nhằm tuân thủ pháp lý tài chính.
 - Không xây dựng cơ chế đấu giá trực tiếp theo thời gian thực (Live Auction / Bidding).
 - Không phát triển mã giảm giá riêng của từng shop (Shop Voucher); tập trung vào hệ thống Xu thưởng mua hàng tích lũy toàn sàn.
@@ -85,14 +85,11 @@ Nhóm cam kết hoàn thành $100\%$ các phân hệ kỹ thuật cốt lõi và
 
 ## 3. BỘ 5 CHỈ SỐ KPI NGHIỆP VỤ ĐỊNH LƯỢNG (QUANTITATIVE METRICS)
 
-Theo yêu cầu Tiêu chuẩn Đánh giá TC1 (Mức 5) và TC2.2 của Rubric, nhóm sinh viên cam kết hoàn thành và kiểm chứng bộ 5 chỉ số định lượng sau đây từ Bước 3 cho đến khi bảo vệ trước Hội đồng:
-
-
 | Mã KPI     | Tên chỉ số định lượng                                                                   | Mô tả chi tiết & Công thức đo lường                                                                                                    | Ngưỡng cam kết (Target)                                                                                                                                                                                                                                                                                                                                                                  | Phương pháp & Bằng chứng kiểm chứng                                                                                    |
 | ---------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | **KPI-01** | **Tính chính xác và Toàn vẹn Giữ hàng nguyên tử (Inventory Atomic Hold)**               | Đảm bảo tính nhất quán tuyệt đối về tồn kho hàng độc bản khi có nhiều người mua cùng thanh toán; giải phóng tồn kho đúng thời hạn TTL. | • Tỷ lệ giữ hàng thành công chống race condition: $100\%$.<br>• Thời gian giữ hàng chuẩn xác: $10\text{ phút} \pm 5\text{s}$.<br>• Tồn kho quá hạn được giải phóng tự động: $\le 5\text{s}$ sau khi hết TTL.                                                                                                                                                                             | Bộ kiểm thử tự động tích hợp E2E chu trình thương mại (kiểm duyệt seller, checkout đa luồng) kết hợp kịch bản kiểm thử tải đồng thời. |
 | **KPI-02** | **Hiệu năng & Thời gian phản hồi hệ thống (API Response Time & Performance)**           | Tốc độ đáp ứng của các API nghiệp vụ trọng yếu (Catalog, Chi tiết món đồ, Giỏ hàng, Checkout, Tra cứu đơn) dưới tải truy cập.          | • Thời gian phản hồi trung bình API cốt lõi: $\le 200\text{ms}$ (ở phân vị $P95$).<br>• First Contentful Paint (FCP) phía giao diện Frontend: $\le 1.5\text{s}$.<br>• Tỷ lệ Uptime hệ thống: $\ge 99.5\%$.                                                                                                                                                                               | Đo lường bằng Lighthouse Audit, k6 load testing report và NestJS logging interceptor.                                  |
-| **KPI-03** | **Độ an toàn giao dịch, Ký quỹ Escrow & Hoàn tiền (Transaction & Escrow)**          | Độ tin cậy trong luồng tiền: Khớp trạng thái cổng thanh toán trực tuyến (MoMo/dự phòng)/COD, tự động hoàn tiền ví nội bộ và thời gian bảo vệ người mua. | • Sai lệch trạng thái thanh toán trực tuyến/COD: $0\%$.<br>• Thời gian hoàn tiền vào Ví nội bộ: $\le 5\text{s}$ (tối đa không quá $5\text{ phút}$ khi nghẽn mạng).<br>• Ký quỹ Escrow bảo vệ người mua chuẩn: $72\text{ giờ}$ (đếm ngược chính xác $100\%$). | Bộ E2E Integration Test vòng đời đơn hàng, log tra soát thanh toán trực tuyến và Database Audit Log.                   |
+| **KPI-03** | **Độ an toàn giao dịch, Ký quỹ Escrow & Hoàn tiền (Transaction & Escrow)**          | Độ tin cậy trong luồng tiền: Khớp trạng thái cổng thanh toán trực tuyến (MoMo/PayOS)/COD, tự động hoàn tiền ví nội bộ và thời gian bảo vệ người mua. | • Sai lệch trạng thái thanh toán trực tuyến/COD: $0\%$.<br>• Thời gian hoàn tiền vào Ví nội bộ: $\le 5\text{s}$ (tối đa không quá $5\text{ phút}$ khi nghẽn mạng).<br>• Ký quỹ Escrow bảo vệ người mua chuẩn: $72\text{ giờ}$ (đếm ngược chính xác $100\%$). | Bộ E2E Integration Test vòng đời đơn hàng, log tra soát thanh toán trực tuyến và Database Audit Log.                   |
 | **KPI-04** | **Chất lượng mã nguồn, Kiểm thử tự động & An toàn thông tin (Code Quality & Security)** | Mức độ tuân thủ quy chuẩn lập trình, độ bao phủ kiểm thử và bảo mật mã nguồn không để lộ thông tin nhạy cảm.                           | • Độ bao phủ mã nguồn mô-đun cốt lõi (Code Coverage): $\ge 70\%$.<br>• Số lỗi linter và typecheck: $0$.<br>• Số secret/khóa API bị lộ: $0$.<br>• Tỷ lệ test case tự động pass trên CI: $100\%$.                                                                                                              | Báo cáo Jest Coverage Report, kết quả chạy linter/TypeScript check, báo cáo quét bảo mật Gitleaks.              |
 | **KPI-05** | **Khả dụng và Trải nghiệm người dùng thực nghiệm (Usability & User Acceptance)**        | Mức độ dễ sử dụng và tính trực quan của nền tảng khi đưa vào thực nghiệm với người dùng thật thuộc nhóm đối tượng mục tiêu tại TP.HCM. | • Số người dùng thực tế tham gia nghiệm thu: $\ge 10$ **người**.<br>• Tỷ lệ hoàn thành trọn vẹn tác vụ (Task Completion Rate): $\ge 90\%$.<br>• Điểm đánh giá thang đo chuẩn hóa SUS (System Usability Scale): $\ge 80/100$.<br>• Số vòng cải tiến tính năng sau phản hồi: $\ge 1$ **vòng**.                                                                                             | Biên bản thực nghiệm người dùng, bảng câu hỏi SUS chuẩn hóa và Báo cáo nghiệm thu khả dụng (UAT Usability Report).       |
 
@@ -105,7 +102,7 @@ Theo yêu cầu Tiêu chuẩn Đánh giá TC1 (Mức 5) và TC2.2 của Rubric, 
    - Sản phẩm cam kết được triển khai trên môi trường **Staging công khai** (hoặc Production) có thể truy cập qua Internet, kết nối cơ sở dữ liệu đám mây và cấu hình đầy đủ biến môi trường.
    - Sẵn sàng cung cấp tài khoản mẫu (Buyer, Seller Shop Owner, Admin) để Hội đồng chấm và Giảng viên phản biện trực tiếp thao tác.
 2. **Kịch bản Demo trực tiếp:**
-   - Thực hiện demo trực tiếp toàn bộ chu trình nghiệp vụ (End-to-End Flow): Đăng nhập $\to$ Đăng sản phẩm với Gemini AI $\to$ Thêm giỏ hàng $\to$ Tạm giữ hàng 10 phút $\to$ Tính phí ship GHN $\to$ Thanh toán MoMo / COD $\to$ Giao hàng $\to$ Ký quỹ Escrow 72h $\to$ Xác nhận đơn hoặc mở khiếu nại trả hàng $\to$ Hoàn tiền ví nội bộ.
+   - Thực hiện demo trực tiếp toàn bộ chu trình nghiệp vụ (End-to-End Flow): Đăng nhập $\to$ Đăng sản phẩm với Gemini AI $\to$ Thêm giỏ hàng $\to$ Tạm giữ hàng 10 phút $\to$ Tính phí ship GHN $\to$ Thanh toán MoMo hoặc PayOS / COD $\to$ Giao hàng $\to$ Quyết toán sau thời hạn khiếu nại 72h $\to$ Xác nhận đơn hoặc mở khiếu nại trả hàng $\to$ Hoàn tiền ví nội bộ.
    - Cam kết $0$ **lỗi chặn (Zero Blocker/Crash)** trong quá trình bảo vệ.
 
 ---
@@ -113,8 +110,8 @@ Theo yêu cầu Tiêu chuẩn Đánh giá TC1 (Mức 5) và TC2.2 của Rubric, 
 ## 5. CAM KẾT ĐÓNG GÓP VÀ TRÁCH NHIỆM THÀNH VIÊN
 
 - Hai sinh viên cam kết chia đều khối lượng công việc và trách nhiệm với tỷ lệ **50% — 50%**.
-- Sinh viên **Bùi Hải Dương** phụ trách: Kiến trúc hệ thống, Quản lý tài khoản & Sổ địa chỉ hành chính, Catalog & Gemini AI, Giỏ hàng & Tạm giữ hàng 10 phút, Quản lý đóng gói & Tích hợp vận chuyển GHN Sandbox; Soạn thảo đặc tả SRS/SDD và Kế hoạch kiểm thử chất lượng.
-- Sinh viên **Bùi Thành Tâm** phụ trách: Thanh toán MoMo Sandbox & Tra soát giao dịch, Giao hàng thu hộ COD & Đối soát GHN, Vòng đời đơn hàng State Machine & Ký quỹ Escrow 72h, Khiếu nại trả hàng & Admin Case phân xử, Ví hoàn tiền & Rút tiền Shop; Thiết kế hệ thống biểu đồ kiến trúc PlantUML, Khảo sát người dùng và Thực nghiệm kiểm thử khả dụng (UAT).
+- Sinh viên **Bùi Hải Dương** phụ trách: Kiến trúc hệ thống, Quản lý tài khoản & Sổ địa chỉ hành chính, Catalog & Gemini AI, Giỏ hàng & Tạm giữ hàng 10 phút, Quản lý đóng gói & Tích hợp vận chuyển GHN Sandbox; Thiết kế hệ thống biểu đồ kiến trúc PlantUML, Soạn thảo đặc tả SRS/SDD và Kế hoạch kiểm thử chất lượng.
+- Sinh viên **Bùi Thành Tâm** phụ trách: Thanh toán trực tuyến (MoMo Sandbox / PayOS) & tra soát giao dịch, thanh toán thu hộ COD, vòng đời đơn hàng & quyết toán sau thời hạn khiếu nại, Khiếu nại trả hàng & Admin Case phân xử, Ví hoàn tiền & Rút tiền Shop; Khảo sát người dùng và Thực nghiệm kiểm thử khả dụng (UAT).
 - Mọi kết quả công việc đều được minh chứng bằng mã nguồn, kiểm thử tự động và commit lịch sử trên GitHub repository.
 
 ---

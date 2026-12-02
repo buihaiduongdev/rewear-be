@@ -17,11 +17,11 @@ import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
-import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import { createTestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Receipt and delivery verification HTTP permissions', () => {
   let app: INestApplication;
@@ -60,7 +60,7 @@ describe('Receipt and delivery verification HTTP permissions', () => {
         role,
       })),
     );
-    const shop = await db.getRepository(Shop).save({ name: 'Receipt shop' });
+    const shop = await createShopWithLogo(db, { name: 'Receipt shop' });
     order = await db.getRepository(Order).save({
       checkoutOrderId: randomUUID(),
       buyerId: buyer.id,

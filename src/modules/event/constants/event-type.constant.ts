@@ -1,7 +1,7 @@
 export const EVENT_TYPES = {
   ORDER_CREATED: 'order.created',
   ORDER_UPDATED: 'order.updated',
-  SHOP_APPLICATION_DECIDED: 'shop_application.decided',
+  SHOP_KYC_DECIDED: 'shop_kyc.decided',
   SHOP_IDENTITY_RENEWAL: 'shop_identity.renewal',
   PRODUCT_REVIEW_DECIDED: 'product_review.decided',
   SHOP_INVITATION_CREATED: 'shop_invitation.created',
