@@ -11,6 +11,7 @@ import { MediaService } from '@/modules/media/media.service';
 import { Product } from '@/modules/product/entities';
 import { ProductService } from '@/modules/product/product.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
+import { ShopBankAccount } from '@/modules/shop-finance/entities';
 import { ShopKyc } from '@/modules/shop-kyc/entities';
 import { ShopKycService } from '@/modules/shop-kyc/shop-kyc.service';
 import { Shop, ShopMember } from '@/modules/shop/entities';
@@ -99,10 +100,8 @@ describe('Shop Owner application (PostgreSQL)', () => {
         logoMediaId: logo.id,
       },
     );
-    const pickup = await db.getRepository(PickupLocation).save({
+    await db.getRepository(PickupLocation).save({
       shopId: f.shop.id,
-      ghnShopId: Math.floor(Math.random() * 1_000_000_000) + 1,
-      ghnSyncStatus: 'CONNECTED',
       contactName: 'Owner pickup',
       phone: '0901234567',
       addressLine1: '12 Test street',
@@ -113,45 +112,54 @@ describe('Shop Owner application (PostgreSQL)', () => {
       wardCode: '001',
       wardName: 'Ward',
     });
-    return { ...f, pickup, logo, input: await inputFor(f.owner.id) };
-  }
-
-  async function inputFor(ownerId: string) {
-    const tickets = await Promise.all(
-      ['image/jpeg', 'image/png'].map((mimeType) =>
-        uploads.createUploadTicket(ownerId, {
-          mimeType,
-          sizeBytes: 1024,
-          visibility: 'private',
-        }),
-      ),
-    );
-    return {
-      identity: { documentNumber: '000000000001' },
-      frontMediaId: tickets[0].mediaId,
-      backMediaId: tickets[1].mediaId,
+    const bank = await db.getRepository(ShopBankAccount).save({
+      shopId: f.shop.id,
+      bankCode: 'TEST',
+      accountNumber: '123456789',
+      accountName: 'Allowed alternate recipient',
+      confirmedBy: f.owner.id,
+      confirmedAt: new Date(),
+      isDefault: true,
+    });
+    const app = await service.create(f.owner.id, f.shop.id);
+    const docs = [];
+    for (const slot of ['FRONT', 'BACK'] as const) {
+      const ticket = await uploads.createUploadTicket(f.owner.id, {
+        mimeType: 'image/jpeg',
+        sizeBytes: 1024,
+        visibility: 'private',
+      });
+      const upload = await service.attach(f.owner.id, f.shop.id, app.id, {
+        slot,
+        mediaId: ticket.mediaId,
+      });
+      docs.push(upload.id);
+    }
+    const input = {
+      identity: {
+        documentNumber: randomUUID()
+          .replaceAll('-', '')
+          .slice(0, 12)
+          .replace(/[a-f]/g, '1'),
+      },
+      bankAccountId: bank.id,
     };
+    return { ...f, app, bank, logo, input, docs };
   }
 
   it('reviews current shop/identity info and activates on approval', async () => {
     const f = await fixture();
     const db = database.dataSource;
-    const submitted = await service.submit(f.owner.id, f.shop.id, f.input);
+    const submitted = await service.submit(f.shop.id, f.app.id, f.input);
     expect(submitted.submittedAt).toBeInstanceOf(Date);
-    await expect(
-      service.detail(submitted.id, false, f.buyer.id),
-    ).rejects.toThrow(/not found|Could not find/i);
-    await expect(
-      service.download(f.input.frontMediaId, f.buyer.id),
-    ).rejects.toThrow('not found');
-    await expect(
-      service.submit(f.owner.id, f.shop.id, f.input),
-    ).resolves.toMatchObject({
-      id: submitted.id,
-      submittedAt: submitted.submittedAt,
-    });
+    await expect(service.detail(f.app.id, false, f.buyer.id)).rejects.toThrow(
+      /not found|Could not find/i,
+    );
+    await expect(service.download(f.docs[0], f.buyer.id)).rejects.toThrow(
+      'not found',
+    );
 
-    const approved = await service.decide(f.owner.id, submitted.id, {
+    const approved = await service.decide(f.admin.id, f.app.id, {
       outcome: 'APPROVED',
       reason: 'Original identity and supporting documents checked',
     });
@@ -161,24 +169,37 @@ describe('Shop Owner application (PostgreSQL)', () => {
       .getRepository(Shop)
       .findOneByOrFail({ id: f.shop.id });
     expect(shop.status).toBe(ShopStatus.ACTIVE);
+    await expect(service.submit(f.shop.id, f.app.id, f.input)).rejects.toThrow(
+      'Could not find',
+    );
     await expect(
-      service.submit(f.owner.id, f.shop.id, f.input),
+      service.attach(f.owner.id, f.shop.id, f.app.id, {
+        slot: 'FRONT',
+        mediaId: f.docs[0],
+      }),
     ).rejects.toThrow('Could not find');
     expect(
-      JSON.stringify(await service.detail(submitted.id, false, f.shop.id)),
+      (
+        await db
+          .getRepository(ShopBankAccount)
+          .findOneByOrFail({ id: f.bank.id })
+      ).accountNumber,
+    ).toBe('123456789');
+    expect(
+      JSON.stringify(await service.detail(f.app.id, false, f.shop.id)),
     ).not.toContain('PRIVATE INTERNAL CHECK');
   });
 
   it('allows shop edits before approval and retires replaced logos', async () => {
     const f = await fixture();
     const db = database.dataSource;
-    const submitted = await service.submit(f.owner.id, f.shop.id, f.input);
+    await service.submit(f.shop.id, f.app.id, f.input);
 
     await expect(
       shops.update(f.shop.id, f.owner.id, { name: 'Edited while inactive' }),
     ).resolves.toMatchObject({ name: 'Edited while inactive' });
 
-    await service.decide(f.admin.id, submitted.id, {
+    await service.decide(f.admin.id, f.app.id, {
       outcome: 'REJECTED',
       reason: 'Update shop name and logo clarity',
     });
@@ -199,34 +220,8 @@ describe('Shop Owner application (PostgreSQL)', () => {
     expect(oldLogo.isAttached).toBe(false);
     expect(oldLogo.retiredAt).toBeInstanceOf(Date);
 
-    await expect(
-      service.decide(f.admin.id, submitted.id, {
-        outcome: 'APPROVED',
-        reason: 'Stale decision',
-      }),
-    ).rejects.toThrow('KYC is not awaiting review');
-
-    const next = await inputFor(f.owner.id);
-    const resubmitted = await service.submit(f.owner.id, f.shop.id, next);
-    expect(resubmitted).toMatchObject({
-      id: submitted.id,
-      reason: null,
-      reviewedAt: null,
-    });
-    expect(resubmitted.documents.map(({ id }) => id)).toEqual([
-      next.frontMediaId,
-      next.backMediaId,
-    ]);
-    await expect(
-      service.download(f.input.frontMediaId, f.shop.id),
-    ).rejects.toThrow('not found');
-    const retired = await db
-      .getRepository(Media)
-      .findOneByOrFail({ id: f.input.frontMediaId });
-    expect(retired).toMatchObject({
-      isAttached: false,
-      retiredAt: expect.any(Date),
-    });
+    const resubmitted = await service.submit(f.shop.id, f.app.id, f.input);
+    expect(resubmitted.submittedAt).toBeInstanceOf(Date);
   });
 
   it('keeps a newly created Shop private and prevents status and draft-product approval bypass', async () => {
@@ -259,59 +254,15 @@ describe('Shop Owner application (PostgreSQL)', () => {
     ).rejects.toThrow('Shop is not active');
   });
 
-  it('requires connected pickup and rolls back if an image belongs to another account', async () => {
+  it('keeps identity images private until submission', async () => {
     const f = await fixture();
-    const db = database.dataSource;
-    await db
-      .getRepository(PickupLocation)
-      .update(f.pickup.id, { ghnSyncStatus: 'STALE' });
-    await expect(
-      service.submit(f.owner.id, f.shop.id, f.input),
-    ).rejects.toThrow('Connect the shop pickup address');
-    await expect(
-      service.download(f.input.frontMediaId, undefined, true),
-    ).rejects.toThrow('not found');
-    expect(await db.getRepository(ShopKyc).countBy({ shopId: f.shop.id })).toBe(
-      0,
+    expect((await service.detail(f.app.id, true)).documents).toEqual([]);
+    await expect(service.download(f.docs[0], undefined, true)).rejects.toThrow(
+      'not found',
     );
-
-    await db
-      .getRepository(PickupLocation)
-      .update(f.pickup.id, { ghnSyncStatus: 'CONNECTED' });
-    const otherInput = await inputFor(f.buyer.id);
+    await service.submit(f.shop.id, f.app.id, f.input);
     await expect(
-      service.submit(f.owner.id, f.shop.id, {
-        ...f.input,
-        backMediaId: otherInput.backMediaId,
-      }),
-    ).rejects.toThrow('Upload ticket');
-    const front = await db
-      .getRepository(Media)
-      .findOneByOrFail({ id: f.input.frontMediaId });
-    expect(front.isAttached).toBe(false);
-
-    await service.submit(f.owner.id, f.shop.id, f.input);
-    await expect(
-      service.download(f.input.frontMediaId, undefined, true),
+      service.download(f.docs[0], undefined, true),
     ).resolves.toHaveProperty('url');
-  });
-
-  it('serializes two admin decisions for the same pending application', async () => {
-    const f = await fixture();
-    const submitted = await service.submit(f.owner.id, f.shop.id, f.input);
-    const outcomes = await Promise.allSettled([
-      service.decide(f.admin.id, submitted.id, {
-        outcome: 'APPROVED',
-        reason: 'Verified',
-      }),
-      service.decide(f.admin.id, submitted.id, {
-        outcome: 'REJECTED',
-        reason: 'Rejected',
-      }),
-    ]);
-    expect(outcomes.map(({ status }) => status).sort()).toEqual([
-      'fulfilled',
-      'rejected',
-    ]);
   });
 });

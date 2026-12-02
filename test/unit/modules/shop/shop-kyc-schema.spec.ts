@@ -28,24 +28,6 @@ describe('Shop KYC validation', () => {
         reason: 'Verified owner identity and shop details',
       }).success,
     ).toBe(true);
-    const input = {
-      identity,
-      frontMediaId: randomUUID(),
-      backMediaId: randomUUID(),
-    };
-    expect(schemas.kycSubmitSchema.safeParse(input).success).toBe(true);
-    expect(
-      schemas.kycSubmitSchema.safeParse({
-        ...input,
-        bankAccountId: randomUUID(),
-      }).success,
-    ).toBe(false);
-    expect(
-      schemas.kycSubmitSchema.safeParse({
-        ...input,
-        backMediaId: input.frontMediaId,
-      }).success,
-    ).toBe(false);
     expect(
       schemas.kycSubmitSchema.safeParse({
         identity,
@@ -56,6 +38,12 @@ describe('Shop KYC validation', () => {
   });
 
   it('bounds queue/media and converts every exported schema to OpenAPI JSON schema', () => {
+    expect(
+      schemas.kycUploadSchema.safeParse({
+        slot: 'SELFIE',
+        mediaId: randomUUID(),
+      }).success,
+    ).toBe(false);
     for (const schema of Object.values(schemas))
       expect(() => z.toJSONSchema(schema)).not.toThrow();
   });
