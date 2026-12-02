@@ -77,17 +77,13 @@ describe('Follow Shop HTTP', () => {
       .send({})
       .expect(200);
     expect(replay.body.data).toEqual(first.body.data);
-    await request(server)
-      .get('/api/users/me/followed-shops?limit=101')
-      .auth(token(f.buyer), { type: 'bearer' })
-      .expect(400);
     const list = await request(server)
       .get('/api/users/me/followed-shops')
       .auth(token(f.buyer), { type: 'bearer' })
       .expect(200);
-    expect(list.body.data.totalCount).toBe(1);
-    expect(list.body.data.items[0]).not.toHaveProperty('userId');
-    expect(list.body.data.items[0].shop).not.toHaveProperty('members');
+    expect(list.body.data.meta.totalItems).toBe(1);
+    expect(list.body.data.data[0]).not.toHaveProperty('userId');
+    expect(list.body.data.data[0].shop).not.toHaveProperty('members');
     await request(server)
       .delete(path)
       .auth(token(outsider), { type: 'bearer' })

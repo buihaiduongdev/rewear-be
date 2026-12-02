@@ -11,10 +11,8 @@ import {
   GhnSandboxAdapter,
 } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
 import { GHN_SHIPPING_LIMITS } from '@/infrastructure/shipping/constants/ghn-shipment.constant';
-import { CoinService } from '@/modules/coins/coin.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 
-import { pruneIdentityCheckout } from './checkout.service';
 import { CHECKOUT_STATUS } from './constants/checkout.constant';
 import {
   SHIPPING_QUOTE_CARRIER,
@@ -131,32 +129,22 @@ export class ShippingQuoteService {
   constructor(
     private readonly db: DataSource,
     private readonly carrier: GhnSandboxAdapter,
-    private readonly coinService: CoinService,
   ) {}
 
   async refresh(
     buyerId: string,
     checkoutId: string,
   ): Promise<ShippingQuoteResult & { quotedAddress: Checkout['address'] }> {
-    const { checkout, now, orders } = await this.db.transaction(
-      async (manager) => {
-        const [{ now: clock }] = await manager.query(
-          'SELECT clock_timestamp() AS now',
-        );
-        const currentNow = new Date(clock);
-        const row = await manager.findOneOrFail(Checkout, {
-          where: { id: checkoutId, buyerId },
-          lock: { mode: 'pessimistic_write' },
-        });
-        await pruneIdentityCheckout(manager, row, currentNow, this.coinService);
-        const savedOrders = await manager.find(CheckoutOrder, {
-          where: { checkoutId },
-          order: { id: 'ASC' },
-        });
-        return { checkout: row, now: currentNow, orders: savedOrders };
-      },
-    );
-    this.assertActive(checkout, now);
+    const checkout = await this.db
+      .getRepository(Checkout)
+      .findOneByOrFail({ id: checkoutId, buyerId });
+    const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
+    this.assertActive(checkout, new Date(now));
+
+    const orders = await this.db.getRepository(CheckoutOrder).find({
+      where: { checkoutId },
+      order: { id: 'ASC' },
+    });
     const { inputs, results } = await quoteInputs(this.db.manager, orders);
     await this.quoteOrders(inputs, results);
 
@@ -183,25 +171,12 @@ export class ShippingQuoteService {
         : quoted.length
           ? SHIPPING_QUOTE_STATUS.PARTIAL
           : SHIPPING_QUOTE_STATUS.UNAVAILABLE;
-    if (
-      currentCheckout.identityReviewRequired &&
-      status === SHIPPING_QUOTE_STATUS.READY
-    ) {
-      await this.db
-        .getRepository(Checkout)
-        .update(
-          { id: checkoutId, buyerId, status: CHECKOUT_STATUS.HELD },
-          { identityReviewRequired: false },
-        );
-      currentCheckout.identityReviewRequired = false;
-    }
     const totalShippingFee =
       status === SHIPPING_QUOTE_STATUS.READY
         ? quoted.reduce((sum, order) => sum + order.fee!, 0)
         : null;
     return {
       quotedAddress: checkout.address,
-      identityReviewRequired: !!currentCheckout.identityReviewRequired,
       status,
       environment: SHIPPING_QUOTE_ENVIRONMENT.SANDBOX,
       carrier: SHIPPING_QUOTE_CARRIER.GHN,

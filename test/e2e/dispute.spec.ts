@@ -21,13 +21,14 @@ import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 import { WalletAccount } from '@/modules/wallet/entities';
 
 import { createTestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
   let app: INestApplication;
@@ -107,9 +108,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
           role,
         })),
       );
-    const shop = await db
-      .getRepository(Shop)
-      .save({ name: 'Dispute E2E shop' });
+    const shop = await createShopWithLogo(db, { name: 'Dispute E2E shop' });
     await db.getRepository(ShopMember).save({
       shopId: shop.id,
       userId: owner.id,

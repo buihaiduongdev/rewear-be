@@ -18,13 +18,14 @@ import { OrderDeliveryVerification } from '@/modules/order/entities/order-delive
 import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserStatus } from '@/modules/user/enums';
 
 import { createTestDatabase, type TestDatabase } from '../support/database';
 import { createPrivateMedia } from '../support/private-media';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -56,7 +57,7 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
       provider: AuthProvider.CREDENTIALS,
       status: UserStatus.ACTIVE,
     });
-    const shop = await db.getRepository(Shop).save({ name: 'Dispute shop' });
+    const shop = await createShopWithLogo(db, { name: 'Dispute shop' });
     await db.getRepository(ShopMember).save({
       shopId: shop.id,
       userId: owner.id,

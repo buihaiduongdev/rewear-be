@@ -1,12 +1,11 @@
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 
-import { ShopInvitationStatus } from '../enums/shop-invitation-status.enum';
-
 @Entity('shop_invitations')
+@Index('UQ_shop_invitation_shop_user', ['shopId', 'userId'], { unique: true })
 export class ShopInvitation extends BaseEntity {
   @Column('uuid')
   shopId: string;
@@ -24,9 +23,6 @@ export class ShopInvitation extends BaseEntity {
 
   @Column('uuid', { array: true, default: '{}' })
   roleIds: string[];
-
-  @Column({ type: 'varchar', default: ShopInvitationStatus.PENDING })
-  status: ShopInvitationStatus;
 
   @Column({ type: 'timestamptz' })
   expiresAt: Date;

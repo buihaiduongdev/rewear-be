@@ -16,7 +16,7 @@ Giao dịch quần áo thời trang đã qua sử dụng (Secondhand) tại Vi�
 ---
 
 ### 2. Mục tiêu Tổng quát
-Xây dựng hệ thống website thương mại điện tử chuyên biệt cho thời trang secondhand **Re.wear**, giải quyết trọn vẹn chu trình mua bán từ đăng tin, đóng gói chuẩn hóa, tạm giữ hàng chống mua trùng, tính cước vận chuyển tự động, đến thanh toán trực tuyến, ký quỹ bảo vệ người mua và quy trình giải quyết khiếu nại mở hộp.
+Xây dựng hệ thống website thương mại điện tử chuyên biệt cho thời trang secondhand **Re.wear**, giải quyết trọn vẹn chu trình mua bán từ đăng tin, đóng gói chuẩn hóa, tạm giữ hàng chống mua trùng, tính cước vận chuyển tự động, đến thanh toán trực tuyến, ghi nhận tiền chờ quyết toán và giải quyết khiếu nại trong môi trường thử nghiệm.
 
 ---
 
@@ -24,6 +24,6 @@ Xây dựng hệ thống website thương mại điện tử chuyên biệt cho 
 1. **Xây dựng giải pháp Full-stack Web:** Ứng dụng Frontend trên nền tảng **Next.js** tối ưu cho cả máy tính và điện thoại; hệ thống Backend RESTful API bằng **NestJS** kết nối cơ sở dữ liệu **PostgreSQL**.
 2. **Chống xung đột khi nhiều người cùng mua 1 món (Race Condition):** Xây dựng cơ chế tạm giữ hàng trong 10 phút khi người mua bắt đầu thanh toán; tự động nhả lại món đồ cho người khác nếu hết thời gian mà chưa thanh toán xong.
 3. **Tự động hóa vận chuyển đa cửa hàng:** Tích hợp đối tác vận chuyển **Giao Hàng Nhanh (GHN Sandbox)** theo kiến trúc Carrier Adapter linh hoạt, tự động tính cước theo từng kiện của từng shop bán và sinh mã vận đơn để bưu tá đến tận nơi lấy hàng.
-4. **Cơ chế Ký quỹ bảo vệ giao dịch (Escrow 72 giờ):** Tích hợp cổng thanh toán trực tuyến (ưu tiên **MoMo Sandbox**, có kiến trúc Adapter dự phòng sẵn sàng tích hợp **PayOS / VNPay Sandbox**) và giao hàng thu hộ **COD**; hệ thống tạm giữ tiền bán trong 72 giờ tính từ lúc giao hàng thành công để người mua kiểm tra sản phẩm trước khi chuyển tiền về ví người bán.
+4. **Bảo vệ giao dịch trong môi trường thử nghiệm:** Hỗ trợ thanh toán qua **MoMo Sandbox**, **PayOS** và **COD**; ghi nhận tiền chờ quyết toán và áp dụng thời hạn khiếu nại 72 giờ từ thời điểm giao hàng được xác minh trước khi quyết toán cho shop.
 5. **Hỗ trợ người bán tạo nội dung bằng AI:** Tích hợp **Google Gemini AI** giúp tự động gợi ý tiêu đề và mô tả chi tiết món đồ dựa trên thông tin người bán nhập vào, kết hợp quy trình kiểm duyệt bài đăng chặt chẽ.
-6. **Mô hình Shop và phân quyền nhân viên (Shop RBAC):** Cho phép một tài khoản đăng ký mở Shop (với 1 Chủ shop duy nhất - Owner) và phân quyền cho nhân viên (Manager, Staff) cùng quản lý hàng hóa, đơn hàng và phản hồi tin nhắn của khách.
+6. **Mô hình Shop và phân quyền nhân viên (Shop RBAC):** Cho phép đăng ký mở shop, nộp giấy tờ định danh để admin duyệt và phân quyền cho nhân viên quản lý shop. Phạm vi hiện tại không theo dõi gia hạn giấy tờ hoặc tự động chặn bán khi giấy tờ hết hạn sau duyệt.
