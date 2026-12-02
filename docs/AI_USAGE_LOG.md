@@ -1499,3 +1499,15 @@
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104 suites, 569 tests và 19 payment core tests; `pnpm test:e2e` đạt 12 suites, 29 tests trên PostgreSQL và Redis riêng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Đã bỏ các kiểm tra và logic phân mảnh không cần thiết theo góp ý khi review.
 - **Minh chứng:** PR #93, branch `refactor/extract-shop-kyc`, commit `0a15c76`.
+
+### 2026-12-02 — Tinh gọn kết nối GHN
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Đơn giản hóa kết nối địa chỉ lấy hàng với GHN và tách thay đổi khỏi phần KYC.
+- **Prompt chính:** Rà soát dữ liệu theo dõi kết nối GHN, bỏ các trường và luồng xử lý dư thừa; kiểm tra shop trùng trước khi tạo và cập nhật frontend.
+- **Đầu ra AI được sử dụng:** Rút gọn xử lý kết nối, cập nhật entity, kiểm thử và tài liệu; tạo issue frontend #45.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ luồng đối chiếu nhiều bước và tách thay đổi sang PR riêng.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 106 suites, 570 tests và 20 payment core tests; `pnpm test:e2e` đạt 12 suites, 30 tests với PostgreSQL và Redis riêng.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa kiểm tra kết nối GHN thật; việc tìm shop trùng không đảm bảo chống trùng tuyệt đối.
+- **Minh chứng:** PR #94, branch `refactor/ghn-connection-cleanup`, commit `16fcbdd`.

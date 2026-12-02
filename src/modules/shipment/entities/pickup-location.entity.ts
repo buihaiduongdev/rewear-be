@@ -24,24 +24,6 @@ export class PickupLocation extends BaseEntity {
   ghnSyncStatus:
     'NOT_CONNECTED' | 'CREATING' | 'CONNECTED' | 'UNKNOWN' | 'STALE';
 
-  @Column({ type: 'timestamptz', nullable: true })
-  ghnSyncStartedAt: Date | null;
-
-  @Column({ type: 'jsonb', nullable: true })
-  ghnSyncAttempt: {
-    name: string;
-    phone: string;
-    address: string;
-    districtId: number;
-    wardCode: string;
-  } | null;
-
-  @Column({ type: 'uuid', nullable: true })
-  ghnReviewedById: string | null;
-
-  @Column({ type: 'text', nullable: true })
-  ghnReviewReason: string | null;
-
   @Column({ length: 100 })
   contactName: string;
 
