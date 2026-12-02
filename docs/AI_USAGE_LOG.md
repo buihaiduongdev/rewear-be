@@ -1534,4 +1534,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định và review từng phần refactor, phạm vi dữ liệu KYC và cách quản lý shop.
 - **Cách kiểm chứng:** Kiểm tra diff và chạy CI trên PR theo yêu cầu; không chạy lại bộ test local.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Từng phát sinh thay đổi KYC song song trong PR #95; đã hoàn tác và đưa lại bản từ worktree đã review.
-- **Minh chứng:** Branch `refactor/restore-reviewed-shop-local`.
+- **Minh chứng:** PR #98, branch `refactor/restore-reviewed-shop-local`, commit `623f210`.
