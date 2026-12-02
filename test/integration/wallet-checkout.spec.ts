@@ -32,7 +32,6 @@ import {
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
-import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 import { WALLET_HOLD_STATE } from '@/modules/wallet/constants/wallet.constant';
@@ -47,6 +46,7 @@ import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
 import type { TestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Wallet full checkout (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -61,7 +61,6 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         new ShippingQuoteService(
           database.dataSource,
           carrier as unknown as GhnSandboxAdapter,
-          new CoinService(database.dataSource),
         ),
       ),
       new OutboxService(),
@@ -81,7 +80,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const category = await db
       .getRepository(Category)
       .save(new CategoryFactory().build());
-    const shop = await db.getRepository(Shop).save(new ShopFactory().build());
+    const shop = await createShopWithLogo(db, new ShopFactory().build());
     const product = await db.getRepository(Product).save(
       new ProductFactory().build({
         categoryId: category.id,
@@ -259,11 +258,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const { db, buyer, checkout } = await fixture();
     await coinSelection(buyer.id, checkout.id);
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(
-        db,
-        carrier as unknown as GhnSandboxAdapter,
-        new CoinService(db),
-      ),
+      new ShippingQuoteService(db, carrier as unknown as GhnSandboxAdapter),
     );
     const payos = new PaymentService(
       db,
@@ -433,7 +428,6 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       new ShippingQuoteService(
         first.db,
         carrier as unknown as GhnSandboxAdapter,
-        new CoinService(first.db),
       ),
     );
     const payos = new PaymentService(
@@ -487,11 +481,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       amount: 100,
     });
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(
-        f.db,
-        carrier as unknown as GhnSandboxAdapter,
-        new CoinService(f.db),
-      ),
+      new ShippingQuoteService(f.db, carrier as unknown as GhnSandboxAdapter),
     );
     const payos = new PaymentService(
       f.db,
@@ -549,11 +539,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       amount: 100,
     });
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(
-        db,
-        carrier as unknown as GhnSandboxAdapter,
-        new CoinService(db),
-      ),
+      new ShippingQuoteService(db, carrier as unknown as GhnSandboxAdapter),
     );
     await expect(
       new PaymentService(
@@ -712,11 +698,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       db,
       client as unknown as PayosClient,
       new PaymentPricing(
-        new ShippingQuoteService(
-          db,
-          carrier as unknown as GhnSandboxAdapter,
-          new CoinService(db),
-        ),
+        new ShippingQuoteService(db, carrier as unknown as GhnSandboxAdapter),
       ),
       new OutboxService(),
       new CoinService(database.dataSource),

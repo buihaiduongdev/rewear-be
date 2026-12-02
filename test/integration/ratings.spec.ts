@@ -11,12 +11,13 @@ import { Order } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
 import { RatingsService } from '@/modules/ratings/ratings.service';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import { createTestDatabase, type TestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Verified Shop ratings (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -46,7 +47,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
     const owner = await createUser();
     const staff = await createUser();
     const admin = await createUser(UserRole.ADMIN);
-    const shop = await db.getRepository(Shop).save({ name: 'Rating shop' });
+    const shop = await createShopWithLogo(db, { name: 'Rating shop' });
     for (const [user, memberRole] of [
       [owner, ShopMemberRole.OWNER],
       [staff, ShopMemberRole.STAFF],

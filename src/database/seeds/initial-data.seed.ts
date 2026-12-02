@@ -129,7 +129,12 @@ export async function runInitialDataSeed(manager: EntityManager) {
 
   const shops: Shop[] = [];
   for (const [index, data] of SEED_SHOPS.entries()) {
-    const shop = await shopFactory.create(data);
+    const logo = await mediaFactory.create({
+      uploadedById: users[index + 2].id,
+      visibility: 'public',
+      isAttached: true,
+    });
+    const shop = await shopFactory.create({ ...data, logoMediaId: logo.id });
     await memberFactory.create({
       shopId: shop.id,
       userId: users[index + 2].id,

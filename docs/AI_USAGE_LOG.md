@@ -1487,3 +1487,15 @@
 - **Thay đổi:** Cho phép đổi địa chỉ nhận trong checkout đang giữ hàng, cập nhật địa chỉ của từng đơn shop và kiểm tra báo phí theo đúng địa chỉ khi thanh toán. Bổ sung thao tác admin cho phép thử lại kết nối kho GHN sau khi kiểm tra hết danh sách shop thuộc token.
 - **Kiểm chứng:** Cùng một checkout, GHN Sandbox báo 20.900 đ tại TP.HCM và 53.900 đ sau khi đổi sang Điện Biên, Hà Nội. ID checkout và hạn giữ hàng giữ nguyên. Kiểm thử hồi quy kiểm tra báo phí cũ bị từ chối khi địa chỉ đã đổi.
 - **Giới hạn:** GHN Sandbox vẫn từ chối xem trước vận đơn với một số địa chỉ đã thử. Không tạo vận đơn hoặc giao dịch thanh toán trong lượt kiểm chứng này.
+
+### 2026-12-01 — Tinh gọn cửa hàng và KYC
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Tinh gọn quản lý cửa hàng, thành viên, lời mời và xác minh chủ cửa hàng.
+- **Prompt chính:** Rà soát và đơn giản hóa module shop và KYC, bỏ dữ liệu và kiểm tra dư thừa, đồng bộ các luồng liên quan và thông báo thay đổi API cho frontend.
+- **Đầu ra AI được sử dụng:** Tách và rút gọn KYC, điều chỉnh cửa hàng và lời mời, cập nhật checkout, dữ liệu mẫu, tài liệu và kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định trạng thái cửa hàng, phạm vi dữ liệu KYC và cách xử lý lời mời; trực tiếp review các thay đổi.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104 suites, 569 tests và 19 payment core tests; `pnpm test:e2e` đạt 12 suites, 29 tests trên PostgreSQL và Redis riêng.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Đã bỏ các kiểm tra và logic phân mảnh không cần thiết theo góp ý khi review.
+- **Minh chứng:** PR #93, branch `refactor/extract-shop-kyc`, commit `0a15c76`.
