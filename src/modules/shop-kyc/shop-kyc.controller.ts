@@ -15,10 +15,13 @@ import {
   adminKycViewSchema,
   type KycDecisionInput,
   kycDecisionSchema,
+  kycDocumentViewSchema,
   kycDownloadViewSchema,
   kycPageSchema,
   type KycSubmitInput,
   kycSubmitSchema,
+  type KycUploadInput,
+  kycUploadSchema,
   kycViewSchema,
 } from './schemas/shop-kyc.schema';
 import { ShopKycService } from './shop-kyc.service';
@@ -34,12 +37,23 @@ export class ShopKycController {
   @Post('shops/:shopId/kyc')
   @HttpCode(200)
   @Serialize(kycViewSchema)
-  submit(
+  create(
     @CurrentUser() user: User,
     @Param('shopId', { schema: uuidSchema }) shopId: string,
+  ) {
+    return this.shopKycService.create(user.id, shopId);
+  }
+
+  @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
+  @Post('shops/:shopId/kyc/:id/submissions')
+  @HttpCode(200)
+  @Serialize(kycViewSchema)
+  submit(
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Param('id', { schema: uuidSchema }) id: string,
     @Body({ schema: kycSubmitSchema }) input: KycSubmitInput,
   ) {
-    return this.shopKycService.submit(user.id, shopId, input);
+    return this.shopKycService.submit(shopId, id, input);
   }
 
   @Get('shop-kyc/mine')
@@ -58,7 +72,10 @@ export class ShopKycController {
   @Get('shop-kyc/admin/:id')
   @Roles(UserRole.ADMIN)
   @Serialize(adminKycViewSchema)
-  adminDetail(@Param('id', { schema: uuidSchema }) id: string) {
+  adminDetail(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+  ) {
     return this.shopKycService.detail(id, true);
   }
 
@@ -83,6 +100,19 @@ export class ShopKycController {
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
     return this.shopKycService.detail(id, false, shopId);
+  }
+
+  @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
+  @Post('shops/:shopId/kyc/:id/documents')
+  @HttpCode(200)
+  @Serialize(kycDocumentViewSchema)
+  upload(
+    @CurrentUser() user: User,
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: kycUploadSchema }) input: KycUploadInput,
+  ) {
+    return this.shopKycService.attach(user.id, shopId, id, input);
   }
 
   @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)

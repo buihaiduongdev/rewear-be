@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -10,8 +12,9 @@ import {
   type PaginateConfig,
   type PaginateQuery,
 } from 'nestjs-paginate';
-import { type EntityManager, In, Repository } from 'typeorm';
+import { type EntityManager, IsNull, Repository } from 'typeorm';
 
+import { handleDatabaseConstraint } from '@/common/utils/database-constraint.util';
 import { StorageService } from '@/infrastructure/storage';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
@@ -19,6 +22,7 @@ import { Media } from '@/modules/media/entities';
 import { MediaType } from '@/modules/media/enums';
 import { MediaService } from '@/modules/media/media.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
+import { ShopBankAccount } from '@/modules/shop-finance/entities';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole, ShopStatus } from '@/modules/shop/enums';
 
@@ -30,6 +34,7 @@ import { ShopKyc } from './entities';
 import {
   type KycDecisionInput,
   type KycSubmitInput,
+  type KycUploadInput,
 } from './schemas/shop-kyc.schema';
 
 @Injectable()
@@ -42,144 +47,144 @@ export class ShopKycService {
     private readonly outboxService: OutboxService,
   ) {}
 
-  submit(userId: string, shopId: string, input: KycSubmitInput) {
-    return this.kycRepository.manager.transaction(async (manager) => {
-      await this.lockInactiveShop(manager, shopId);
-      await manager.findOneByOrFail(ShopMember, {
+  async create(userId: string, shopId: string) {
+    try {
+      const row = await this.kycRepository.save({
         shopId,
-        userId,
-        memberRole: ShopMemberRole.OWNER,
-      });
-      await this.requireConnectedPickup(manager, shopId);
-
-      const existing = await manager.findOne(ShopKyc, {
-        where: { shopId },
-        relations: { frontMedia: true, backMedia: true },
-      });
-      const frontMediaId = input.frontMediaId.toLowerCase();
-      const backMediaId = input.backMediaId.toLowerCase();
-      const { documentNumber } = input.identity;
-      if (frontMediaId === backMediaId)
-        throw new BadRequestException('Use a different image for each side');
-
-      if (
-        existing?.submittedAt &&
-        existing.applicantId === userId &&
-        existing.documentNumber === documentNumber &&
-        existing.frontMediaId === frontMediaId &&
-        existing.backMediaId === backMediaId
-      )
-        return this.toView(existing);
-
-      const [frontMedia, backMedia] = await this.mediaService.verifyMedias(
-        manager,
-        userId,
-        [frontMediaId, backMediaId],
-        undefined,
-        'private',
-      );
-      if (
-        [frontMedia, backMedia].some(
-          (media) => media.mediaType !== MediaType.IMAGE,
-        )
-      )
-        throw new BadRequestException('CCCD photos must be images');
-
-      const replacedIds = [
-        existing?.frontMediaId,
-        existing?.backMediaId,
-      ].filter((id): id is string => Boolean(id));
-      const row = existing ?? manager.create(ShopKyc, { shopId });
-      const now = new Date();
-      Object.assign(row, {
         applicantId: userId,
-        documentNumber,
-        frontMediaId,
-        backMediaId,
-        frontMedia,
-        backMedia,
-        submittedAt: now,
-        reviewedAt: null,
+        bankAccountId: null,
+        documentNumber: null,
+        submittedAt: null,
         reviewedById: null,
+        reviewedAt: null,
+        reason: null,
+        frontMediaId: null,
+        backMediaId: null,
+      });
+      return this.toView(row);
+    } catch (error) {
+      handleDatabaseConstraint(error, {
+        UQ_initial_shop_kyc: 'Shop already has a KYC record',
+      });
+    }
+  }
+
+  submit(shopId: string, id: string, input: KycSubmitInput) {
+    return this.kycRepository.manager.transaction(async (manager) => {
+      const now = new Date();
+      const { row } = await this.loadOwnForWrite(manager, shopId, id);
+      await this.validateInitialContext(manager, row, input.bankAccountId);
+      if (!row.frontMediaId || !row.backMediaId)
+        throw new BadRequestException(
+          'Required owned identity documents are missing',
+        );
+      Object.assign(row, {
+        bankAccountId: input.bankAccountId,
+        documentNumber: input.identity.documentNumber,
+        submittedAt: now,
         reason: null,
       });
       await manager.save(ShopKyc, row);
-      if (replacedIds.length)
-        await manager.update(
-          Media,
-          { id: In(replacedIds) },
-          {
-            isAttached: false,
-            retiredAt: now,
-          },
-        );
-      await this.recordEvent(manager, row, SHOP_KYC_ACTION.SUBMITTED);
+      await this.outboxService.record(manager, {
+        eventType: EVENT_TYPES.SHOP_KYC_DECIDED,
+        resourceId: row.id,
+        payload: {
+          kycId: row.id,
+          shopId: row.shopId,
+          applicantId: row.applicantId,
+          action: SHOP_KYC_ACTION.SUBMITTED,
+          sendEmail: false,
+        },
+      });
       return this.toView(row);
     });
   }
 
   decide(actorId: string, id: string, input: KycDecisionInput) {
     return this.kycRepository.manager.transaction(async (manager) => {
-      const { shopId } = await manager.findOneOrFail(ShopKyc, {
-        select: { shopId: true },
-        where: { id },
-      });
-      const shop = await this.lockInactiveShop(manager, shopId);
-      const row = await manager.findOneOrFail(ShopKyc, {
-        where: { id, shopId },
-        relations: { frontMedia: true, backMedia: true },
-      });
+      const now = new Date();
+      const row = await manager
+        .createQueryBuilder(ShopKyc, 'a')
+        .innerJoinAndSelect('a.shop', 'shop')
+        .leftJoinAndSelect('a.frontMedia', 'frontMedia')
+        .leftJoinAndSelect('a.backMedia', 'backMedia')
+        .where('a.id = :id AND shop.status = :status', {
+          id,
+          status: ShopStatus.INACTIVE,
+        })
+        .getOneOrFail();
+      if (actorId === row.applicantId)
+        throw new ForbiddenException('An Admin cannot review their own KYC');
+      const shop = row.shop;
       if (!row.submittedAt || !row.documentNumber)
-        throw new NotFoundException('KYC is not awaiting review');
+        throw new ConflictException('Kyc is not awaiting review');
 
       if (input.outcome === SHOP_KYC_ACTION.APPROVED) {
+        if (!row.bankAccountId)
+          throw new BadRequestException(
+            'Current Owner-confirmed bank account is required',
+          );
+        await this.validateInitialContext(manager, row, row.bankAccountId);
         shop.status = ShopStatus.ACTIVE;
         await manager.save(Shop, shop);
       }
 
-      if (input.outcome === SHOP_KYC_ACTION.REJECTED) row.submittedAt = null;
-      row.reviewedById = actorId;
-      row.reviewedAt = new Date();
-      row.reason = input.reason;
+      Object.assign(row, {
+        submittedAt:
+          input.outcome === SHOP_KYC_ACTION.APPROVED ? row.submittedAt : null,
+        reviewedById: actorId,
+        reviewedAt: now,
+        reason: input.reason,
+      });
       await manager.save(ShopKyc, row);
-      await this.recordEvent(manager, row, input.outcome);
+      await this.outboxService.record(manager, {
+        eventType: EVENT_TYPES.SHOP_KYC_DECIDED,
+        resourceId: row.id,
+        payload: {
+          kycId: row.id,
+          shopId: row.shopId,
+          applicantId: row.applicantId,
+          action: input.outcome,
+          sendEmail: true,
+        },
+      });
       return this.toView(row, true);
     });
   }
 
-  private lockInactiveShop(manager: EntityManager, shopId: string) {
-    return manager.findOneOrFail(Shop, {
-      where: { id: shopId, status: ShopStatus.INACTIVE },
-      lock: { mode: 'pessimistic_write' },
-    });
-  }
-
-  private async requireConnectedPickup(manager: EntityManager, shopId: string) {
-    const pickup = await manager.findOne(PickupLocation, {
-      where: { shopId },
-      lock: { mode: 'pessimistic_read' },
-    });
-    if (pickup?.ghnSyncStatus !== 'CONNECTED' || !pickup.ghnShopId)
-      throw new BadRequestException(
-        'Connect the shop pickup address to GHN before submitting KYC',
+  attach(userId: string, shopId: string, kycId: string, input: KycUploadInput) {
+    return this.kycRepository.manager.transaction(async (manager) => {
+      const row = await manager.findOneOrFail(ShopKyc, {
+        where: { id: kycId, shopId, shop: { status: ShopStatus.INACTIVE } },
+      });
+      const file = await this.mediaService.verifyMedia(
+        manager,
+        userId,
+        input.mediaId,
+        undefined,
+        'private',
       );
-  }
-
-  private recordEvent(
-    manager: EntityManager,
-    row: ShopKyc,
-    action: KycDecisionInput['outcome'] | typeof SHOP_KYC_ACTION.SUBMITTED,
-  ) {
-    return this.outboxService.record(manager, {
-      eventType: EVENT_TYPES.SHOP_KYC_DECIDED,
-      resourceId: row.id,
-      payload: {
-        kycId: row.id,
-        shopId: row.shopId,
-        applicantId: row.applicantId,
-        action,
-        sendEmail: action !== SHOP_KYC_ACTION.SUBMITTED,
-      },
+      if (file.mediaType !== MediaType.IMAGE)
+        throw new BadRequestException('Unsupported identity document type');
+      const field =
+        input.slot === IDENTITY_DOCUMENT_SLOT.FRONT
+          ? 'frontMediaId'
+          : 'backMediaId';
+      const previousId = row[field];
+      row[field] = file.id;
+      await manager.save(ShopKyc, row);
+      if (previousId)
+        await manager.update(
+          Media,
+          { id: previousId },
+          { isAttached: false, retiredAt: new Date() },
+        );
+      return {
+        id: file.id,
+        slot: input.slot,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+      };
     });
   }
 
@@ -228,6 +233,47 @@ export class ShopKycService {
     };
     const result = await paginate(query, qb, config);
     return { ...result, data: result.data.map((row) => this.summary(row)) };
+  }
+
+  private async loadOwnForWrite(
+    manager: EntityManager,
+    shopId: string,
+    id: string,
+  ) {
+    const row = await manager
+      .createQueryBuilder(ShopKyc, 'a')
+      .innerJoinAndSelect('a.shop', 'shop')
+      .leftJoinAndSelect('a.frontMedia', 'frontMedia')
+      .leftJoinAndSelect('a.backMedia', 'backMedia')
+      .where('a.id = :id AND a.shopId = :shopId AND shop.status = :status', {
+        id,
+        shopId,
+        status: ShopStatus.INACTIVE,
+      })
+      .getOneOrFail();
+    return { row, shop: row.shop };
+  }
+
+  private async validateInitialContext(
+    manager: EntityManager,
+    row: ShopKyc,
+    bankAccountId: string,
+  ) {
+    const pickup = await manager.findOneBy(PickupLocation, {
+      shopId: row.shopId,
+    });
+    if (!pickup)
+      throw new BadRequestException('Shop pickup location is required');
+    const bank = await manager.findOneBy(ShopBankAccount, {
+      id: bankAccountId,
+      shopId: row.shopId,
+      confirmedBy: row.applicantId,
+      deletedAt: IsNull(),
+    });
+    if (!bank)
+      throw new BadRequestException(
+        'Current Owner-confirmed bank account is required',
+      );
   }
 
   private summary(row: ShopKyc) {
