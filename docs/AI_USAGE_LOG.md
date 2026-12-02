@@ -1498,4 +1498,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ luồng đối chiếu nhiều bước và tách thay đổi sang PR riêng.
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 106 suites, 570 tests và 20 payment core tests; `pnpm test:e2e` đạt 12 suites, 30 tests với PostgreSQL và Redis riêng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa kiểm tra kết nối GHN thật; việc tìm shop trùng không đảm bảo chống trùng tuyệt đối.
-- **Minh chứng:** Branch `refactor/ghn-connection-cleanup`.
+- **Minh chứng:** PR #94, branch `refactor/ghn-connection-cleanup`, commit `16fcbdd`.
