@@ -15,19 +15,21 @@ export const applicantIdentitySchema = z.strictObject({
     .regex(/^\d{12}$/),
 });
 
-export const kycSubmitSchema = z.strictObject({
-  identity: applicantIdentitySchema,
-  bankAccountId: z.uuid(),
-});
+export const kycSubmitSchema = z
+  .strictObject({
+    identity: applicantIdentitySchema,
+    frontMediaId: z.uuid(),
+    backMediaId: z.uuid(),
+  })
+  .refine(
+    ({ frontMediaId, backMediaId }) =>
+      frontMediaId.toLowerCase() !== backMediaId.toLowerCase(),
+    { message: 'Use a different image for each side', path: ['backMediaId'] },
+  );
 
 export const kycDecisionSchema = z.strictObject({
   outcome: z.enum([SHOP_KYC_ACTION.APPROVED, SHOP_KYC_ACTION.REJECTED]),
   reason: z.string().trim().min(3).max(2000),
-});
-
-export const kycUploadSchema = z.strictObject({
-  slot: z.enum([IDENTITY_DOCUMENT_SLOT.FRONT, IDENTITY_DOCUMENT_SLOT.BACK]),
-  mediaId: z.uuid(),
 });
 
 export const kycSummarySchema = z.object({
@@ -65,8 +67,6 @@ export const kycDownloadViewSchema = z.object({
   expiresAt: dateTimeSchema,
 });
 
-export type IdentityDocumentSlot = z.infer<typeof kycUploadSchema>['slot'];
 export type ApplicantIdentity = z.infer<typeof applicantIdentitySchema>;
 export type KycSubmitInput = z.input<typeof kycSubmitSchema>;
 export type KycDecisionInput = z.input<typeof kycDecisionSchema>;
-export type KycUploadInput = z.input<typeof kycUploadSchema>;

@@ -2,7 +2,6 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Media } from '@/modules/media/entities';
-import { ShopBankAccount } from '@/modules/shop-finance/entities';
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 
@@ -23,13 +22,6 @@ export class ShopKyc extends BaseEntity {
   @ManyToOne(() => User, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'applicantId' })
   applicant: User;
-
-  @Column('uuid', { nullable: true })
-  bankAccountId: string | null;
-
-  @ManyToOne(() => ShopBankAccount, { nullable: true, onDelete: 'SET NULL' })
-  @JoinColumn({ name: 'bankAccountId' })
-  bankAccount: ShopBankAccount | null;
 
   @Column('uuid', { nullable: true })
   frontMediaId: string | null;
