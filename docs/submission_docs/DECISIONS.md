@@ -130,8 +130,6 @@ không phải xác nhận code/API/DB đã triển khai hoặc đã nghiệm thu
 
 ### Cập nhật giấy tờ và hạn chế bán
 
-**Cập nhật 30/11/2026:** Các quyết định SELLER-REG-10 đến SELLER-REG-20 bên dưới là lịch sử, không còn áp dụng. MVP chỉ kiểm tra giấy tờ khi nộp và duyệt hồ sơ mở shop; không theo dõi gia hạn, ân hạn hay tự động hạn chế bán theo giấy tờ sau khi duyệt.
-
 | ID | Quyết định |
 | --- | --- |
 | SELLER-REG-10 | Giấy tờ hết hạn sau khi được duyệt thì có thời gian gia hạn để cập nhật. Quá hạn thì chặn tạo sản phẩm mới và gửi duyệt; vẫn xử lý đơn cũ. |

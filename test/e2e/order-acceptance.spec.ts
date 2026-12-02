@@ -22,7 +22,6 @@ import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
 import { createTestDatabase } from '../support/database';
-import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('order acceptance HTTP contract (real JWT and PostgreSQL)', () => {
   let app: INestApplication;
@@ -60,7 +59,7 @@ describe('order acceptance HTTP contract (real JWT and PostgreSQL)', () => {
         }),
       ),
     );
-    shop = await createShopWithLogo(db, new ShopFactory().build());
+    shop = await db.getRepository(Shop).save(new ShopFactory().build());
     await db
       .getRepository(ShopMember)
       .save(

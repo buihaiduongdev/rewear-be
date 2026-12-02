@@ -72,6 +72,7 @@ export class CartService {
       }
       if (
         evaluateProductAvailability(product, {
+          requirePurchaseEligibility: true,
           requireCompleteMetadata: true,
         }) !== CartAvailability.AVAILABLE
       ) {
@@ -126,6 +127,7 @@ export class CartService {
     for (const item of items) {
       const product = item.product;
       const availability = evaluateProductAvailability(product, {
+        requirePurchaseEligibility: true,
         requireCompleteMetadata: true,
       });
 

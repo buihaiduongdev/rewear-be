@@ -13,6 +13,9 @@ import type {
 @Index('UQ_checkout_buyer_request', ['buyerId', 'requestId'], { unique: true })
 @Index('IDX_checkout_expiry', ['status', 'expiresAt'])
 export class Checkout extends BaseEntity {
+  @Column({ default: false })
+  identityReviewRequired?: boolean;
+
   @Column({ type: 'integer', default: 0 })
   coinDiscount: number;
 

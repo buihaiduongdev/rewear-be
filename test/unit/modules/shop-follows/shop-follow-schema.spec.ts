@@ -5,7 +5,17 @@ import z from 'zod';
 import * as schemas from '@/modules/shop/schemas/shop.schema';
 
 describe('Shop Follow contracts', () => {
-  it('rejects client-supplied ownership', () => {
+  it('bounds pagination and rejects client-supplied ownership', () => {
+    expect(schemas.shopFollowQuerySchema.parse({})).toEqual({
+      limit: 50,
+      offset: 0,
+    });
+    expect(
+      schemas.shopFollowQuerySchema.safeParse({ limit: 101 }).success,
+    ).toBe(false);
+    expect(
+      schemas.shopFollowQuerySchema.safeParse({ offset: -1 }).success,
+    ).toBe(false);
     expect(
       schemas.shopFollowInputSchema.safeParse({ userId: randomUUID() }).success,
     ).toBe(false);

@@ -14,6 +14,7 @@ import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.const
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
+import { shopAllowsIdentitySales } from '@/modules/shop/applications/constants/shop-application.constant';
 import { Shop } from '@/modules/shop/entities';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
@@ -35,6 +36,7 @@ import type {
 } from './schemas/checkout.schema';
 
 const EXPIRE_BATCH_SIZE = 100;
+
 const UNRESOLVED_PAYMENT_STATES = [
   PAYMENT_ATTEMPT_STATE.CREATING,
   PAYMENT_ATTEMPT_STATE.PENDING,
@@ -42,6 +44,86 @@ const UNRESOLVED_PAYMENT_STATES = [
   PAYMENT_ATTEMPT_STATE.PAID,
   PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED,
 ];
+
+/** Caller holds the checkout row lock. Never rewrite an unresolved provider amount. */
+export async function pruneIdentityCheckout(
+  manager: EntityManager,
+  checkout: Checkout,
+  now: Date,
+  coinService: CoinService,
+): Promise<CheckoutOrder[] | null> {
+  const active =
+    checkout.status === CHECKOUT_STATUS.HELD &&
+    checkout.expiresAt &&
+    checkout.expiresAt > now;
+  if (!active) return null;
+
+  const orders = await manager.find(CheckoutOrder, {
+    where: { checkoutId: checkout.id },
+    relations: { shop: true },
+    order: { id: 'ASC' },
+  });
+  const removed = orders.filter((o) => !shopAllowsIdentitySales(o.shop, now));
+  if (!removed.length) return orders;
+
+  checkout.identityReviewRequired = true;
+  const unresolved = await manager.existsBy(PaymentAttempt, {
+    checkoutId: checkout.id,
+    state: In(UNRESOLVED_PAYMENT_STATES),
+  });
+  if (unresolved) {
+    await manager.save(checkout);
+    return orders;
+  }
+
+  const holds = await manager.find(WalletCheckoutHold, {
+    where: { checkoutId: checkout.id, state: WALLET_HOLD_STATE.HELD },
+    order: { id: 'ASC' },
+    lock: { mode: 'pessimistic_write' },
+  });
+  for (const hold of holds) {
+    await releaseWalletHold(manager, hold, now, WALLET_HOLD_STATE.RELEASED);
+  }
+  await coinService.releaseCheckoutCoins(manager, checkout.id, now);
+  checkout.coinDiscount = 0;
+
+  const removedProductIds = removed.flatMap((o) =>
+    o.items.map((item) => item.productId),
+  );
+  if (removedProductIds.length) {
+    await manager.update(
+      Product,
+      {
+        id: In(removedProductIds),
+        reservationId: checkout.id,
+        status: ProductStatus.HELD,
+      },
+      { status: ProductStatus.ACTIVE, reservationId: null, heldUntil: null },
+    );
+    const existingRemoved = new Set(
+      checkout.removedItems.map((r) => r.productId),
+    );
+    for (const productId of removedProductIds) {
+      if (!existingRemoved.has(productId)) {
+        existingRemoved.add(productId);
+        checkout.removedItems.push({
+          productId,
+          reason: CHECKOUT_REMOVAL_REASON.IDENTITY_RESTRICTED,
+        });
+      }
+    }
+  }
+  await manager.delete(CheckoutOrder, { id: In(removed.map((o) => o.id)) });
+
+  const removedIds = new Set(removed.map((o) => o.id));
+  const remaining = orders.filter((o) => !removedIds.has(o.id));
+  if (!remaining.length) {
+    checkout.status = CHECKOUT_STATUS.EMPTY;
+    checkout.identityReviewRequired = false;
+  }
+  await manager.save(checkout);
+  return remaining;
+}
 
 @Injectable()
 export class CheckoutService {
@@ -415,14 +497,25 @@ export class CheckoutService {
         'SELECT clock_timestamp() AS now',
       );
       const now = new Date(clock);
+      let orders: CheckoutOrder[] | null = null;
       if (
         checkout.status === CHECKOUT_STATUS.HELD &&
         checkout.expiresAt &&
         checkout.expiresAt <= now
       ) {
         await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
+      } else {
+        orders = await pruneIdentityCheckout(
+          manager,
+          checkout,
+          now,
+          this.coinService,
+        );
       }
-      return this.view(checkout, await this.loadOrders(manager, checkout.id));
+      return this.view(
+        checkout,
+        orders ?? (await this.loadOrders(manager, checkout.id)),
+      );
     });
   }
 

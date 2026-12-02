@@ -13,14 +13,13 @@ import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
-import { ShopMember } from '@/modules/shop/entities';
+import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserStatus } from '@/modules/user/enums';
 import { WalletCredit } from '@/modules/wallet/entities';
 
 import { createTestDatabase, type TestDatabase } from '../support/database';
-import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -43,7 +42,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       provider: AuthProvider.CREDENTIALS,
       status: UserStatus.ACTIVE,
     });
-    const shop = await createShopWithLogo(db, { name: 'Settlement shop' });
+    const shop = await db.getRepository(Shop).save({ name: 'Settlement shop' });
     await db.getRepository(ShopMember).save({
       shopId: shop.id,
       userId: buyer.id,

@@ -33,7 +33,6 @@ import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
 import type { TestDatabase } from '../support/database';
-import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('PayOS checkout settlement (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -53,6 +52,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
         new ShippingQuoteService(
           database.dataSource,
           carrier as unknown as GhnSandboxAdapter,
+          new CoinService(database.dataSource),
         ),
       ),
       new OutboxService(),
@@ -77,7 +77,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     const category = await db
       .getRepository(Category)
       .save(new CategoryFactory().build());
-    const shop = await createShopWithLogo(db, new ShopFactory().build());
+    const shop = await db.getRepository(Shop).save(new ShopFactory().build());
     const product = await db.getRepository(Product).save(
       new ProductFactory().build({
         categoryId: category.id,

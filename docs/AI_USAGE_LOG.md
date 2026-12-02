@@ -1511,3 +1511,15 @@
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 106 suites, 570 tests và 20 payment core tests; `pnpm test:e2e` đạt 12 suites, 30 tests với PostgreSQL và Redis riêng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa kiểm tra kết nối GHN thật; việc tìm shop trùng không đảm bảo chống trùng tuyệt đối.
 - **Minh chứng:** PR #94, branch `refactor/ghn-connection-cleanup`, commit `16fcbdd`.
+
+### 2026-12-02 — Hoàn tác PR shop và KYC
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Hoàn tác PR #93 để chuẩn bị đưa lại bản shop/KYC đã tự review.
+- **Prompt chính:** Hoàn tác PR #93 trên main, xử lý xung đột và giữ nguyên các thay đổi GHN đã merge sau đó; đưa PR lên CI.
+- **Đầu ra AI được sử dụng:** Bản revert PR #93, giữ lại nhật ký AI và phần GHN của PR #94.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định hoàn tác PR và yêu cầu dùng CI cho kiểm thử tiếp theo.
+- **Cách kiểm chứng:** `pnpm check` và `pnpm test` đạt (106 suites, 570 tests và 20 payment core tests); CI chạy các kiểm tra tiếp theo.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** GitHub không thể tự revert vì xung đột nhật ký AI; đã giữ các mục nhật ký hiện có.
+- **Minh chứng:** PR #97, branch `revert/shop-93`, commit `b815d59`.

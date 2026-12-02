@@ -1,12 +1,12 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Injectable,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { paginate, type PaginateQuery } from 'nestjs-paginate';
-import { EntityNotFoundError, In, Repository } from 'typeorm';
+import { DataSource, In, MoreThan, Repository } from 'typeorm';
 
 import { handleDatabaseConstraint } from '@/common/utils/database-constraint.util';
 import { StorageService } from '@/infrastructure/storage';
@@ -20,14 +20,17 @@ import { MediaType } from '@/modules/media/enums';
 import { MediaService } from '@/modules/media/media.service';
 import { User } from '@/modules/user/entities';
 
+import {
+  publicIdentitySaleState,
+  SHOP_APPLICATION_STATE,
+} from './applications/constants/shop-application.constant';
+import { ShopApplication } from './applications/entities';
 import { Shop, ShopMember } from './entities';
 import { ShopFollow } from './entities/shop-follow.entity';
 import { ShopInvitation } from './entities/shop-invitation.entity';
 import { ShopMemberRole, ShopStatus } from './enums';
-import {
-  SHOP_FOLLOW_PAGINATION_CONFIG,
-  SHOP_PAGINATION_CONFIG,
-} from './pagination.config';
+import { ShopInvitationStatus } from './enums/shop-invitation-status.enum';
+import type { ShopFollowQuery } from './schemas/shop.schema';
 import type {
   CreateShopInput,
   InviteShopMemberInput,
@@ -41,6 +44,7 @@ export class ShopService {
     private readonly shopRepository: Repository<Shop>,
     @InjectRepository(ShopMember)
     private readonly shopMemberRepository: Repository<ShopMember>,
+    private readonly dataSource: DataSource,
     private readonly shopRoleService: ShopRoleService,
     private readonly mediaService: MediaService,
     private readonly storageService: StorageService,
@@ -48,60 +52,89 @@ export class ShopService {
   ) {}
 
   async follow(userId: string, shopId: string) {
-    await this.shopRepository.findOneByOrFail({
+    const manager = this.dataSource.manager;
+    const existing = await manager.findOneBy(ShopFollow, { userId, shopId });
+    if (existing) {
+      return { shopId, following: true, followedAt: existing.createdAt };
+    }
+    await manager.findOneByOrFail(Shop, {
       id: shopId,
       status: ShopStatus.ACTIVE,
     });
-    await this.shopRepository.manager
+    await manager
       .createQueryBuilder()
       .insert()
       .into(ShopFollow)
       .values({ userId, shopId })
       .orIgnore()
       .execute();
-    return { shopId, following: true };
+    const row = await manager.findOneByOrFail(ShopFollow, { userId, shopId });
+    return { shopId, following: true, followedAt: row.createdAt };
   }
 
   async unfollow(userId: string, shopId: string) {
-    await this.shopRepository.manager.delete(ShopFollow, { userId, shopId });
-    return { shopId, following: false };
+    await this.dataSource.manager.delete(ShopFollow, { userId, shopId });
+    return { shopId, following: false, followedAt: null };
   }
 
   async followState(userId: string, shopId: string) {
-    const row = await this.shopRepository.manager.findOneBy(ShopFollow, {
-      userId,
-      shopId,
-    });
-    return { shopId, following: !!row };
+    const manager = this.dataSource.manager;
+    const row = await manager.findOneBy(ShopFollow, { userId, shopId });
+    if (!row) {
+      await manager.findOneByOrFail(Shop, {
+        id: shopId,
+        status: ShopStatus.ACTIVE,
+      });
+    }
+    return { shopId, following: !!row, followedAt: row?.createdAt ?? null };
   }
 
-  async findFollowedShops(userId: string, query: PaginateQuery) {
-    const qb = this.shopRepository.manager
-      .getRepository(ShopFollow)
-      .createQueryBuilder('follow')
-      .innerJoinAndSelect('follow.shop', 'shop')
-      .leftJoinAndSelect('shop.logoMedia', 'logoMedia')
-      .where('follow.userId = :userId', { userId });
-    const result = await paginate(query, qb, SHOP_FOLLOW_PAGINATION_CONFIG);
+  async listFollowedShops(userId: string, input: ShopFollowQuery) {
+    const [rows, totalCount] = await this.dataSource.manager.findAndCount(
+      ShopFollow,
+      {
+        where: { userId },
+        relations: { shop: true },
+        order: { createdAt: 'DESC', id: 'DESC' },
+        take: input.limit,
+        skip: input.offset,
+      },
+    );
     return {
-      ...result,
-      data: result.data.map((follow) => ({
-        ...follow,
-        shop: this.toView(follow.shop),
+      items: rows.map((row) => ({
+        shopId: row.shopId,
+        followedAt: row.createdAt,
+        shop: {
+          id: row.shop.id,
+          name: row.shop.name,
+          status: row.shop.status,
+        },
       })),
+      totalCount,
+      ...input,
     };
   }
 
-  async findAll(query: PaginateQuery) {
-    const qb = this.shopRepository
-      .createQueryBuilder('shop')
-      .leftJoinAndSelect('shop.logoMedia', 'logoMedia')
-      .where('shop.status = :status', { status: ShopStatus.ACTIVE });
-    const result = await paginate(query, qb, SHOP_PAGINATION_CONFIG);
+  private toView(shop: Shop) {
     return {
-      ...result,
-      data: result.data.map((row) => this.toView(row)),
+      ...shop,
+      logoUrl:
+        shop.logoMedia && !shop.logoMedia.retiredAt
+          ? this.storageService.getPublicUrl(shop.logoMedia.storageKey)
+          : null,
     };
+  }
+
+  async findAll() {
+    const rows = await this.shopRepository.find({
+      where: { status: ShopStatus.ACTIVE },
+      order: { createdAt: 'DESC' },
+      relations: { logoMedia: true },
+    });
+    return rows.map((row) => ({
+      ...this.toView(row),
+      ...publicIdentitySaleState(row),
+    }));
   }
 
   async findOne(id: string) {
@@ -109,38 +142,41 @@ export class ShopService {
       where: { id, status: ShopStatus.ACTIVE },
       relations: { logoMedia: true },
     });
-    return this.toView(row);
-  }
-
-  async findMyMembership(userId: string) {
-    const member = await this.shopMemberRepository.findOneOrFail({
-      where: { userId },
-      relations: { shop: { logoMedia: true } },
-    });
-    return { ...member, shop: this.toView(member.shop) };
+    return { ...this.toView(row), ...publicIdentitySaleState(row) };
   }
 
   create(userId: string, input: CreateShopInput) {
-    return this.shopRepository.manager.transaction(async (manager) => {
-      const logo = await this.mediaService.verifyMedia(
-        manager,
-        userId,
-        input.logoMediaId,
-      );
-      if (logo.mediaType !== MediaType.IMAGE)
+    return this.dataSource.transaction(async (manager) => {
+      const logo = input.logoMediaId
+        ? await this.mediaService.verifyMedia(
+            manager,
+            userId,
+            input.logoMediaId,
+            5 * 1024 * 1024,
+          )
+        : null;
+      if (logo && logo.mediaType !== MediaType.IMAGE)
         throw new BadRequestException('Shop logo must be an image');
-      const shop = await manager.save(Shop, {
-        name: input.name,
-        description: input.description || null,
-        logoMediaId: logo.id,
-        status: ShopStatus.INACTIVE,
-      });
+      const shop = await manager.save(
+        Shop,
+        manager.create(Shop, {
+          name: input.name,
+          description: input.description || null,
+          logoMediaId: logo?.id ?? null,
+          status: ShopStatus.PENDING,
+          onboardingRequired: true,
+          approvedAt: null,
+        }),
+      );
       try {
-        await manager.save(ShopMember, {
-          shopId: shop.id,
-          userId,
-          memberRole: ShopMemberRole.OWNER,
-        });
+        await manager.save(
+          ShopMember,
+          manager.create(ShopMember, {
+            shopId: shop.id,
+            userId,
+            memberRole: ShopMemberRole.OWNER,
+          }),
+        );
       } catch (error) {
         handleDatabaseConstraint(error, {
           UQ_shop_members_user: 'User already belongs to a shop',
@@ -152,81 +188,187 @@ export class ShopService {
   }
 
   async update(shopId: string, currentUserId: string, input: UpdateShopInput) {
-    return this.shopRepository.manager.transaction(async (manager) => {
-      const shop = await manager.findOneOrFail(Shop, {
+    return this.dataSource.transaction(async (manager) => {
+      const repository = manager.getRepository(Shop);
+      const shop = await repository.findOneOrFail({
         where: { id: shopId },
-        relations: { logoMedia: true },
+        lock: { mode: 'pessimistic_write' },
       });
-      if (input.logoMediaId && input.logoMediaId !== shop.logoMediaId) {
-        const logo = await this.mediaService.verifyMedia(
-          manager,
-          currentUserId,
-          input.logoMediaId,
+      if (
+        input.status !== undefined &&
+        shop.onboardingRequired &&
+        !shop.approvedAt
+      )
+        throw new ForbiddenException(
+          'Shop application approval is required before changing availability',
         );
-        if (logo.mediaType !== MediaType.IMAGE)
-          throw new BadRequestException('Shop logo must be an image');
+      const editsProfile =
+        input.name !== undefined ||
+        input.description !== undefined ||
+        input.logoMediaId !== undefined;
+      if (
+        editsProfile &&
+        (await manager.existsBy(ShopApplication, {
+          shopId,
+          state: SHOP_APPLICATION_STATE.SUBMITTED,
+        }))
+      )
+        throw new ConflictException(
+          'Cannot update shop information while application is pending review',
+        );
+      const previousLogoMediaId = shop.logoMediaId;
+      const logo =
+        input.logoMediaId && input.logoMediaId === shop.logoMediaId
+          ? await manager.findOneByOrFail(Media, { id: input.logoMediaId })
+          : input.logoMediaId
+            ? await this.mediaService.verifyMedia(
+                manager,
+                currentUserId,
+                input.logoMediaId,
+                5 * 1024 * 1024,
+              )
+            : null;
+      if (logo && logo.mediaType !== MediaType.IMAGE)
+        throw new BadRequestException('Shop logo must be an image');
+      const { logoMediaId, ...shopInput } = input;
+      repository.merge(shop, {
+        ...shopInput,
+        description:
+          input.description !== undefined
+            ? input.description || null
+            : undefined,
+        logoMediaId: logoMediaId !== undefined ? (logo?.id ?? null) : undefined,
+      });
+      const saved = await repository.save(shop);
+      if (
+        logoMediaId !== undefined &&
+        previousLogoMediaId &&
+        previousLogoMediaId !== saved.logoMediaId &&
+        !(await manager.existsBy(Shop, { logoMediaId: previousLogoMediaId }))
+      ) {
         await manager.update(
           Media,
-          { id: shop.logoMediaId },
+          { id: previousLogoMediaId },
           { isAttached: false, retiredAt: new Date() },
         );
-        shop.logoMedia = logo;
       }
-
-      manager.merge(Shop, shop, input);
-      return this.toView(await manager.save(Shop, shop));
+      const logoMedia =
+        logoMediaId !== undefined
+          ? logo
+          : saved.logoMediaId
+            ? await manager.findOneBy(Media, { id: saved.logoMediaId })
+            : null;
+      return this.toView({ ...saved, logoMedia });
     });
   }
 
-  async findMembers(shopId: string) {
+  async findMyMemberships(userId: string) {
+    const members = await this.shopMemberRepository.find({
+      where: { userId },
+      relations: { shop: { logoMedia: true } },
+      order: { joinedAt: 'DESC' },
+    });
+    return members.map((m) => ({
+      ...m,
+      shop: { ...this.toView(m.shop), ...publicIdentitySaleState(m.shop) },
+      status: 'ACTIVE',
+    }));
+  }
+
+  async findMembers(
+    shopId: string,
+  ): Promise<(ShopMember & { roles: { id: string; name: string }[] })[]> {
     const members = await this.shopMemberRepository.find({
       where: { shopId },
-      relations: { user: true, roleAssignments: { role: true } },
-      order: { memberRole: 'ASC', createdAt: 'ASC' },
+      relations: { user: true },
+      order: { memberRole: 'ASC', joinedAt: 'ASC' },
     });
+    if (!members.length) return [];
+
+    const assignments = await this.dataSource
+      .getRepository(ShopMemberRoleAssignment)
+      .createQueryBuilder('assignment')
+      .innerJoin(
+        ShopRole,
+        'role',
+        'role.id = assignment.roleId AND role.shopId = :shopId',
+        { shopId },
+      )
+      .where('assignment.memberId IN (:...memberIds)', {
+        memberIds: members.map((m) => m.id),
+      })
+      .select([
+        'assignment.memberId AS "memberId"',
+        'role.id AS "roleId"',
+        'role.name AS "roleName"',
+      ])
+      .getRawMany<{ memberId: string; roleId: string; roleName: string }>();
+
+    const rolesByMemberId = new Map<string, { id: string; name: string }[]>();
+    for (const row of assignments) {
+      const list = rolesByMemberId.get(row.memberId) ?? [];
+      list.push({ id: row.roleId, name: row.roleName });
+      rolesByMemberId.set(row.memberId, list);
+    }
+
     return members.map((member) => ({
       ...member,
-      roles: (member.roleAssignments ?? []).map(({ role }) => ({
-        id: role.id,
-        name: role.name,
-      })),
+      roles: rolesByMemberId.get(member.id) ?? [],
     }));
   }
 
   async removeMember(shopId: string, memberId: string): Promise<void> {
-    const member = await this.shopMemberRepository.findOneByOrFail({
-      id: memberId,
-      shopId,
+    await this.dataSource.transaction(async (manager) => {
+      const member = await manager.findOneByOrFail(ShopMember, {
+        id: memberId,
+        shopId,
+      });
+      if (member.memberRole === ShopMemberRole.OWNER)
+        throw new ForbiddenException('Shop owner membership cannot be removed');
+      await manager.remove(member);
     });
-    if (member.memberRole === ShopMemberRole.OWNER)
-      throw new ForbiddenException('Shop owner membership cannot be removed');
-    await this.shopMemberRepository.remove(member);
   }
 
   invite(shopId: string, { email, roleIds }: InviteShopMemberInput) {
-    return this.shopRepository.manager.transaction(async (manager) => {
+    return this.dataSource.transaction(async (manager) => {
       const { id: userId } = await manager.findOneByOrFail(User, {
-        email,
+        email: email.trim().toLowerCase(),
       });
+      if (
+        await manager.findOneBy(ShopMember, {
+          userId,
+        })
+      )
+        throw new ConflictException('User already belongs to a shop');
       const ids = [...new Set(roleIds)];
       const roles = ids.length
         ? await manager.findBy(ShopRole, { id: In(ids), shopId })
         : [];
       if (roles.length !== ids.length)
         throw new BadRequestException('Invalid shop roles');
-      let invitation: ShopInvitation;
-      try {
-        invitation = await manager.save(ShopInvitation, {
+      const existing = await manager.findOneBy(ShopInvitation, {
+        shopId,
+        userId,
+        status: ShopInvitationStatus.PENDING,
+      });
+      if (existing && existing.expiresAt > new Date())
+        throw new ConflictException('An invitation is already pending');
+      if (existing)
+        await manager.update(
+          ShopInvitation,
+          { id: existing.id },
+          { status: ShopInvitationStatus.REVOKED },
+        );
+      const invitation = await manager.save(
+        ShopInvitation,
+        manager.create(ShopInvitation, {
           shopId,
           userId,
           roleIds: ids,
+          status: ShopInvitationStatus.PENDING,
           expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
-        });
-      } catch (error) {
-        handleDatabaseConstraint(error, {
-          UQ_shop_invitation_shop_user: 'An invitation already exists',
-        });
-      }
+        }),
+      );
       await this.outboxService.record(manager, {
         eventType: EVENT_TYPES.SHOP_INVITATION_CREATED,
         resourceId: invitation.id,
@@ -240,52 +382,70 @@ export class ShopService {
     });
   }
 
-  findMyInvitations(userId: string) {
-    return this.shopRepository.manager.getRepository(ShopInvitation).find({
-      where: { userId },
-      relations: { shop: true },
-      order: { createdAt: 'DESC' },
-    });
+  async findMyInvitations(userId: string) {
+    const invitations = await this.dataSource
+      .getRepository(ShopInvitation)
+      .find({
+        where: {
+          userId,
+          status: ShopInvitationStatus.PENDING,
+          expiresAt: MoreThan(new Date()),
+        },
+        relations: { shop: true },
+        order: { createdAt: 'DESC' },
+      });
+    return invitations;
   }
 
   async list(shopId: string) {
-    return this.shopRepository.manager.getRepository(ShopInvitation).find({
-      where: { shopId },
+    return this.dataSource.getRepository(ShopInvitation).find({
+      where: {
+        shopId,
+        status: ShopInvitationStatus.PENDING,
+        expiresAt: MoreThan(new Date()),
+      },
       relations: { user: true },
       order: { createdAt: 'DESC' },
     });
   }
 
-  async revoke(shopId: string, invitationId: string): Promise<void> {
-    const result = await this.shopRepository.manager.delete(ShopInvitation, {
-      id: invitationId,
-      shopId,
-    });
-    if (!result.affected)
-      throw new EntityNotFoundError(ShopInvitation, {
-        id: invitationId,
-        shopId,
+  revoke(shopId: string, invitationId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const invitation = await manager.findOneOrFail(ShopInvitation, {
+        where: {
+          id: invitationId,
+          shopId,
+          status: ShopInvitationStatus.PENDING,
+        },
       });
+      invitation.status = ShopInvitationStatus.REVOKED;
+      return manager.save(invitation);
+    });
   }
 
-  async leave(shopId: string, userId: string) {
-    const member = await this.shopMemberRepository.findOneByOrFail({
-      shopId,
-      userId,
+  leave(shopId: string, userId: string) {
+    return this.dataSource.transaction(async (manager) => {
+      const member = await manager.findOneByOrFail(ShopMember, {
+        shopId,
+        userId,
+      });
+      if (member.memberRole === ShopMemberRole.OWNER)
+        throw new ForbiddenException(
+          'Owner must transfer ownership before leaving',
+        );
+      await manager.remove(member);
     });
-    if (member.memberRole === ShopMemberRole.OWNER)
-      throw new ForbiddenException(
-        'Owner must transfer ownership before leaving',
-      );
-    await this.shopMemberRepository.remove(member);
   }
 
   accept(userId: string, invitationId: string) {
-    return this.shopRepository.manager.transaction(async (manager) => {
+    return this.dataSource.transaction(async (manager) => {
       const invitation = await manager.findOneOrFail(ShopInvitation, {
         where: { id: invitationId, userId },
       });
-      if (invitation.expiresAt <= new Date())
+      if (
+        invitation.status !== ShopInvitationStatus.PENDING ||
+        invitation.expiresAt <= new Date()
+      )
         throw new BadRequestException('Invitation is no longer valid');
       const validRoles = invitation.roleIds.length
         ? await manager.findBy(ShopRole, {
@@ -299,11 +459,14 @@ export class ShopService {
         );
       let member: ShopMember;
       try {
-        member = await manager.save(ShopMember, {
-          shopId: invitation.shopId,
-          userId,
-          memberRole: ShopMemberRole.STAFF,
-        });
+        member = await manager.save(
+          ShopMember,
+          manager.create(ShopMember, {
+            shopId: invitation.shopId,
+            userId,
+            memberRole: ShopMemberRole.STAFF,
+          }),
+        );
       } catch (error) {
         handleDatabaseConstraint(error, {
           UQ_shop_members_user: 'User already belongs to a shop',
@@ -313,18 +476,9 @@ export class ShopService {
         ShopMemberRoleAssignment,
         invitation.roleIds.map((roleId) => ({ memberId: member.id, roleId })),
       );
-      await manager.remove(invitation);
+      invitation.status = ShopInvitationStatus.ACCEPTED;
+      await manager.save(invitation);
       return member;
     });
-  }
-
-  private toView(shop: Shop) {
-    return {
-      ...shop,
-      logoUrl:
-        shop.logoMedia && !shop.logoMedia.retiredAt
-          ? this.storageService.getPublicUrl(shop.logoMedia.storageKey)
-          : null,
-    };
   }
 }

@@ -9,9 +9,9 @@ export const NOTIFICATION_MESSAGES = {
     title: 'Order update',
     body: 'Your order status has been updated. Open the order to view its current status and next steps.',
   },
-  [EVENT_TYPES.SHOP_KYC_DECIDED]: {
+  [EVENT_TYPES.SHOP_APPLICATION_DECIDED]: {
     applicant: {
-      title: 'Shop KYC update',
+      title: 'Shop application update',
       body: 'Your shop application has an update. Sign in to review the status and next steps.',
     },
     admin: {
@@ -19,6 +19,13 @@ export const NOTIFICATION_MESSAGES = {
       body: 'A shop application has an update in the review queue.',
     },
   },
+  [EVENT_TYPES.SHOP_IDENTITY_RENEWAL]: (stage: 'grace' | 'paused') => ({
+    title:
+      stage === 'paused'
+        ? 'Shop new orders paused'
+        : 'Identity document grace period ending soon',
+    body: 'Sign in and open your shop profile to update your identity documents. Existing orders continue as normal.',
+  }),
   [EVENT_TYPES.PRODUCT_REVIEW_DECIDED]: {
     title: 'Listing review result',
     body: 'Your shop listing has been reviewed. Open product management to view the result.',
