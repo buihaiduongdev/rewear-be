@@ -1,11 +1,9 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
 
 import { EntityNotFoundError, QueryFailedError } from 'typeorm';
-import type { DataSource, EntityManager, Repository } from 'typeorm';
+import type { EntityManager, Repository } from 'typeorm';
 
-import { Media } from '@/modules/media/entities';
-import { SHOP_APPLICATION_STATE } from '@/modules/shop/applications/constants/shop-application.constant';
-import { ShopApplication } from '@/modules/shop/applications/entities';
+import type { Media } from '@/modules/media/entities';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole, ShopStatus } from '@/modules/shop/enums';
 import { ShopService } from '@/modules/shop/shop.service';
@@ -17,10 +15,7 @@ describe('ShopService', () => {
     id: 'f844ab9a-6f7a-4495-bc34-064bf3bf32d5',
     name: 'Re.wear Closet',
     description: null,
-    logoMediaId: null,
-    logoMedia: null,
-    onboardingRequired: false,
-    approvedAt: null,
+    logoMediaId: 'f344ab9a-6f7a-4495-bc34-064bf3bf32d5',
     status: ShopStatus.ACTIVE,
     members: [],
     createdAt: new Date('2026-10-18T00:00:00.000Z'),
@@ -33,7 +28,6 @@ describe('ShopService', () => {
     userId: ownerId,
     user: { id: ownerId } as User,
     memberRole: ShopMemberRole.OWNER,
-    joinedAt: new Date('2026-10-18T00:00:00.000Z'),
     createdAt: new Date('2026-10-18T00:00:00.000Z'),
     updatedAt: new Date('2026-10-18T00:00:00.000Z'),
   };
@@ -62,6 +56,7 @@ describe('ShopService', () => {
     Pick<
       Repository<ShopMember>,
       | 'find'
+      | 'findOne'
       | 'findOneOrFail'
       | 'findOneBy'
       | 'findOneByOrFail'
@@ -70,6 +65,7 @@ describe('ShopService', () => {
     >
   > = {
     find: jest.fn(),
+    findOne: jest.fn(),
     findOneOrFail: jest.fn(),
     findOneBy: jest.fn(),
     findOneByOrFail: jest.fn(),
@@ -77,6 +73,7 @@ describe('ShopService', () => {
     save: jest.fn(),
   };
   const entityManager = {
+    transaction: jest.fn(),
     query: jest.fn(),
     existsBy: jest.fn(),
     update: jest.fn(),
@@ -84,17 +81,15 @@ describe('ShopService', () => {
     findOneBy: jest.fn(),
     findOneByOrFail: jest.fn(),
     getRepository: jest.fn(),
+    merge: jest.fn(),
     create: jest.fn(),
     save: jest.fn(),
   };
-  const dataSource = {
-    transaction: jest.fn(),
-  };
-  const uploads = { verifyMedia: jest.fn() };
+  Object.assign(shopRepository, { manager: entityManager });
+  const uploads = { verifyMedia: jest.fn(), replaceImages: jest.fn() };
   const service = new ShopService(
     shopRepository as unknown as Repository<Shop>,
     memberRepository as unknown as Repository<ShopMember>,
-    dataSource as unknown as DataSource,
     { initializeDefaultRoles: jest.fn() } as never,
     uploads as never,
     { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
@@ -104,8 +99,20 @@ describe('ShopService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     entityManager.getRepository.mockReturnValue(shopRepository);
+    entityManager.findOneByOrFail.mockImplementation((_entity, criteria) =>
+      shopRepository.findOneByOrFail(criteria),
+    );
+    entityManager.findOneOrFail.mockImplementation((_entity, options) =>
+      shopRepository.findOneOrFail(options),
+    );
+    entityManager.merge.mockImplementation((_entity, shop, input) =>
+      shopRepository.merge(shop, input),
+    );
+    entityManager.save.mockImplementation((_entity, shop) =>
+      shopRepository.save(shop),
+    );
     entityManager.existsBy.mockResolvedValue(false);
-    dataSource.transaction.mockImplementation(
+    entityManager.transaction.mockImplementation(
       async (run: (manager: EntityManager) => Promise<unknown>) =>
         run(entityManager as unknown as EntityManager),
     );
@@ -122,16 +129,50 @@ describe('ShopService', () => {
     });
   });
 
-  it('lists only active shops in newest-first order', async () => {
-    shopRepository.find.mockResolvedValueOnce([shop]);
+  it('returns membership creation time without a fabricated status', async () => {
+    memberRepository.findOneOrFail.mockResolvedValueOnce(ownerMembership);
+    const membership = await service.findMyMembership(ownerId);
+    expect(membership).not.toHaveProperty('status');
+    expect(membership?.createdAt).toEqual(ownerMembership.createdAt);
+  });
 
-    await expect(service.findAll()).resolves.toEqual([
-      { ...shop, logoUrl: null, identitySalesPaused: false },
-    ]);
-    expect(shopRepository.find).toHaveBeenCalledWith({
-      where: { status: ShopStatus.ACTIVE },
-      order: { createdAt: 'DESC' },
-      relations: { logoMedia: true },
+  it('throws when the user has no shop', async () => {
+    memberRepository.findOneOrFail.mockRejectedValueOnce(
+      new EntityNotFoundError(ShopMember, { userId: ownerId }),
+    );
+    await expect(service.findMyMembership(ownerId)).rejects.toBeInstanceOf(
+      EntityNotFoundError,
+    );
+  });
+
+  it('lists only active shops in newest-first order', async () => {
+    const qb = {
+      leftJoinAndSelect: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      orderBy: jest.fn().mockReturnThis(),
+      addOrderBy: jest.fn().mockReturnThis(),
+      take: jest.fn().mockReturnThis(),
+      skip: jest.fn().mockReturnThis(),
+      limit: jest.fn().mockReturnThis(),
+      offset: jest.fn().mockReturnThis(),
+      getManyAndCount: jest.fn().mockResolvedValue([[shop], 1]),
+      clone: jest.fn().mockReturnThis(),
+      connection: { options: { type: 'postgres' } },
+      expressionMap: {
+        mainAlias: { name: 'shop', metadata: { columns: [] } },
+        aliases: [{ name: 'shop', metadata: { columns: [] } }],
+      },
+    };
+    Object.assign(shopRepository, {
+      createQueryBuilder: jest.fn().mockReturnValue(qb),
+    });
+
+    const result = await service.findAll({ path: '/api/shops' });
+    expect(result.data).toEqual([{ ...shop, logoUrl: null }]);
+    expect(result.meta.totalItems).toBe(1);
+    expect(qb.where).toHaveBeenCalledWith('shop.status = :status', {
+      status: ShopStatus.ACTIVE,
     });
   });
 
@@ -157,9 +198,8 @@ describe('ShopService', () => {
       entityManager,
       ownerId,
       logoMediaId,
-      5 * 1024 * 1024,
     );
-    expect(entityManager.create).toHaveBeenNthCalledWith(
+    expect(entityManager.save).toHaveBeenNthCalledWith(
       1,
       Shop,
       expect.objectContaining({ logoMediaId }),
@@ -181,62 +221,56 @@ describe('ShopService', () => {
   });
 
   it('creates a pending shop and its owner in one transaction', async () => {
-    const newShop = { ...shop };
-    const newOwner = { ...ownerMembership };
-    entityManager.create
-      .mockReturnValueOnce(newShop)
-      .mockReturnValueOnce(newOwner);
+    const logo = { id: 'logo-id', mediaType: 'IMAGE', storageKey: 'logo.jpg' };
+    const newShop = { ...shop, logoMediaId: logo.id };
+    uploads.verifyMedia.mockResolvedValueOnce(logo);
     entityManager.save
       .mockResolvedValueOnce(newShop)
-      .mockResolvedValueOnce(newOwner);
+      .mockResolvedValueOnce(ownerMembership);
 
-    await expect(
-      service.create(ownerId, {
-        name: 'Re.wear Closet',
-      }),
-    ).resolves.toEqual({ ...newShop, logoMedia: null, logoUrl: null });
-    expect(entityManager.create).toHaveBeenNthCalledWith(1, Shop, {
+    await service.create(ownerId, {
+      name: 'Re.wear Closet',
+      logoMediaId: logo.id,
+    });
+    expect(entityManager.save).toHaveBeenNthCalledWith(1, Shop, {
       name: 'Re.wear Closet',
       description: null,
-      logoMediaId: null,
-      status: ShopStatus.PENDING,
-      onboardingRequired: true,
-      approvedAt: null,
+      logoMediaId: logo.id,
+      status: ShopStatus.INACTIVE,
     });
-    expect(entityManager.create).toHaveBeenNthCalledWith(2, ShopMember, {
+    expect(entityManager.save).toHaveBeenNthCalledWith(2, ShopMember, {
       shopId: shop.id,
       userId: ownerId,
       memberRole: ShopMemberRole.OWNER,
     });
   });
 
-  it('rejects shop creation if user already belongs to a shop', async () => {
-    const newShop = { ...shop };
-    entityManager.create.mockReturnValueOnce(newShop);
-    entityManager.save.mockResolvedValueOnce(newShop);
-
+  it('rejects shop creation if user joins a shop concurrently', async () => {
+    uploads.verifyMedia.mockResolvedValueOnce({
+      id: 'logo-id',
+      mediaType: 'IMAGE',
+    });
+    entityManager.save.mockResolvedValueOnce(shop);
     const duplicateError = new QueryFailedError(
       'INSERT INTO shop_members...',
       [],
-      new Error(
-        'duplicate key value violates unique constraint "UQ_shop_members_user"',
-      ),
+      new Error('duplicate'),
     );
     Object.assign(duplicateError, {
       driverError: { constraint: 'UQ_shop_members_user' },
     });
     entityManager.save.mockRejectedValueOnce(duplicateError);
-
     await expect(
       service.create(ownerId, {
         name: 'Re.wear Closet',
+        logoMediaId: 'logo-id',
       }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
   it.each([
     [undefined, 'Existing description'],
-    ['', null],
+    [null, null],
     ['New description', 'New description'],
   ])('updates a shop with description %p', async (description, expected) => {
     const existing = { ...shop, description: 'Existing description' };
@@ -249,48 +283,35 @@ describe('ShopService', () => {
       service.update(shop.id, ownerId, {
         name: 'Updated shop',
         description,
-        status: ShopStatus.INACTIVE,
       }),
     ).resolves.toMatchObject({
       name: 'Updated shop',
       description: expected,
-      status: ShopStatus.INACTIVE,
     });
     expect(shopRepository.findOneOrFail).toHaveBeenCalledWith({
       where: { id: shop.id },
-      lock: { mode: 'pessimistic_write' },
+      relations: { logoMedia: true },
     });
     expect(shopRepository.save).toHaveBeenCalledWith(existing);
-  });
-
-  it('blocks editing shop profile fields while an application is pending review', async () => {
-    shopRepository.findOneOrFail.mockResolvedValueOnce({ ...shop });
-    entityManager.existsBy.mockResolvedValueOnce(true);
-
-    await expect(
-      service.update(shop.id, ownerId, { name: 'Edited during review' }),
-    ).rejects.toBeInstanceOf(ConflictException);
-    expect(entityManager.existsBy).toHaveBeenCalledWith(ShopApplication, {
-      shopId: shop.id,
-      state: SHOP_APPLICATION_STATE.SUBMITTED,
-    });
-    expect(shopRepository.save).not.toHaveBeenCalled();
   });
 
   it('retires unused old shop logo when replaced', async () => {
     const oldLogoId = '11111111-1111-4111-8111-111111111111';
     const newLogoId = '22222222-2222-4222-8222-222222222222';
-    const existing = { ...shop, logoMediaId: oldLogoId };
+    const oldLogo = { id: oldLogoId } as Media;
+    const existing = { ...shop, logoMediaId: oldLogoId, logoMedia: oldLogo };
     shopRepository.findOneOrFail.mockResolvedValueOnce(existing);
     entityManager.existsBy
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(false);
-    uploads.verifyMedia.mockResolvedValueOnce({
-      id: newLogoId,
-      storageKey: 'new-logo.jpg',
-      mediaType: 'IMAGE',
-      retiredAt: null,
-    });
+    uploads.replaceImages.mockResolvedValueOnce([
+      {
+        id: newLogoId,
+        storageKey: 'new-logo.jpg',
+        mediaType: 'IMAGE',
+        retiredAt: null,
+      },
+    ]);
     shopRepository.save.mockImplementationOnce(
       async (entity) => entity as Shop,
     );
@@ -300,15 +321,16 @@ describe('ShopService', () => {
     });
 
     expect(updated.logoUrl).toBe('https://public.test/new-logo.jpg');
-    expect(entityManager.update).toHaveBeenCalledWith(
-      Media,
-      { id: oldLogoId },
-      { isAttached: false, retiredAt: expect.any(Date) },
+    expect(uploads.replaceImages).toHaveBeenCalledWith(
+      entityManager,
+      ownerId,
+      [newLogoId],
+      [oldLogo],
     );
   });
 
   it('does not allow the owner membership to be removed as staff', async () => {
-    entityManager.findOneByOrFail.mockResolvedValueOnce(ownerMembership);
+    memberRepository.findOneByOrFail.mockResolvedValueOnce(ownerMembership);
 
     await expect(
       service.removeMember(shop.id, ownerMembership.id),

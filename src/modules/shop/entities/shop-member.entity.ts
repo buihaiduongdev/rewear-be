@@ -1,13 +1,14 @@
 import {
   Column,
-  CreateDateColumn,
   Entity,
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
 } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
+import { ShopMemberRoleAssignment } from '@/modules/authorization/entities/shop-member-role-assignment.entity';
 import { User } from '@/modules/user/entities';
 
 import { ShopMemberRole } from '../enums';
@@ -37,6 +38,6 @@ export class ShopMember extends BaseEntity {
   @Column({ type: 'enum', enum: ShopMemberRole })
   memberRole: ShopMemberRole;
 
-  @CreateDateColumn()
-  joinedAt: Date;
+  @OneToMany(() => ShopMemberRoleAssignment, (assignment) => assignment.member)
+  roleAssignments?: ShopMemberRoleAssignment[];
 }

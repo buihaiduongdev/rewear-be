@@ -1,5 +1,6 @@
 import z from 'zod';
 
+import { paginatedSchema } from '@/common/pagination';
 import { dateTimeSchema } from '@/common/schemas';
 import {
   optionalInput,
@@ -8,10 +9,8 @@ import {
 } from '@/common/schemas/request.schema';
 
 import { ShopMemberRole, ShopStatus } from '../enums';
-import { ShopInvitationStatus } from '../enums/shop-invitation-status.enum';
 
 export const shopSchema = z.object({
-  identitySalesPaused: z.boolean().default(false),
   id: z.uuid(),
   name: z.string(),
   description: z.string().nullable(),
@@ -21,19 +20,16 @@ export const shopSchema = z.object({
   updatedAt: dateTimeSchema,
 });
 
-export const shopListSchema = z.array(shopSchema);
+export const shopListSchema = paginatedSchema(shopSchema);
 
 export const shopMembershipSchema = z.object({
   id: z.uuid(),
   shopId: z.uuid(),
   userId: z.uuid(),
   memberRole: z.enum(ShopMemberRole),
-  status: z.string().default('ACTIVE'),
-  joinedAt: dateTimeSchema,
+  createdAt: dateTimeSchema,
   shop: shopSchema,
 });
-
-export const shopMembershipListSchema = z.array(shopMembershipSchema);
 
 export const shopMemberRoleItemSchema = z.object({
   id: z.uuid(),
@@ -46,7 +42,6 @@ export const shopMemberSchema = z.object({
   userId: z.uuid(),
   memberRole: z.enum(ShopMemberRole),
   roles: z.array(shopMemberRoleItemSchema),
-  joinedAt: dateTimeSchema,
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
   user: z.object({
@@ -60,13 +55,15 @@ export const shopMemberListSchema = z.array(shopMemberSchema);
 
 export const createShopSchema = z.strictObject({
   name: trimmedTextSchema.min(1).max(100),
-  description: optionalInput(trimmedTextSchema.max(1000)),
-  logoMediaId: uuidSchema.nullable().optional(),
+  description: optionalInput(trimmedTextSchema.max(1000))
+    .transform((value) => (value === '' ? null : value))
+    .optional(),
+  logoMediaId: uuidSchema,
 });
 
 export const updateShopSchema = createShopSchema.partial().extend({
   name: optionalInput(createShopSchema.shape.name),
-  status: optionalInput(z.enum([ShopStatus.ACTIVE, ShopStatus.INACTIVE])),
+  logoMediaId: uuidSchema.optional(),
 });
 
 export type CreateShopInput = z.output<typeof createShopSchema>;
@@ -83,7 +80,6 @@ export const shopInvitationSchema = z.object({
   id: z.uuid(),
   shopId: z.uuid(),
   userId: z.uuid(),
-  status: z.enum(ShopInvitationStatus),
   expiresAt: dateTimeSchema,
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
@@ -99,28 +95,7 @@ export const acceptedShopMemberSchema = z.object({
   shopId: z.uuid(),
   userId: z.uuid(),
   memberRole: z.string(),
-  joinedAt: dateTimeSchema,
-});
-
-const DEFAULT_PAGE_SIZE = 50;
-const MAX_PAGE_SIZE = 100;
-
-const pageOf = <T extends z.ZodType>(item: T) =>
-  z.object({
-    items: z.array(item),
-    totalCount: z.number().int().nonnegative(),
-    limit: z.number().int(),
-    offset: z.number().int(),
-  });
-
-export const shopFollowQuerySchema = z.object({
-  limit: z.coerce
-    .number()
-    .int()
-    .min(1)
-    .max(MAX_PAGE_SIZE)
-    .default(DEFAULT_PAGE_SIZE),
-  offset: z.coerce.number().int().min(0).default(0),
+  createdAt: dateTimeSchema,
 });
 
 export const shopFollowInputSchema = z.strictObject({}).default({});
@@ -128,19 +103,16 @@ export const shopFollowInputSchema = z.strictObject({}).default({});
 export const shopFollowStateSchema = z.object({
   shopId: z.uuid(),
   following: z.boolean(),
-  followedAt: dateTimeSchema.nullable(),
 });
 
-export const shopFollowPageSchema = pageOf(
+export const shopFollowPageSchema = paginatedSchema(
   z.object({
     shopId: z.uuid(),
-    followedAt: dateTimeSchema,
     shop: z.object({
       id: z.uuid(),
       name: z.string(),
       status: z.enum(ShopStatus),
+      logoUrl: z.url().nullable(),
     }),
   }),
 );
-
-export type ShopFollowQuery = z.infer<typeof shopFollowQuerySchema>;

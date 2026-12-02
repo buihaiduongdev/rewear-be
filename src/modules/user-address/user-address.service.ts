@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { EntityNotFoundError, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
 
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 
@@ -75,8 +75,7 @@ export class UserAddressService {
 
   async remove(userId: string, id: string): Promise<void> {
     const result = await this.userAddressRepository.delete({ id, userId });
-    if (!result.affected)
-      throw new EntityNotFoundError(UserAddress, { id, userId });
+    if (!result.affected) throw new NotFoundException('Address not found');
   }
 
   private saveAsDefault(

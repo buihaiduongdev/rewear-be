@@ -1523,3 +1523,15 @@
 - **Cách kiểm chứng:** `pnpm check` và `pnpm test` đạt (106 suites, 570 tests và 20 payment core tests); CI chạy các kiểm tra tiếp theo.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** GitHub không thể tự revert vì xung đột nhật ký AI; đã giữ các mục nhật ký hiện có.
 - **Minh chứng:** PR #97, branch `revert/shop-93`, commit `b815d59`.
+
+### 2026-12-02 — Đưa lại bản shop và KYC đã review
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Đưa lại bản refactor shop/KYC đã review từ worktree cá nhân sau khi hoàn tác PR #93.
+- **Prompt chính:** Đưa lại toàn bộ thay đổi shop/KYC đã review, giữ phần GHN đã merge và dùng mô tả PR trước.
+- **Đầu ra AI được sử dụng:** Khôi phục các thay đổi từ worktree, đồng bộ API, dữ liệu và kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định và review từng phần refactor, phạm vi dữ liệu KYC và cách quản lý shop.
+- **Cách kiểm chứng:** Kiểm tra diff và chạy CI trên PR theo yêu cầu; không chạy lại bộ test local.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Từng phát sinh thay đổi KYC song song trong PR #95; đã hoàn tác và đưa lại bản từ worktree đã review.
+- **Minh chứng:** PR #98, branch `refactor/restore-reviewed-shop-local`, commit `623f210`.

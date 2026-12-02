@@ -20,13 +20,14 @@ import {
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShipmentService } from '@/modules/shipment/shipment.service';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
 import type { TestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('GHN booking and COD cancellation (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -77,7 +78,7 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
         password: 'unused',
       }),
     ]);
-    const shop = await db.getRepository(Shop).save(new ShopFactory().build());
+    const shop = await createShopWithLogo(db, new ShopFactory().build());
     await db
       .getRepository(ShopMember)
       .save(

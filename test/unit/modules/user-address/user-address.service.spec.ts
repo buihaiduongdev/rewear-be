@@ -1,3 +1,5 @@
+import { NotFoundException } from '@nestjs/common';
+
 import { EntityNotFoundError } from 'typeorm';
 import type { EntityManager, Repository } from 'typeorm';
 
@@ -230,7 +232,7 @@ describe('UserAddressService', () => {
     repository.delete.mockResolvedValueOnce({ affected: 0, raw: [] });
 
     await expect(service.remove(userId, address.id)).rejects.toBeInstanceOf(
-      EntityNotFoundError,
+      NotFoundException,
     );
   });
 });

@@ -116,6 +116,37 @@ export class MediaService {
     return ordered;
   }
 
+  async replaceImages(
+    manager: EntityManager,
+    userId: string,
+    mediaIds: string[],
+    currentMedia: Media[],
+    visibility: 'public' | 'private' = 'public',
+  ) {
+    const currentIds = currentMedia.map((media) => media.id);
+    const added = await this.verifyMedias(
+      manager,
+      userId,
+      mediaIds.filter((id) => !currentIds.includes(id)),
+      undefined,
+      visibility,
+    );
+    if (added.some((media) => media.mediaType !== MediaType.IMAGE))
+      throw new BadRequestException('Media must be an image');
+    const removedIds = currentIds.filter((id) => !mediaIds.includes(id));
+    if (removedIds.length)
+      await manager.update(
+        Media,
+        { id: In(removedIds) },
+        {
+          isAttached: false,
+          retiredAt: new Date(),
+        },
+      );
+    const media = [...currentMedia, ...added];
+    return mediaIds.map((id) => media.find((item) => item.id === id)!);
+  }
+
   private assertAttachable(
     media: Media | null | undefined,
     userId: string,
