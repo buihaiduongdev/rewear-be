@@ -36,6 +36,7 @@ import {
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
+import { shopAllowsIdentitySales } from '@/modules/shop/applications/constants/shop-application.constant';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { WALLET_HOLD_STATE } from '@/modules/wallet/constants/wallet.constant';
@@ -341,6 +342,8 @@ export class PaymentService {
       : [];
     if (shops.length !== shopIds.length)
       throw new NotFoundException('Active shop not found');
+    if (shops.some((shop) => !shopAllowsIdentitySales(shop, now)))
+      throw new ConflictException('Shop identity requires review');
     const attempt = await this.savePreparedAttempt(
       manager,
       buyerId,
@@ -663,7 +666,11 @@ export class PaymentService {
       : [];
     const shopsActive =
       shops.length === shopIds.length &&
-      shops.every((shop) => shop.status === ShopStatus.ACTIVE);
+      shops.every(
+        (shop) =>
+          shop.status === ShopStatus.ACTIVE &&
+          shopAllowsIdentitySales(shop, now),
+      );
     const expectedIds = attempt.orders.flatMap((order) =>
       order.items.map((item) => item.productId),
     );
@@ -685,6 +692,7 @@ export class PaymentService {
           0,
         ) === (checkout.coinDiscount ?? 0) &&
         !checkout.walletPaymentSelected &&
+        !checkout.identityReviewRequired &&
         (!checkout.walletSelectedAt ||
           attempt.createdAt >= checkout.walletSelectedAt) &&
         shopsActive &&

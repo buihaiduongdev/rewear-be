@@ -48,7 +48,7 @@ Toàn bộ hồ sơ phục vụ các mốc đánh giá của Bộ môn và Cổn
 
 ## 4. Tóm lược Nghiệp vụ cốt lõi (theo [`COMMITMENT_STEP3.MD`](submission_docs/COMMITMENT_STEP3.MD))
 
-1. **Tồn kho độc bản & Kiểm duyệt (`FEAT-02`, `FEAT-03`):** Mỗi sản phẩm thời trang secondhand có tồn kho duy nhất ($= 1$), hỗ trợ Gemini AI gợi ý mô tả, phân quyền nhân sự Shop RBAC, Admin kiểm duyệt tin đăng và xác minh định danh chủ shop khi đăng ký.
+1. **Tồn kho độc bản & Kiểm duyệt (`FEAT-02`, `FEAT-03`):** Mỗi sản phẩm thời trang secondhand có tồn kho duy nhất ($= 1$), hỗ trợ Gemini AI gợi ý mô tả, phân quyền nhân sự Shop RBAC, Admin kiểm duyệt tin đăng và xác minh định danh người bán (KYC, ân hạn gia hạn giấy tờ 30 ngày).
 2. **Khóa giữ hàng nguyên tử 10 phút (`FEAT-04`):** Khi người mua tiến hành checkout đa shop, hệ thống khóa giữ sản phẩm trong 10 phút với TTL cố định nhằm chống tranh chấp mua trùng (Race condition) và tự động giải phóng tồn kho khi hết hạn.
 3. **Đóng gói quy chuẩn, Vận chuyển GHN Sandbox & COD (`FEAT-05`, `FEAT-07`):** Người bán thiết lập quy chuẩn kiện hàng và địa chỉ kho lấy hàng riêng; cước GHN được tính minh bạch theo từng kiện shop. Đơn COD yêu cầu người bán xác nhận trong 24 giờ, hạch toán phí vận chuyển 2 chiều vào sổ cái Shop khi lỗi phía người bán và hạn chế đặt COD khi người mua vi phạm.
 4. **Thanh toán trực tuyến PayOS (`FEAT-06`):** Tạo giao dịch thanh toán VietQR qua PayOS, cập nhật trạng thái qua webhook và worker tra soát định kỳ trước khi hết hạn giữ hàng, tự động hoàn tiền nếu thanh toán đến sau khi đã nhả kho.

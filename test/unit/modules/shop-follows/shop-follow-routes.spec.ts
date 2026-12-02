@@ -5,7 +5,7 @@ import { ShopController } from '@/modules/shop/shop.controller';
 
 describe('shop follow routes', () => {
   it.each([
-    ['findFollowedShops', RequestMethod.GET, 'users/me/followed-shops'],
+    ['listFollowedShops', RequestMethod.GET, 'users/me/followed-shops'],
     ['followState', RequestMethod.GET, 'shops/:shopId/follow'],
     ['follow', RequestMethod.PUT, 'shops/:shopId/follow'],
     ['unfollow', RequestMethod.DELETE, 'shops/:shopId/follow'],

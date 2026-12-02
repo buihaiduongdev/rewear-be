@@ -38,7 +38,7 @@ Phạm vi công việc kỹ thuật được phân rã trực tiếp từ Bản 
 | Mã | Hạng mục Thiết kế / Quy trình / Minh chứng | Mô tả sản phẩm đầu ra | Người chính | Người hỗ trợ | Tỷ trọng | Trạng thái | Nguồn đối chiếu / Nộp |
 |---|---|---|---|---|---|---|---|
 | **DOC-01** | **Thiết kế Giao diện UI/UX & Prototype** | Xây dựng bộ Design System, Responsive Web (Desktop/Mobile), các trạng thái tương tác và Prototype hoàn chỉnh. | **Dương** | Tâm | 20% | Đã hoàn thành | Bản thiết kế `Re.wear-design` |
-| **DOC-02** | **Hệ thống Biểu đồ Thiết kế UML** | Hệ thống biểu đồ PlantUML hoàn chỉnh: usecases, sequences, activities, state machines, domain class diagrams. | **Dương** | Tâm | 20% | Đã hoàn thành | BE PR #6 (`docs/diagrams/`) |
+| **DOC-02** | **Hệ thống Biểu đồ Thiết kế UML** | Hệ thống biểu đồ PlantUML hoàn chỉnh: usecases, sequences, activities, state machines, domain class diagrams. | **Tâm** | Dương | 20% | Đã hoàn thành | BE PR #6 (`docs/diagrams/`) |
 | **DOC-03** | **Khảo sát người dùng & Phân tích thị trường** | Thiết kế form khảo sát, thu thập $\ge 30$ mẫu TP.HCM, phân tích số liệu, lập 2 User Persona và bảng so sánh 3 đối thủ. | **Tâm** | Dương | 15% | Đang thực hiện | `SURVEY_EVIDENCE.MD` |
 | **DOC-04** | **Đặc tả yêu cầu & Kiến trúc hệ thống (SRS/SDD)** | Soạn thảo tài liệu đặc tả SRS/SDD chuẩn IEEE, Từ điển dữ liệu, 5 yêu cầu phi chức năng định lượng, ma trận truy vết. | **Dương** | Tâm | 15% | Đang hoàn thiện | `SRS_SDD.MD` |
 | **DOC-05** | **Kế hoạch kiểm thử & Đảm bảo chất lượng** | Bảng kế hoạch test 4 tầng ánh xạ Acceptance Criteria, Unit/Integration test cases, Báo cáo Linter 0 lỗi, Gitleaks 0 leak. | **Dương** | Tâm | 15% | Đang hoàn thiện | `TEST_PLAN_AND_CASES.MD`, `quality_reports/` |
@@ -85,9 +85,8 @@ Phạm vi công việc kỹ thuật được phân rã trực tiếp từ Bản 
    - Tích hợp GHN Sandbox API tính cước vận chuyển tự động theo từng kiện seller trong phiên checkout.
    - Xây dựng giao diện bảng cước vận chuyển chi tiết theo từng shop và đồng hồ đếm ngược TTL giữ hàng trên Frontend.
 
-6. **Thiết kế UI/UX, Mô hình hóa UML & Tài liệu Kỹ thuật (DOC-01, DOC-02, DOC-04, DOC-05)**:
+6. **Thiết kế UI/UX & Tài liệu Kỹ thuật (DOC-01, DOC-04, DOC-05)**:
    - Phụ trách xây dựng hệ thống thiết kế giao diện UI/UX (Design System, Responsive Desktop/Mobile và Prototype tương tác người dùng).
-   - Phụ trách thiết kế hệ thống biểu đồ PlantUML hoàn chỉnh: Usecases, Sequences, Activities, State Machines và Domain Model.
    - Phụ trách soạn thảo tài liệu đặc tả yêu cầu phần mềm SRS/SDD, Từ điển dữ liệu và 5 yêu cầu phi chức năng NFR định lượng.
    - Thiết lập cấu trúc kế hoạch kiểm thử `TEST_PLAN_AND_CASES.MD`, cấu hình công cụ quét mã tĩnh, linter và quét lỗ hổng bảo mật.
 
@@ -125,7 +124,8 @@ Phạm vi công việc kỹ thuật được phân rã trực tiếp từ Bản 
    - Xây dựng phân hệ Quản lý số dư Shop, tạo yêu cầu rút tiền về tài khoản ngân hàng và giao diện Admin duyệt ủy nhiệm chi ngân hàng kèm biên lai chuyển khoản.
    - Xây dựng hệ thống Chat Buyer - Shop (gắn kèm thẻ sản phẩm/đơn hàng), Chuông thông báo in-app & Email, Đánh giá shop 1–5 sao, Wishlist/Follow và Nút Báo cáo vi phạm (Report).
 
-6. **Khảo sát người dùng & Nghiệm thu UAT (DOC-03, DOC-06)**:
+6. **Mô hình hóa UML, Khảo sát người dùng & Nghiệm thu UAT (DOC-02, DOC-03, DOC-06)**:
+   - Phụ trách thiết kế hệ thống biểu đồ PlantUML hoàn chỉnh: Usecases, Sequences, Activities, State Machines và Domain Model.
    - Thiết kế phiếu khảo sát Google Forms, thu thập $\ge 30$ phản hồi người dùng thời trang secondhand TP.HCM, phân tích số liệu và hoàn thiện `SURVEY_EVIDENCE.MD`.
    - Tổ chức thực nghiệm người dùng UAT với $\ge 10$ người dùng thật, tính toán chỉ số SUS ($\ge 80$), hoàn thiện hồ sơ kiểm soát AI và báo cáo luận văn tốt nghiệp.
 

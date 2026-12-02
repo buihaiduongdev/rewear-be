@@ -42,6 +42,10 @@ export class PaymentPricing {
       relations: { shop: true },
     });
     const { quote } = prepared;
+    if (checkout.identityReviewRequired)
+      throw new ConflictException(
+        'Refresh the revised checkout quote before paying',
+      );
     const age = Date.now() - Date.parse(quote.quotedAt);
     if (
       !orders.length ||

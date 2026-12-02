@@ -29,7 +29,6 @@ import { ReportModule } from './modules/reports/report.module';
 import { ShipmentModule } from './modules/shipment/shipment.module';
 import { ShopModule } from './modules/shop';
 import { ShopFinanceModule } from './modules/shop-finance/shop-finance.module';
-import { ShopKycModule } from './modules/shop-kyc/shop-kyc.module';
 import { UserModule } from './modules/user';
 import { UserAddressModule } from './modules/user-address';
 import { WishlistModule } from './modules/wishlist';
@@ -56,7 +55,6 @@ import { WishlistModule } from './modules/wishlist';
     ReportModule,
     ShopFinanceModule,
     ShopModule,
-    ShopKycModule,
     ShipmentModule,
     ProductModule,
     MediaModule,

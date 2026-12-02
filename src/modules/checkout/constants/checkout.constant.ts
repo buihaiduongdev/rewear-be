@@ -8,6 +8,7 @@ export const CHECKOUT_STATUS = {
 } as const;
 
 export const CHECKOUT_REMOVAL_REASON = {
+  IDENTITY_RESTRICTED: 'IDENTITY_RESTRICTED',
   NOT_IN_CART: 'NOT_IN_CART',
 } as const;
 export const CHECKOUT_HOLD_SECONDS = 600;

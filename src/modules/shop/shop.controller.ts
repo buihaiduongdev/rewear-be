@@ -9,14 +9,9 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-
-import {
-  ApiPaginationQuery,
-  Paginate,
-  type PaginateQuery,
-} from 'nestjs-paginate';
 
 import { CurrentUser, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
@@ -28,18 +23,16 @@ import { User } from '@/modules/user/entities';
 
 import { Shop } from './entities';
 import {
-  SHOP_FOLLOW_PAGINATION_CONFIG,
-  SHOP_PAGINATION_CONFIG,
-} from './pagination.config';
-import {
   shopListSchema,
   shopMemberListSchema,
-  shopMembershipSchema,
+  shopMembershipListSchema,
   shopSchema,
 } from './schemas';
 import {
   shopFollowInputSchema,
   shopFollowPageSchema,
+  type ShopFollowQuery,
+  shopFollowQuerySchema,
   shopFollowStateSchema,
 } from './schemas/shop.schema';
 import {
@@ -66,14 +59,13 @@ export class ShopController {
 
   @ApiBearerAuth()
   @AuthenticatedAccess()
-  @ApiPaginationQuery(SHOP_FOLLOW_PAGINATION_CONFIG)
   @Get('users/me/followed-shops')
   @Serialize(shopFollowPageSchema)
-  findFollowedShops(
+  listFollowedShops(
     @CurrentUser() user: User,
-    @Paginate() query: PaginateQuery,
+    @Query({ schema: shopFollowQuerySchema }) query: ShopFollowQuery,
   ) {
-    return this.shopService.findFollowedShops(user.id, query);
+    return this.shopService.listFollowedShops(user.id, query);
   }
   @ApiBearerAuth()
   @AuthenticatedAccess()
@@ -109,18 +101,17 @@ export class ShopController {
 
   @Get('shops')
   @PublicAccess()
-  @ApiPaginationQuery(SHOP_PAGINATION_CONFIG)
   @Serialize(shopListSchema)
-  findAll(@Paginate() query: PaginateQuery) {
-    return this.shopService.findAll(query);
+  findAll(): Promise<Shop[]> {
+    return this.shopService.findAll();
   }
 
   @Get('shops/me')
   @ApiBearerAuth()
   @AuthenticatedAccess()
-  @Serialize(shopMembershipSchema)
+  @Serialize(shopMembershipListSchema)
   findMine(@CurrentUser() currentUser: User) {
-    return this.shopService.findMyMembership(currentUser.id);
+    return this.shopService.findMyMemberships(currentUser.id);
   }
 
   @Get('shops/:shopId')
@@ -213,7 +204,8 @@ export class ShopController {
   @ApiBearerAuth()
   @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
   @Post('shops/:shopId/invitations/:invitationId/revoke')
-  @HttpCode(HttpStatus.NO_CONTENT)
+  @HttpCode(HttpStatus.OK)
+  @Serialize(shopInvitationSchema)
   revoke(
     @Param('shopId', { schema: uuidSchema }) shopId: string,
     @Param('invitationId', { schema: uuidSchema }) invitationId: string,

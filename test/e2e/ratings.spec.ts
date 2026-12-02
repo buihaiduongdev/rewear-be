@@ -19,13 +19,12 @@ import { OrderDeliveryVerification } from '@/modules/order/entities/order-delive
 import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
-import { ShopMember } from '@/modules/shop/entities';
+import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import { createTestDatabase } from '../support/database';
-import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Verified Shop ratings HTTP', () => {
   let app: INestApplication;
@@ -93,7 +92,9 @@ describe('Verified Shop ratings HTTP', () => {
         }),
       ),
     );
-    const shop = await createShopWithLogo(db, { name: 'Rating HTTP Shop' });
+    const shop = await db
+      .getRepository(Shop)
+      .save({ name: 'Rating HTTP Shop' });
     for (const [user, memberRole] of [
       [owner, ShopMemberRole.OWNER],
       [staff, ShopMemberRole.STAFF],

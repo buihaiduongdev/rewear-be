@@ -35,14 +35,13 @@ import {
 } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
-import { ShopMember } from '@/modules/shop/entities';
+import { Shop, ShopMember } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
 import type { TestDatabase } from '../support/database';
-import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('COD placement and reservations (PostgreSQL)', () => {
   let database: TestDatabase;
@@ -58,7 +57,11 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     const db = database.dataSource;
     const policy = new CodPolicy(db);
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(db, carrier as unknown as GhnSandboxAdapter),
+      new ShippingQuoteService(
+        db,
+        carrier as unknown as GhnSandboxAdapter,
+        new CoinService(db),
+      ),
     );
     const outbox = new OutboxService();
     const coins = new CoinService(db);
@@ -92,7 +95,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
         password: 'unused',
       }),
     );
-    const shop = await createShopWithLogo(db, new ShopFactory().build());
+    const shop = await db.getRepository(Shop).save(new ShopFactory().build());
     await db
       .getRepository(ShopMember)
       .save(
@@ -442,7 +445,11 @@ describe('COD placement and reservations (PostgreSQL)', () => {
   it('refunds late PayOS capture after switching a failed attempt to COD without touching COD stock', async () => {
     const f = await fixture();
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(f.db, carrier as unknown as GhnSandboxAdapter),
+      new ShippingQuoteService(
+        f.db,
+        carrier as unknown as GhnSandboxAdapter,
+        new CoinService(f.db),
+      ),
     );
     const gateway = {
       createPaymentLink: async (input: { orderCode: number }) => ({
