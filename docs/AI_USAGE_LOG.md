@@ -1522,4 +1522,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định hoàn tác PR và yêu cầu dùng CI cho kiểm thử tiếp theo.
 - **Cách kiểm chứng:** `pnpm check` và `pnpm test` đạt (106 suites, 570 tests và 20 payment core tests); CI chạy các kiểm tra tiếp theo.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** GitHub không thể tự revert vì xung đột nhật ký AI; đã giữ các mục nhật ký hiện có.
-- **Minh chứng:** Branch `revert/shop-93`.
+- **Minh chứng:** PR #97, branch `revert/shop-93`, commit `b815d59`.
