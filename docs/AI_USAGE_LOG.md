@@ -1487,3 +1487,15 @@
 - **Thay đổi:** Cho phép đổi địa chỉ nhận trong checkout đang giữ hàng, cập nhật địa chỉ của từng đơn shop và kiểm tra báo phí theo đúng địa chỉ khi thanh toán. Bổ sung thao tác admin cho phép thử lại kết nối kho GHN sau khi kiểm tra hết danh sách shop thuộc token.
 - **Kiểm chứng:** Cùng một checkout, GHN Sandbox báo 20.900 đ tại TP.HCM và 53.900 đ sau khi đổi sang Điện Biên, Hà Nội. ID checkout và hạn giữ hàng giữ nguyên. Kiểm thử hồi quy kiểm tra báo phí cũ bị từ chối khi địa chỉ đã đổi.
 - **Giới hạn:** GHN Sandbox vẫn từ chối xem trước vận đơn với một số địa chỉ đã thử. Không tạo vận đơn hoặc giao dịch thanh toán trong lượt kiểm chứng này.
+
+### 2026-12-02 — Tinh gọn kết nối GHN
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Đơn giản hóa kết nối địa chỉ lấy hàng với GHN và tách thay đổi khỏi phần KYC.
+- **Prompt chính:** Rà soát dữ liệu theo dõi kết nối GHN, bỏ các trường và luồng xử lý dư thừa; kiểm tra shop trùng trước khi tạo và cập nhật frontend.
+- **Đầu ra AI được sử dụng:** Rút gọn xử lý kết nối, cập nhật entity, kiểm thử và tài liệu; tạo issue frontend #45.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ luồng đối chiếu nhiều bước và tách thay đổi sang PR riêng.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 106 suites, 570 tests và 20 payment core tests; `pnpm test:e2e` đạt 12 suites, 30 tests với PostgreSQL và Redis riêng.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa kiểm tra kết nối GHN thật; việc tìm shop trùng không đảm bảo chống trùng tuyệt đối.
+- **Minh chứng:** Branch `refactor/ghn-connection-cleanup`.
