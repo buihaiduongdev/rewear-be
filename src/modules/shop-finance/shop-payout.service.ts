@@ -27,17 +27,12 @@ import { ShopBankAccount, ShopPayout, ShopPayoutAllocation } from './entities';
 import { readPayoutSources } from './payout-sources';
 import {
   type BankAccountInput,
-  bankAccountInputSchema,
   type PayoutFailureInput,
-  payoutFailureSchema,
   type PayoutReceiptUploadTicketInput,
-  payoutReceiptUploadTicketSchema,
   type PayoutRequestInput,
-  payoutRequestSchema,
   type PayoutSource,
   type PayoutStatus,
   type PayoutSuccessInput,
-  payoutSuccessSchema,
   type RecipientSnapshot,
 } from './schemas/payout.schema';
 
@@ -181,9 +176,8 @@ export class ShopPayoutService {
 
   async createReceiptUploadTicket(
     actorId: string,
-    input: PayoutReceiptUploadTicketInput,
+    data: PayoutReceiptUploadTicketInput,
   ) {
-    const data = payoutReceiptUploadTicketSchema.parse(input);
     await this.assertAdmin(this.db.manager, actorId);
     const ticket = await this.mediaService.createUploadTicket(actorId, {
       mimeType: data.mimeType,
@@ -260,10 +254,9 @@ export class ShopPayoutService {
   async saveBank(
     userId: string,
     shopId: string,
-    input: BankAccountInput,
+    data: BankAccountInput,
     id?: string,
   ) {
-    const data = bankAccountInputSchema.parse(input);
     return this.db.transaction(async (manager) => {
       const now = await this.now(manager);
       await this.assertOwner(manager, userId, shopId);
@@ -312,8 +305,7 @@ export class ShopPayoutService {
     });
   }
 
-  async request(userId: string, shopId: string, input: PayoutRequestInput) {
-    const data = payoutRequestSchema.parse(input);
+  async request(userId: string, shopId: string, data: PayoutRequestInput) {
     return this.db.transaction(async (manager) => {
       const now = await this.now(manager);
       await this.assertOwner(manager, userId, shopId);
@@ -443,8 +435,7 @@ export class ShopPayoutService {
     });
   }
 
-  async fail(actorId: string, id: string, input: PayoutFailureInput) {
-    const data = payoutFailureSchema.parse(input);
+  async fail(actorId: string, id: string, data: PayoutFailureInput) {
     return this.db.transaction(async (manager) => {
       const now = await this.now(manager);
       await this.assertAdmin(manager, actorId);
@@ -459,8 +450,7 @@ export class ShopPayoutService {
     });
   }
 
-  async succeed(actorId: string, id: string, input: PayoutSuccessInput) {
-    const data = payoutSuccessSchema.parse(input);
+  async succeed(actorId: string, id: string, data: PayoutSuccessInput) {
     const { payout, media } = await this.db.transaction(async (manager) => {
       const now = await this.now(manager);
       await this.assertAdmin(manager, actorId);

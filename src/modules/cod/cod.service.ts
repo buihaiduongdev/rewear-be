@@ -47,7 +47,6 @@ import {
   type PlaceCodInput,
   placeCodSchema,
   type ResolveCodReturnInput,
-  resolveCodReturnSchema,
 } from './schemas/cod.schema';
 
 @Injectable()
@@ -172,9 +171,8 @@ export class CodService {
   async resolveReturnedOrder(
     adminId: string,
     orderId: string,
-    input: ResolveCodReturnInput,
+    data: ResolveCodReturnInput,
   ) {
-    const data = resolveCodReturnSchema.parse(input);
     return this.db.transaction(async (manager) => {
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId, paymentMethod: ORDER_PAYMENT_METHOD.COD },

@@ -427,6 +427,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
         shopId: shop.id,
         title: 'Denim jacket',
         description: 'A clean jacket in good condition',
+        brand: '   ',
         categoryId: category.id,
         condition: 'GOOD',
         price: 250000,
@@ -439,6 +440,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
         },
       })
       .expect(201);
+    expect(created.body.data.brand).toBeNull();
     const productId = created.body.data.id as string;
     await request(server)
       .get(`/api/products/manage/${productId}`)

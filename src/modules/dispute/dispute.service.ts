@@ -45,9 +45,7 @@ import type {
 } from './schemas/dispute.schema';
 import {
   disputeFileSchema,
-  disputeReplySchema,
   disputeUploadSchema,
-  openDisputeIssueSchema,
 } from './schemas/dispute.schema';
 
 export async function assertDisputeParty(
@@ -198,9 +196,8 @@ export class DisputeService {
   async openIssue(
     buyerId: string,
     orderId: string,
-    input: OpenDisputeIssueInput,
+    data: OpenDisputeIssueInput,
   ) {
-    const data = openDisputeIssueSchema.parse(input);
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',
@@ -306,8 +303,7 @@ export class DisputeService {
     });
   }
 
-  async reply(userId: string, issueId: string, input: DisputeReplyInput) {
-    const data = disputeReplySchema.parse(input);
+  async reply(userId: string, issueId: string, data: DisputeReplyInput) {
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',

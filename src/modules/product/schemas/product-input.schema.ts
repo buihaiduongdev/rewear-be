@@ -21,19 +21,25 @@ export const defectSchema = z.strictObject({
     .refine((ids) => new Set(ids).size === ids.length, 'Duplicate media ids'),
 });
 
+const optionalProductText = (schema: z.ZodString) =>
+  schema
+    .nullish()
+    .transform((value) => (value === '' ? null : value))
+    .optional();
+
 export const createProductSchema = z.strictObject({
   categoryId: optionalInput(uuidSchema).nullable().optional(),
   shopId: uuidSchema,
   title: trimmedTextSchema.min(1).max(150).nullish(),
-  description: trimmedTextSchema.max(5000).nullish(),
+  description: optionalProductText(trimmedTextSchema.max(5000)),
   condition: z.enum(ProductCondition).nullish(),
-  size: trimmedTextSchema.max(50).nullish(),
-  color: trimmedTextSchema.max(50).nullish(),
-  brand: trimmedTextSchema.max(100).nullish(),
+  size: optionalProductText(trimmedTextSchema.max(50)),
+  color: optionalProductText(trimmedTextSchema.max(50)),
+  brand: optionalProductText(trimmedTextSchema.max(100)),
   price: z.number().int().min(0).max(2147483647).nullish(),
   measurements: measurementsSchema.optional(),
   shippingPackage: shippingPackageSchema.nullish(),
-  repairs: trimmedTextSchema.max(2000).nullish(),
+  repairs: optionalProductText(trimmedTextSchema.max(2000)),
   defects: z.array(defectSchema).max(20).optional(),
 });
 

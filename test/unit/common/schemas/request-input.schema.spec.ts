@@ -17,6 +17,7 @@ import {
 import { ProductCondition } from '@/modules/product/enums';
 import {
   createProductSchema,
+  moderateProductSchema,
   updateProductSchema,
   updateProductStatusSchema,
 } from '@/modules/product/schemas/product-input.schema';
@@ -105,6 +106,45 @@ describe('Request schema compatibility', () => {
     expect(
       createProductSchema.safeParse({ ...product, title: '   ' }).success,
     ).toBe(false);
+  });
+
+  it('normalizes optional product text before service logic', () => {
+    expect(
+      updateProductSchema.parse({
+        description: '  ',
+        size: '  M  ',
+        color: null,
+      }),
+    ).toEqual({ description: null, size: 'M', color: null });
+    expect(updateProductSchema.parse({})).toEqual({});
+    expect(
+      createProductSchema.parse({
+        ...product,
+        brand: '  ',
+        repairs: '  hem fixed  ',
+      }),
+    ).toMatchObject({ brand: null, repairs: 'hem fixed' });
+  });
+
+  it('validates and trims rejection reasons in the request schema', () => {
+    expect(
+      moderateProductSchema.safeParse({
+        version: 1,
+        decision: 'REJECT',
+        reason: '   ',
+      }).success,
+    ).toBe(false);
+    expect(
+      moderateProductSchema.parse({
+        version: 1,
+        decision: 'REJECT',
+        reason: '  No label  ',
+      }).reason,
+    ).toBe('No label');
+    expect(
+      moderateProductSchema.safeParse({ version: 1, decision: 'APPROVE' })
+        .success,
+    ).toBe(true);
   });
 
   it('rejects writable ownership and status fields outside each request contract', () => {
