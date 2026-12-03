@@ -25,7 +25,6 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductMedia } from '@/modules/media/entities';
 import { MediaRole } from '@/modules/media/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
-import { shopAllowsIdentitySales } from '@/modules/shop/applications/constants/shop-application.constant';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 
@@ -583,7 +582,6 @@ export class ProductService {
               logoUrl: product.shop.logoMedia
                 ? this.storage.getPublicUrl(product.shop.logoMedia.storageKey)
                 : null,
-              identitySalesPaused: !shopAllowsIdentitySales(product.shop),
             }
           : product.shop,
         coverUrl: cover
@@ -643,14 +641,7 @@ export class ProductService {
     const shop = await (
       manager?.getRepository(Shop) ?? this.shopRepository
     ).findOneByOrFail({ id: shopId });
-    const [{ now }] = manager
-      ? await manager.query('SELECT clock_timestamp() AS now')
-      : [{ now: new Date() }];
-    if (
-      shop.status !== ShopStatus.ACTIVE ||
-      !shopAllowsIdentitySales(shop, new Date(now))
-    ) {
+    if (shop.status !== ShopStatus.ACTIVE)
       throw new BadRequestException('Shop is not active');
-    }
   }
 }

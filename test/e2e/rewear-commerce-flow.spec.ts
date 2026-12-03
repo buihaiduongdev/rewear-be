@@ -38,6 +38,7 @@ import { UserStatus } from '@/modules/user/enums';
 
 import type { TestDatabase } from '../support/database';
 import { createTestDatabase } from '../support/database';
+import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
   let database: TestDatabase;
@@ -133,7 +134,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
         userFactory.build(),
         userFactory.build(),
       ]);
-    shop = await db.getRepository(Shop).save(shopFactory.build());
+    shop = await createShopWithLogo(db, shopFactory.build());
     await db
       .getRepository(ShopMember)
       .save(memberFactory.build({ shopId: shop.id, userId: seller.id }));
@@ -258,9 +259,18 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       .set('x-shop-id', shop.id)
       .send({ roleIds: [] })
       .expect(200);
-    const anotherShop = await db
-      .getRepository(Shop)
-      .save(new ShopFactory().build());
+    const members = await request(server)
+      .get(`/api/shops/${shop.id}/members`)
+      .set('x-test-user', seller.id)
+      .set('x-shop-id', shop.id)
+      .expect(200);
+    expect(
+      members.body.data.find(
+        (member: { id: string }) => member.id === staffMembership.id,
+      ),
+    ).toMatchObject({ roles: [] });
+    expect(members.body.data[0]).not.toHaveProperty('roleAssignments');
+    const anotherShop = await createShopWithLogo(db, new ShopFactory().build());
     await request(server)
       .get(`/api/shops/${shop.id}/roles`)
       .set('x-test-user', seller.id)

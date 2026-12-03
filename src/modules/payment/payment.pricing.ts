@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from 'node:util';
+
 import { ConflictException, Injectable } from '@nestjs/common';
 
 import { EntityManager } from 'typeorm';
@@ -29,7 +31,10 @@ export class PaymentPricing {
   async snapshot(
     manager: EntityManager,
     checkout: Checkout,
-    prepared: { checkoutId: string; quote: ShippingQuoteResult },
+    prepared: {
+      checkoutId: string;
+      quote: ShippingQuoteResult & { quotedAddress?: Checkout['address'] };
+    },
   ): Promise<PaymentOrderSnapshot[]> {
     const orders = await manager.find(CheckoutOrder, {
       where: { checkoutId: checkout.id },
@@ -37,14 +42,11 @@ export class PaymentPricing {
       relations: { shop: true },
     });
     const { quote } = prepared;
-    if (checkout.identityReviewRequired)
-      throw new ConflictException(
-        'Refresh the revised checkout quote before paying',
-      );
     const age = Date.now() - Date.parse(quote.quotedAt);
     if (
       !orders.length ||
       prepared.checkoutId !== checkout.id ||
+      !isDeepStrictEqual(quote.quotedAddress, checkout.address) ||
       quote.status !== SHIPPING_QUOTE_STATUS.READY ||
       !Number.isFinite(age) ||
       age < 0 ||

@@ -11,7 +11,6 @@ import { ProductModule } from '@/modules/product';
 
 import { PickupLocation } from './entities/pickup-location.entity';
 import { Shipment } from './entities/shipment.entity';
-import { GhnConnectionAdminController } from './ghn-connection-admin.controller';
 import { PickupLocationController } from './pickup-location.controller';
 import { PickupLocationService } from './pickup-location.service';
 import { ShipmentController } from './shipment.controller';
@@ -39,7 +38,6 @@ import { ShippingController } from './shipping.controller';
     ShipmentController,
     ShippingController,
     PickupLocationController,
-    GhnConnectionAdminController,
   ],
   exports: [ShipmentService],
 })

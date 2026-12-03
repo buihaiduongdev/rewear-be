@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -95,10 +94,6 @@ export class PickupLocationService {
             existing[key as keyof SavePickupLocationInput] !==
             input[key as keyof SavePickupLocationInput],
         );
-      if (changed && existing?.ghnSyncStatus === 'UNKNOWN')
-        throw new ConflictException(
-          'Resolve the uncertain GHN connection before changing this address',
-        );
       if (changed && existing?.ghnSyncStatus === 'CONNECTED')
         existing.ghnSyncStatus = 'STALE';
       const location =
@@ -133,129 +128,44 @@ export class PickupLocationService {
         lock: { mode: 'pessimistic_write' },
       });
       if (!location) throw new NotFoundException('Pickup address not found');
-      if (
-        location.ghnSyncStatus === 'CREATING' ||
-        location.ghnSyncStatus === 'UNKNOWN'
-      )
+      if (location.ghnSyncStatus === 'CREATING')
         throw new ConflictException(
           'Resolve the GHN connection before disconnecting',
         );
       location.ghnShopId = null;
       location.ghnSyncStatus = 'NOT_CONNECTED';
-      location.ghnSyncStartedAt = null;
-      location.ghnSyncAttempt = null;
-      location.ghnReviewedById = null;
-      location.ghnReviewReason = null;
       return { location: await manager.save(PickupLocation, location) };
     });
   }
 
   async connectGhn(shopId: string, input?: ConnectGhnShopInput) {
+    const manager = this.db.manager;
+    const shop = await manager.findOneByOrFail(Shop, { id: shopId });
+    const location = await manager.findOneByOrFail(PickupLocation, { shopId });
+    if (location.ghnSyncStatus === 'CONNECTED')
+      throw new ConflictException('GHN connection already exists');
+    const pickup = {
+      name: shop.name,
+      phone: location.phone,
+      address: location.addressLine1,
+      districtId: input?.districtId ?? location.districtId,
+      wardCode: input?.wardCode ?? location.wardCode,
+    };
+    let existing: Awaited<ReturnType<GhnShopClient['findMatchingShop']>>;
     let registration: Awaited<ReturnType<GhnShopClient['prepareRegistration']>>;
     try {
       registration = await this.ghn.prepareRegistration();
+      existing = await this.ghn.findMatchingShop(pickup);
     } catch {
-      throw new ServiceUnavailableException(
-        'GHN registration unavailable; check platform shipping account configuration',
-      );
+      throw new ServiceUnavailableException('GHN shop list is unavailable');
     }
-    const prepared = await this.db.transaction(async (manager) => {
-      const shop = await manager.findOneOrFail(Shop, {
-        where: { id: shopId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const location = await manager.findOneOrFail(PickupLocation, {
-        where: { shopId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!['NOT_CONNECTED', 'STALE'].includes(location.ghnSyncStatus))
-        throw new ConflictException(
-          'GHN connection already exists or requires review',
-        );
-      const districtId = input?.districtId ?? location.districtId;
-      const wardCode = input?.wardCode ?? location.wardCode;
-      if (!districtId || !wardCode) {
-        throw new BadRequestException('Pickup address is incomplete');
-      }
-      const attempt = {
-        name: shop.name,
-        phone: location.phone,
-        address: location.addressLine1,
-        districtId,
-        wardCode,
-      };
-      location.ghnSyncStatus = 'CREATING';
-      location.ghnSyncStartedAt = new Date();
-      location.ghnSyncAttempt = attempt;
-      await manager.save(location);
-      return attempt;
-    });
-    let result: Awaited<ReturnType<GhnShopClient['create']>>;
-    try {
-      result = await this.ghn.create(prepared, registration);
-    } catch {
-      result = { status: 'UNKNOWN' };
-    }
-    return this.db.transaction(async (manager) => {
-      await this.lockShop(manager, shopId);
-      const location = await manager.findOneOrFail(PickupLocation, {
-        where: { shopId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (location.ghnSyncStatus !== 'CREATING') {
-        if (
-          location.ghnSyncStatus === 'CONNECTED' &&
-          result.status === 'CREATED' &&
-          location.ghnShopId === result.shopId
-        )
-          return { location };
-        location.ghnSyncStatus = 'UNKNOWN';
-        return { location: await manager.save(location) };
-      }
-      if (result.status === 'CREATED') {
-        location.ghnShopId = result.shopId;
-        location.ghnSyncStatus = 'CONNECTED';
-      } else location.ghnSyncStatus = 'UNKNOWN';
-      return { location: await manager.save(location) };
-    });
-  }
-  async resolveGhn(
-    shopId: string,
-    actorId: string,
-    ghnShopId: number,
-    reason: string,
-  ) {
-    const remote = await this.ghn.findOwnedShop(ghnShopId);
-    if (!remote || remote.status !== 1)
-      throw new ConflictException(
-        'Active GHN shop was not found under the platform account',
-      );
-    return this.db.transaction(async (manager) => {
-      await this.lockShop(manager, shopId);
-      const location = await manager.findOneOrFail(PickupLocation, {
-        where: { shopId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const attempt = location.ghnSyncAttempt;
-      if (location.ghnSyncStatus !== 'UNKNOWN' || !attempt)
-        throw new ConflictException('No uncertain GHN creation to resolve');
-      const normalize = (v: string) =>
-        v.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
-      if (
-        normalize(remote.name) !== normalize(attempt.name) ||
-        normalize(remote.phone) !== normalize(attempt.phone) ||
-        normalize(remote.address) !== normalize(attempt.address) ||
-        remote.district_id !== attempt.districtId ||
-        remote.ward_code !== attempt.wardCode
-      )
-        throw new ConflictException(
-          'GHN shop details do not match the original request',
-        );
-      location.ghnShopId = remote._id;
-      location.ghnSyncStatus = 'CONNECTED';
-      location.ghnReviewedById = actorId;
-      location.ghnReviewReason = reason;
-      return { location: await manager.save(location) };
-    });
+    if (existing)
+      throw new ConflictException('A matching GHN shop already exists');
+    const result = await this.ghn.create(pickup, registration);
+    if (result.status !== 'CREATED')
+      throw new ServiceUnavailableException('GHN connection result is unknown');
+    location.ghnShopId = result.shopId;
+    location.ghnSyncStatus = 'CONNECTED';
+    return { location: await manager.save(PickupLocation, location) };
   }
 }

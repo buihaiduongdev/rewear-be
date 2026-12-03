@@ -1471,3 +1471,67 @@
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104/104 suites, 550/550 tests và 20/20 payment core tests; `pnpm test:e2e` đạt 12/12 suites, 30/30 tests với PostgreSQL và Redis tạm.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Giữ tên cột cũ để bảo toàn dữ liệu không cần thiết với database phát triển; đã đổi cột theo yêu cầu.
 - **Minh chứng:** PR #91, branch `refactor/simplify-user-address`, commit `cae1e2f`.
+
+### 2026-11-30 — Khôi phục backend khi đổi cột địa chỉ
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ chẩn đoán và sửa lỗi web không tải API.
+- **Nguyên nhân:** Entity UserAddress dùng addressLine nhưng database cũ vẫn có addressLine1. Thiếu migration khiến đồng bộ schema không khởi động được; không phải người dùng lưu địa chỉ rỗng.
+- **Sửa:** Migration đổi tên cột giữ dữ liệu, chạy trước synchronize; hỗ trợ database mới/đã nâng cấp và dừng an toàn nếu cả hai cột cùng tồn tại. Giữ hợp đồng pickup addressLine1 riêng.
+- **Kiểm chứng:** Regression 3 case fail trước sửa, 4/4 đạt sau sửa. 66 unit suites / 379 tests, TypeScript, Oxlint và Nest build đạt. Backup riêng trước phục hồi; đối chiếu 13/13 street values giữ nguyên, 3 pickup còn đủ. Browser trang chủ và API danh mục/sản phẩm HTTP200.
+- **Giới hạn:** Chỉ sửa local theo yêu cầu khôi phục; chưa xuất bản. Không reset/seed database, không tạo kho/vận đơn hoặc giao dịch tiền.
+- **Minh chứng:** src/database/migrations/1796000000000-rename-user-address-line.ts, test/unit/database/address-line-migration.spec.ts, docs/address-schema-recovery.md.
+
+### 2026-11-30 — Đổi địa chỉ checkout và kiểm tra kết nối GHN
+
+- **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ triển khai và kiểm chứng.
+- **Thay đổi:** Cho phép đổi địa chỉ nhận trong checkout đang giữ hàng, cập nhật địa chỉ của từng đơn shop và kiểm tra báo phí theo đúng địa chỉ khi thanh toán. Bổ sung thao tác admin cho phép thử lại kết nối kho GHN sau khi kiểm tra hết danh sách shop thuộc token.
+- **Kiểm chứng:** Cùng một checkout, GHN Sandbox báo 20.900 đ tại TP.HCM và 53.900 đ sau khi đổi sang Điện Biên, Hà Nội. ID checkout và hạn giữ hàng giữ nguyên. Kiểm thử hồi quy kiểm tra báo phí cũ bị từ chối khi địa chỉ đã đổi.
+- **Giới hạn:** GHN Sandbox vẫn từ chối xem trước vận đơn với một số địa chỉ đã thử. Không tạo vận đơn hoặc giao dịch thanh toán trong lượt kiểm chứng này.
+
+### 2026-12-01 — Tinh gọn cửa hàng và KYC
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Tinh gọn quản lý cửa hàng, thành viên, lời mời và xác minh chủ cửa hàng.
+- **Prompt chính:** Rà soát và đơn giản hóa module shop và KYC, bỏ dữ liệu và kiểm tra dư thừa, đồng bộ các luồng liên quan và thông báo thay đổi API cho frontend.
+- **Đầu ra AI được sử dụng:** Tách và rút gọn KYC, điều chỉnh cửa hàng và lời mời, cập nhật checkout, dữ liệu mẫu, tài liệu và kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định trạng thái cửa hàng, phạm vi dữ liệu KYC và cách xử lý lời mời; trực tiếp review các thay đổi.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104 suites, 569 tests và 19 payment core tests; `pnpm test:e2e` đạt 12 suites, 29 tests trên PostgreSQL và Redis riêng.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Đã bỏ các kiểm tra và logic phân mảnh không cần thiết theo góp ý khi review.
+- **Minh chứng:** PR #93, branch `refactor/extract-shop-kyc`, commit `0a15c76`.
+
+### 2026-12-02 — Tinh gọn kết nối GHN
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Đơn giản hóa kết nối địa chỉ lấy hàng với GHN và tách thay đổi khỏi phần KYC.
+- **Prompt chính:** Rà soát dữ liệu theo dõi kết nối GHN, bỏ các trường và luồng xử lý dư thừa; kiểm tra shop trùng trước khi tạo và cập nhật frontend.
+- **Đầu ra AI được sử dụng:** Rút gọn xử lý kết nối, cập nhật entity, kiểm thử và tài liệu; tạo issue frontend #45.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ luồng đối chiếu nhiều bước và tách thay đổi sang PR riêng.
+- **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 106 suites, 570 tests và 20 payment core tests; `pnpm test:e2e` đạt 12 suites, 30 tests với PostgreSQL và Redis riêng.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa kiểm tra kết nối GHN thật; việc tìm shop trùng không đảm bảo chống trùng tuyệt đối.
+- **Minh chứng:** PR #94, branch `refactor/ghn-connection-cleanup`, commit `16fcbdd`.
+
+### 2026-12-02 — Hoàn tác PR shop và KYC
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Hoàn tác PR #93 để chuẩn bị đưa lại bản shop/KYC đã tự review.
+- **Prompt chính:** Hoàn tác PR #93 trên main, xử lý xung đột và giữ nguyên các thay đổi GHN đã merge sau đó; đưa PR lên CI.
+- **Đầu ra AI được sử dụng:** Bản revert PR #93, giữ lại nhật ký AI và phần GHN của PR #94.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định hoàn tác PR và yêu cầu dùng CI cho kiểm thử tiếp theo.
+- **Cách kiểm chứng:** `pnpm check` và `pnpm test` đạt (106 suites, 570 tests và 20 payment core tests); CI chạy các kiểm tra tiếp theo.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** GitHub không thể tự revert vì xung đột nhật ký AI; đã giữ các mục nhật ký hiện có.
+- **Minh chứng:** PR #97, branch `revert/shop-93`, commit `b815d59`.
+
+### 2026-12-02 — Đưa lại bản shop và KYC đã review
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Đưa lại bản refactor shop/KYC đã review từ worktree cá nhân sau khi hoàn tác PR #93.
+- **Prompt chính:** Đưa lại toàn bộ thay đổi shop/KYC đã review, giữ phần GHN đã merge và dùng mô tả PR trước.
+- **Đầu ra AI được sử dụng:** Khôi phục các thay đổi từ worktree, đồng bộ API, dữ liệu và kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định và review từng phần refactor, phạm vi dữ liệu KYC và cách quản lý shop.
+- **Cách kiểm chứng:** Kiểm tra diff và chạy CI trên PR theo yêu cầu; không chạy lại bộ test local.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Từng phát sinh thay đổi KYC song song trong PR #95; đã hoàn tác và đưa lại bản từ worktree đã review.
+- **Minh chứng:** PR #98, branch `refactor/restore-reviewed-shop-local`, commit `623f210`.

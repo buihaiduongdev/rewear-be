@@ -1,5 +1,4 @@
 import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
-import { shopAllowsIdentitySales } from '@/modules/shop/applications/constants/shop-application.constant';
 import { ShopStatus } from '@/modules/shop/enums';
 
 import type { Product } from '../entities';
@@ -7,7 +6,6 @@ import { ProductStatus } from '../enums';
 
 export interface EvaluateProductAvailabilityOptions {
   requireCompleteMetadata?: boolean;
-  requirePurchaseEligibility?: boolean;
 }
 
 export function evaluateProductAvailability(
@@ -27,14 +25,6 @@ export function evaluateProductAvailability(
     options.requireCompleteMetadata
       ? shopStatus !== ShopStatus.ACTIVE
       : !!shopStatus && shopStatus !== ShopStatus.ACTIVE
-  ) {
-    return CartAvailability.UNAVAILABLE;
-  }
-
-  if (
-    options.requirePurchaseEligibility &&
-    product.shop &&
-    !shopAllowsIdentitySales(product.shop)
   ) {
     return CartAvailability.UNAVAILABLE;
   }

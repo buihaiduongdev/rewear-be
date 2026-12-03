@@ -33,7 +33,6 @@ import {
 } from '@/modules/product/enums';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
-import { shopAllowsIdentitySales } from '@/modules/shop/applications/constants/shop-application.constant';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -295,13 +294,7 @@ export class CodService {
         where: { id: In(shopIds), status: ShopStatus.ACTIVE },
         lock: { mode: 'pessimistic_read' },
       });
-      const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-      if (
-        activeShops.length !== shopIds.length ||
-        activeShops.some(
-          (shop) => !shopAllowsIdentitySales(shop, new Date(now)),
-        )
-      ) {
+      if (activeShops.length !== shopIds.length) {
         throw new ConflictException('Shop is inactive or missing');
       }
     }

@@ -37,6 +37,24 @@ export type GhnShopCreationResult =
 
 export type GhnRegistrationContext = { token: string; shopId: number };
 
+export function matchesGhnShop(
+  shop: Pick<
+    z.output<typeof shopSchema>,
+    'name' | 'phone' | 'address' | 'district_id' | 'ward_code'
+  >,
+  input: GhnShopInput,
+) {
+  const normalize = (value: string) =>
+    value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+  return (
+    normalize(shop.name) === normalize(input.name) &&
+    normalize(shop.phone) === normalize(input.phone) &&
+    normalize(shop.address) === normalize(input.address) &&
+    shop.district_id === input.districtId &&
+    shop.ward_code === input.wardCode
+  );
+}
+
 const shopSchema = z.object({
   _id: z.number().int().positive(),
   name: z.string(),
@@ -122,8 +140,13 @@ export class GhnShopClient {
     return this.findShop((shop) => shop._id === shopId);
   }
 
+  async findMatchingShop(input: GhnShopInput) {
+    return this.findShop((shop) => matchesGhnShop(shop, input), true);
+  }
+
   private async findShop(
     matches: (shop: z.output<typeof shopSchema>) => boolean,
+    requireCompleteListing = false,
   ) {
     let offset = 0;
     for (let page = 0; page < 50; page++) {
@@ -132,6 +155,14 @@ export class GhnShopClient {
       );
       const match = result.shops.find(matches);
       if (match) return match;
+      if (requireCompleteListing) {
+        const next = result.last_offset;
+        if (next === 0 || next === null) return null;
+        if (next === undefined || next <= offset)
+          throw new Error('GHN_SHOP_LIST_INCOMPLETE');
+        offset = next;
+        continue;
+      }
       if (
         !result.shops.length ||
         !result.last_offset ||

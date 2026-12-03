@@ -27,6 +27,44 @@ const shopList = (shops: unknown[]) =>
     status: 200,
   });
 
+it('finds an existing registration even if its warehouse is inactive', async () => {
+  jest.spyOn(globalThis, 'fetch').mockResolvedValue(
+    shopList([
+      {
+        ...platformShop,
+        name: '  EXAMPLE SHOP ',
+        phone: input.phone,
+        address: input.address,
+        status: 0,
+      },
+    ]),
+  );
+  await expect(
+    new GhnShopClient().findMatchingShop(input),
+  ).resolves.toMatchObject({ _id: 321, status: 0 });
+});
+
+it('does not claim absence if the provider listing is incomplete', async () => {
+  const fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    Promise.resolve(
+      new Response(
+        JSON.stringify({
+          code: 200,
+          data: { last_offset: 100, shops: [platformShop] },
+        }),
+        { status: 200 },
+      ),
+    ),
+  );
+  await expect(new GhnShopClient().findMatchingShop(input)).rejects.toThrow(
+    'GHN_SHOP_LIST_INCOMPLETE',
+  );
+  expect(fetchMock).not.toHaveBeenCalledWith(
+    expect.stringContaining('/register'),
+    expect.anything(),
+  );
+});
+
 it('rejects an inactive configured registration shop without submitting a create request', async () => {
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')

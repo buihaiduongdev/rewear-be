@@ -13,9 +13,6 @@ import type {
 @Index('UQ_checkout_buyer_request', ['buyerId', 'requestId'], { unique: true })
 @Index('IDX_checkout_expiry', ['status', 'expiresAt'])
 export class Checkout extends BaseEntity {
-  @Column({ default: false })
-  identityReviewRequired?: boolean;
-
   @Column({ type: 'integer', default: 0 })
   coinDiscount: number;
 
@@ -42,7 +39,7 @@ export class Checkout extends BaseEntity {
   requestedProductIds: string[];
 
   @Column('jsonb')
-  address: CheckoutAddress;
+  address: CheckoutAddress & { savedAddressId?: string };
 
   @Column({ type: 'varchar', length: 20 })
   status: CheckoutState;

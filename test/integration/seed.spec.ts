@@ -159,16 +159,15 @@ describe('Seed data (PostgreSQL)', () => {
     const follows = await new ShopService(
       db.getRepository(Shop),
       {} as never,
-      db,
       {} as never,
       {} as never,
+      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
       {} as never,
-      {} as never,
-    ).listFollowedShops(buyer.id, {
+    ).findFollowedShops(buyer.id, {
+      path: '',
       limit: 20,
-      offset: 0,
     });
-    expect(follows.totalCount).toBe(3);
+    expect(follows.meta.totalItems).toBe(3);
     const authorization = new AuthorizationService(db);
     const outbox = new OutboxService();
     const chat = new ChatService(

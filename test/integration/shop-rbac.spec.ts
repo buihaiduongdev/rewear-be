@@ -77,6 +77,29 @@ describe('Shop permissions', () => {
       false,
     );
   });
+  it('allows inviting a member of another shop but rejects acceptance', async () => {
+    const shop = seed.shops[1];
+    const user = seed.users[2];
+    const service = new ShopService(
+      db.getRepository(Shop),
+      db.getRepository(ShopMember),
+      new ShopRoleService(db),
+      {} as never,
+      {} as never,
+      new OutboxService(),
+    );
+    const invitation = await service.invite(shop.id, {
+      email: user.email,
+      roleIds: [],
+    });
+    await expect(service.accept(user.id, invitation.id)).rejects.toThrow(
+      'User already belongs to a shop',
+    );
+    expect(
+      await db.getRepository(ShopInvitation).findOneBy({ id: invitation.id }),
+    ).not.toBeNull();
+    await service.revoke(shop.id, invitation.id);
+  });
   it('invites registered staff with roles, requires acceptance and allows leaving', async () => {
     const shop = seed.shops[0];
     const owner = seed.users[2];
@@ -85,7 +108,6 @@ describe('Shop permissions', () => {
     const invitations = new ShopService(
       db.getRepository(Shop),
       db.getRepository(ShopMember),
-      db,
       new ShopRoleService(db),
       {} as never,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
@@ -115,6 +137,14 @@ describe('Shop permissions', () => {
       invitations.accept(seed.users[6].id, invitation.id),
     ).rejects.toMatchObject({ name: 'EntityNotFoundError' });
     const member = await invitations.accept(staff.id, invitation.id);
+    expect(
+      await db.getRepository(ShopInvitation).findOneBy({ id: invitation.id }),
+    ).toBeNull();
+    const members = await invitations.findMembers(shop.id);
+    expect(members.find((item) => item.id === member.id)?.roles).toEqual([
+      { id: staffRole.id, name: staffRole.name },
+    ]);
+    expect(members.find((item) => item.userId === owner.id)?.roles).toEqual([]);
     const authorization = new AuthorizationService(db);
     expect(member.memberRole).toBe(ShopMemberRole.STAFF);
     expect(
@@ -197,19 +227,20 @@ describe('Shop permissions', () => {
     const invitations = new ShopService(
       db.getRepository(Shop),
       db.getRepository(ShopMember),
-      db,
       new ShopRoleService(db),
       {} as never,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
       new OutboxService(),
     );
     const otherRole = (await new ShopRoleService(db).list(seed.shops[1].id))[0];
-    await expect(
-      invitations.invite(shop.id, {
-        email: staff.email,
-        roleIds: [otherRole.id],
-      }),
-    ).rejects.toThrow('Invalid shop roles');
+    const invalid = await invitations.invite(shop.id, {
+      email: staff.email,
+      roleIds: [otherRole.id],
+    });
+    await expect(invitations.accept(staff.id, invalid.id)).rejects.toThrow(
+      'Invitation roles are no longer available',
+    );
+    await invitations.revoke(shop.id, invalid.id);
     const expired = await invitations.invite(shop.id, {
       email: staff.email,
       roleIds: [],
@@ -217,17 +248,30 @@ describe('Shop permissions', () => {
     await db
       .getRepository(ShopInvitation)
       .update(expired.id, { expiresAt: new Date(0) });
-    await expect(invitations.accept(staff.id, expired.id)).rejects.toThrow(
-      'Invitation is no longer valid',
-    );
+    await expect(
+      invitations.accept(staff.id, expired.id),
+    ).rejects.toMatchObject({ name: 'EntityNotFoundError' });
+    expect(
+      (await invitations.findInvitations(shop.id)).map((row) => row.id),
+    ).toContain(expired.id);
+    expect(
+      (await invitations.findMyInvitations(staff.id)).map((row) => row.id),
+    ).toContain(expired.id);
+    await expect(
+      invitations.invite(shop.id, { email: staff.email, roleIds: [] }),
+    ).rejects.toThrow('An invitation already exists');
+    await invitations.revoke(shop.id, expired.id);
     const revoked = await invitations.invite(shop.id, {
       email: staff.email,
       roleIds: [],
     });
     await invitations.revoke(shop.id, revoked.id);
-    await expect(invitations.accept(staff.id, revoked.id)).rejects.toThrow(
-      'Invitation is no longer valid',
-    );
+    expect(
+      await db.getRepository(ShopInvitation).findOneBy({ id: revoked.id }),
+    ).toBeNull();
+    await expect(
+      invitations.accept(staff.id, revoked.id),
+    ).rejects.toMatchObject({ name: 'EntityNotFoundError' });
   });
   it('rejects an invitation if a selected role no longer exists', async () => {
     const shop = seed.shops[0];
@@ -236,7 +280,6 @@ describe('Shop permissions', () => {
     const invitations = new ShopService(
       db.getRepository(Shop),
       db.getRepository(ShopMember),
-      db,
       new ShopRoleService(db),
       {} as never,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
