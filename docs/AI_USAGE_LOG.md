@@ -1546,4 +1546,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định phạm vi tách PR và nguyên tắc xử lý dữ liệu tại schema.
 - **Cách kiểm chứng:** Kiểm tra diff; CI thực hiện kiểm thử trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa phát hiện.
-- **Minh chứng:** Branch `buihaiduongdev/schema-input-cleanup`, commit `430f32b`.
+- **Minh chứng:** PR #99, branch `buihaiduongdev/schema-input-cleanup`, commit `430f32b`.
