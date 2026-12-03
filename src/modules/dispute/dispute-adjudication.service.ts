@@ -39,11 +39,6 @@ import type {
   DisputeKind,
   DisputeResponsibility,
 } from './schemas/dispute.schema';
-import {
-  disputeAppealInputSchema,
-  disputeDecisionInputSchema,
-  disputeExtensionSchema,
-} from './schemas/dispute.schema';
 
 export function resolveDecisionRefundAmount(
   kind: DisputeKind,
@@ -166,8 +161,7 @@ export class DisputeAdjudicationService {
     return { row, order, issue, decision };
   }
 
-  async extend(_adminId: string, issueId: string, input: { reason: string }) {
-    const data = disputeExtensionSchema.parse(input);
+  async extend(_adminId: string, issueId: string, data: { reason: string }) {
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',
@@ -193,8 +187,7 @@ export class DisputeAdjudicationService {
     });
   }
 
-  async decide(adminId: string, issueId: string, input: DisputeDecisionInput) {
-    const data = disputeDecisionInputSchema.parse(input);
+  async decide(adminId: string, issueId: string, data: DisputeDecisionInput) {
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',
@@ -287,9 +280,8 @@ export class DisputeAdjudicationService {
   async submitAppeal(
     userId: string,
     decisionId: string,
-    input: DisputeAppealInput,
+    data: DisputeAppealInput,
   ) {
-    const data = disputeAppealInputSchema.parse(input);
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',
@@ -370,9 +362,8 @@ export class DisputeAdjudicationService {
   async concludeAppeal(
     adminId: string,
     decisionId: string,
-    input: DisputeDecisionInput,
+    data: DisputeDecisionInput,
   ) {
-    const data = disputeDecisionInputSchema.parse(input);
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',

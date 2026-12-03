@@ -10,10 +10,7 @@ import {
   safeBalanceSchema,
   vndAmountSchema,
 } from '@/common/schemas/money.schema';
-import {
-  type FinanceListInput,
-  financeListSchema,
-} from '@/modules/cod/schemas/cod-reconciliation.schema';
+import { type FinanceListInput } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { shopRefundDeductions } from '@/modules/dispute/dispute-refund.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { Order } from '@/modules/order/entities';
@@ -68,8 +65,7 @@ export class ShopFinanceService {
     );
   }
 
-  async view(userId: string, shopId: string, input: FinanceListInput) {
-    const data = financeListSchema.parse(input);
+  async view(userId: string, shopId: string, data: FinanceListInput) {
     const manager = this.db.manager;
     const owner = await manager.existsBy(ShopMember, {
       shopId,

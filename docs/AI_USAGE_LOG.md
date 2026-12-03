@@ -1535,3 +1535,15 @@
 - **Cách kiểm chứng:** Kiểm tra diff và chạy CI trên PR theo yêu cầu; không chạy lại bộ test local.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Từng phát sinh thay đổi KYC song song trong PR #95; đã hoàn tác và đưa lại bản từ worktree đã review.
 - **Minh chứng:** PR #98, branch `refactor/restore-reviewed-shop-local`, commit `623f210`.
+
+### 2026-12-03 — Tinh gọn xử lý dữ liệu đầu vào
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Giảm xử lý dữ liệu đầu vào lặp lại giữa schema và service.
+- **Prompt chính:** Chuyển việc làm sạch dữ liệu vào schema, bỏ các bước kiểm tra trùng lặp tại service và tách thay đổi thành PR riêng.
+- **Đầu ra AI được sử dụng:** Điều chỉnh xử lý dữ liệu và kiểm thử liên quan cho sản phẩm và các luồng nghiệp vụ.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định phạm vi tách PR và nguyên tắc xử lý dữ liệu tại schema.
+- **Cách kiểm chứng:** Kiểm tra diff; CI thực hiện kiểm thử trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa phát hiện.
+- **Minh chứng:** PR #99, branch `buihaiduongdev/schema-input-cleanup`, commit `430f32b`.

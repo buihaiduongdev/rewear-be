@@ -138,16 +138,16 @@ export class ProductService {
         manager.getRepository(Product).create({
           categoryId: input.categoryId ?? null,
           shopId: input.shopId,
-          title: this.normalizeOptionalText(input.title),
-          description: this.normalizeOptionalText(input.description),
+          title: input.title ?? null,
+          description: input.description ?? null,
           condition: input.condition ?? null,
-          size: this.normalizeOptionalText(input.size),
-          color: this.normalizeOptionalText(input.color),
-          brand: this.normalizeOptionalText(input.brand),
+          size: input.size ?? null,
+          color: input.color ?? null,
+          brand: input.brand ?? null,
           price: input.price ?? null,
           measurements: input.measurements ?? {},
           shippingPackage: input.shippingPackage ?? null,
-          repairs: this.normalizeOptionalText(input.repairs),
+          repairs: input.repairs ?? null,
           defects: input.defects ?? [],
           status: ProductStatus.DRAFT,
           publishedAt: null,
@@ -250,7 +250,7 @@ export class ProductService {
     ] as const;
     for (const field of textFields) {
       if (input[field] !== undefined) {
-        const value = this.normalizeOptionalText(input[field]);
+        const value = input[field];
         if (product[field] !== value) {
           product[field] = value;
           contentChanged = true;
@@ -399,16 +399,13 @@ export class ProductService {
         product.status = ProductStatus.ACTIVE;
         product.publishedAt ??= new Date();
       } else {
-        if (!input.reason?.trim())
-          throw new BadRequestException('A rejection reason is required');
         product.status = ProductStatus.REJECTED;
       }
       moderation.status =
         input.decision === 'REJECT'
           ? ProductModerationStatus.REJECTED
           : ProductModerationStatus.APPROVED;
-      moderation.reason =
-        input.decision === 'REJECT' ? input.reason!.trim() : null;
+      moderation.reason = input.decision === 'REJECT' ? input.reason! : null;
       await manager.save(ProductModeration, moderation);
       await manager.save(Product, product);
       await this.outboxService.record(manager, {
@@ -646,9 +643,5 @@ export class ProductService {
     ).findOneByOrFail({ id: shopId });
     if (shop.status !== ShopStatus.ACTIVE)
       throw new BadRequestException('Shop is not active');
-  }
-
-  private normalizeOptionalText(value?: string | null): string | null {
-    return value?.trim() || null;
   }
 }

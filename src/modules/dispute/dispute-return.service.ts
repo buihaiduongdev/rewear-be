@@ -36,10 +36,6 @@ import type {
   ReturnLabelInput,
   ReturnParcelInput,
 } from './schemas/dispute.schema';
-import {
-  returnCarrierStatusSchema,
-  returnLabelInputSchema,
-} from './schemas/dispute.schema';
 
 export function reverseReturnPayload(
   forward: Record<string, unknown>,
@@ -181,8 +177,7 @@ export class DisputeReturnService {
     return row;
   }
 
-  async createLabel(_adminId: string, id: string, input: ReturnLabelInput) {
-    const data = returnLabelInputSchema.parse(input);
+  async createLabel(_adminId: string, id: string, data: ReturnLabelInput) {
     let bookedCode = data.waybillCode;
 
     if (!bookedCode && data.parcel) {
@@ -263,9 +258,8 @@ export class DisputeReturnService {
   async updateCarrierStatus(
     _adminId: string,
     id: string,
-    input: ReturnCarrierStatusInput,
+    data: ReturnCarrierStatusInput,
   ) {
-    const data = returnCarrierStatusSchema.parse(input);
     return this.db.transaction(async (manager) => {
       const [{ now: clock }] = await manager.query(
         'SELECT clock_timestamp() AS now',

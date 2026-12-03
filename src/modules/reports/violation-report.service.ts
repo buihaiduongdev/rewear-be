@@ -36,15 +36,12 @@ import {
 import { ReportEvidence, ViolationReport } from './entities';
 import {
   type CreateReportInput,
-  createReportSchema,
   type ReportAction,
   type ReportQuery,
   type ReportSupplementInput,
-  reportSupplementSchema,
   type ReportTargetSnapshot,
   type ReportTargetType,
   type ResolveReportInput,
-  resolveReportSchema,
 } from './schemas/report.schema';
 
 @Injectable()
@@ -119,8 +116,7 @@ export class ViolationReportService {
     });
   }
 
-  create(userId: string, input: CreateReportInput) {
-    const data = createReportSchema.parse(input);
+  create(userId: string, data: CreateReportInput) {
     return this.db.transaction(async (manager) => {
       await this.assertActiveUser(manager, userId);
       const target = await this.reportTargetSnapshot(
@@ -153,8 +149,7 @@ export class ViolationReportService {
     });
   }
 
-  supplement(userId: string, id: string, input: ReportSupplementInput) {
-    const data = reportSupplementSchema.parse(input);
+  supplement(userId: string, id: string, data: ReportSupplementInput) {
     return this.db.transaction(async (manager) => {
       const row = await this.loadOwn(manager, userId, id, true);
       if (row.status === REPORT_STATUS.RESOLVED)
@@ -187,8 +182,7 @@ export class ViolationReportService {
     });
   }
 
-  resolve(actorId: string, id: string, input: ResolveReportInput) {
-    const data = resolveReportSchema.parse(input);
+  resolve(actorId: string, id: string, data: ResolveReportInput) {
     return this.db.transaction(async (manager) => {
       const row = await this.loadAdminReport(manager, actorId, id, true);
       if (row.status === REPORT_STATUS.RESOLVED)

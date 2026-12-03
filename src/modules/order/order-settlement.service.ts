@@ -27,7 +27,6 @@ import { OrderFundingService } from './order-funding.service';
 import {
   type OrderState,
   type VerifyDeliveryInput,
-  verifyDeliverySchema,
 } from './schemas/order.schema';
 
 const DELIVERED_ORDER_STATES: readonly OrderState[] = [
@@ -144,9 +143,8 @@ export class OrderSettlementService {
   async verifyDelivery(
     adminId: string,
     orderId: string,
-    input: VerifyDeliveryInput,
+    data: VerifyDeliveryInput,
   ) {
-    const data = verifyDeliverySchema.parse(input);
     return this.db.transaction(async (manager) => {
       const now = await this.now(manager);
       const order = await manager.findOneOrFail(Order, {
