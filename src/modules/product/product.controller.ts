@@ -29,23 +29,19 @@ import { GeminiService } from './gemini.service';
 import { PRODUCT_PAGINATION_CONFIG } from './pagination.config';
 import { ProductService } from './product.service';
 import {
+  type CreateProductInput,
+  createProductSchema,
   productListSchema,
   productSchema,
+  type SuggestDescriptionInput,
+  type SuggestDescriptionResponse,
   suggestDescriptionResponseSchema,
-} from './schemas';
-import {
-  createProductSchema,
   suggestDescriptionSchema,
+  type UpdateProductInput,
   updateProductSchema,
+  type UpdateProductStatusInput,
   updateProductStatusSchema,
-} from './schemas/product.schema';
-import type {
-  CreateProductInput,
-  SuggestDescriptionInput,
-  UpdateProductInput,
-  UpdateProductStatusInput,
-} from './schemas/product.schema';
-import type { SuggestDescriptionResponse } from './schemas/product.schema';
+} from './schemas';
 
 @ApiTags('Products')
 @Controller('products')

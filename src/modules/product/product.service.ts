@@ -10,7 +10,6 @@ import { DataSource, EntityManager, Repository } from 'typeorm';
 
 import { StorageService } from '@/infrastructure/storage';
 import { Category } from '@/modules/category/entities';
-import { ProductMedia } from '@/modules/media/entities';
 import { ProductModeration } from '@/modules/product-moderation/entities';
 import { ProductModerationService } from '@/modules/product-moderation/product-moderation.service';
 import { Shop } from '@/modules/shop/entities';
@@ -23,12 +22,13 @@ import {
   findManagedProduct,
   paginateProducts,
 } from './product-query';
-import type {
-  CreateProductInput,
-  UpdateProductInput,
-  UpdateProductStatusInput,
-} from './schemas/product.schema';
-import { type ProductView, toProductResponse } from './schemas/product.schema';
+import {
+  type CreateProductInput,
+  type ProductView,
+  toProductResponse,
+  type UpdateProductInput,
+  type UpdateProductStatusInput,
+} from './schemas';
 
 @Injectable()
 export class ProductService {
@@ -97,27 +97,7 @@ export class ProductService {
         id: input.shopId,
         status: ShopStatus.ACTIVE,
       });
-      return manager.getRepository(Product).save(
-        manager.getRepository(Product).create({
-          categoryId: input.categoryId,
-          shopId: input.shopId,
-          title: input.title ?? null,
-          description: input.description ?? null,
-          condition: input.condition ?? null,
-          size: input.size ?? null,
-          color: input.color ?? null,
-          brand: input.brand ?? null,
-          price: input.price ?? null,
-          measurements: input.measurements ?? {},
-          shippingPackage: input.shippingPackage ?? null,
-          repairs: input.repairs ?? null,
-          defects: input.defects ?? [],
-          status: ProductStatus.DRAFT,
-          publishedAt: null,
-          heldUntil: null,
-          soldAt: null,
-        }),
-      );
+      return manager.save(Product, input);
     });
     return this.findManaged(product.id);
   }
@@ -126,7 +106,7 @@ export class ProductService {
     id: string,
     currentUserId: string,
     input: UpdateProductInput,
-    shopId?: string,
+    shopId: string,
   ): Promise<ProductView> {
     await this.dataSource.transaction(async (manager) => {
       const product = await manager.findOneOrFail(Product, {
@@ -188,24 +168,6 @@ export class ProductService {
       await manager.save(Product, product);
     });
     return this.findManaged(id);
-  }
-
-  async findPublishedMedia(product: Product): Promise<ProductMedia[]> {
-    await createProductQueryBuilder(this.productRepository)
-      .where('product.id = :id AND product.status = :status', {
-        id: product.id,
-        status: ProductStatus.ACTIVE,
-      })
-      .andWhere('category.isActive = true')
-      .andWhere('shop.status = :shopStatus', {
-        shopStatus: ShopStatus.ACTIVE,
-      })
-      .getOneOrFail();
-    return this.dataSource.manager.find(ProductMedia, {
-      where: { productId: product.id },
-      relations: { media: true },
-      order: { sortOrder: 'ASC', createdAt: 'ASC' },
-    });
   }
 
   assertEditable(product: Product): void {

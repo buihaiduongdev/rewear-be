@@ -6,8 +6,10 @@ import {
 
 import z from 'zod';
 
-import type { SuggestDescriptionInput } from './schemas/product.schema';
-import type { SuggestDescriptionResponse } from './schemas/product.schema';
+import type {
+  SuggestDescriptionInput,
+  SuggestDescriptionResponse,
+} from './schemas';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
