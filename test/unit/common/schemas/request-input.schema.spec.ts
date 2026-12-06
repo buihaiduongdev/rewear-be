@@ -14,13 +14,13 @@ import {
   createMediaUploadTicketSchema,
   reorderMediaSchema,
 } from '@/modules/media/schemas/media-input.schema';
+import { moderateProductSchema } from '@/modules/product-moderation/product-moderation.schema';
 import { ProductCondition } from '@/modules/product/enums';
 import {
   createProductSchema,
-  moderateProductSchema,
   updateProductSchema,
   updateProductStatusSchema,
-} from '@/modules/product/schemas/product-input.schema';
+} from '@/modules/product/schemas/product.schema';
 import {
   createShopSchema,
   updateShopSchema,

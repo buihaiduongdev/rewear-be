@@ -2,8 +2,9 @@ import { BadRequestException, ConflictException } from '@nestjs/common';
 
 import type { EntityManager } from 'typeorm';
 
-import { Product, ProductModeration } from '../entities';
-import { ProductModerationStatus, ProductStatus } from '../enums';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 
 /** Shared moderation boundary; never overwrite HELD/SOLD inventory ownership. */
 export async function suspendProductForModeration(
@@ -42,7 +43,6 @@ export async function suspendProductForModeration(
   if (versionChanged || shopChanged)
     throw new ConflictException('Product moderation snapshot changed');
   if (alreadySuspended) return { product, moderation, before, changed: false };
-  moderation.status = ProductModerationStatus.SUSPENDED;
   moderation.reason = reason.trim();
   product.status = ProductStatus.SUSPENDED;
   await manager.save(ProductModeration, moderation);

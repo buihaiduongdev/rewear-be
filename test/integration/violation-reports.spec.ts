@@ -4,11 +4,9 @@ import type { StorageService } from '@/infrastructure/storage';
 import { Category } from '@/modules/category/entities';
 import { OutboxService } from '@/modules/event/outbox.service';
 import type { MediaService } from '@/modules/media/media.service';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { ViolationReport } from '@/modules/reports/entities';
 import { ViolationReportService } from '@/modules/reports/violation-report.service';
 import { Shop } from '@/modules/shop/entities';
@@ -65,7 +63,6 @@ describe('Product/Shop violation reports PostgreSQL', () => {
       ProductModeration,
       db.manager.create(ProductModeration, {
         productId: product.id,
-        status: ProductModerationStatus.APPROVED,
         version: 1,
       }),
     );
@@ -98,7 +95,6 @@ describe('Product/Shop violation reports PostgreSQL', () => {
         productId: f.product.id,
       }),
     ).toMatchObject({
-      status: ProductModerationStatus.SUSPENDED,
       reason: input.reason,
     });
     expect(
@@ -196,12 +192,20 @@ describe('Product/Shop violation reports PostgreSQL', () => {
     const f = await adjudicationFixture(db);
     const other = await adjudicationFixture(db);
     const productId = f.order.items[0].productId;
+    const category = await db
+      .getRepository(Category)
+      .save({
+        name: 'Report test',
+        slug: randomUUID(),
+        isActive: true,
+        requiredMeasurements: [],
+      });
     const product = await db.manager.save(
       Product,
       db.manager.create(Product, {
         id: productId,
         shopId: f.shop.id,
-        categoryId: null,
+        categoryId: category.id,
         status: ProductStatus.DRAFT,
         title: 'PRIVATE NEW TITLE',
         price: 300000,

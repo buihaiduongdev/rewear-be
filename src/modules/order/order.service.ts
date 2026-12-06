@@ -14,11 +14,8 @@ import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import {
   SHIPMENT_STATE,
   UNSAFE_CARRIER_REVIEW_REASONS,
@@ -481,8 +478,11 @@ export class OrderService {
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
-    const { approvedIds, categories, shop } =
-      await this.stockReleaseEligibility(manager, order, ids, products);
+    const { categories, shop } = await this.stockReleaseEligibility(
+      manager,
+      order,
+      products,
+    );
     const review: string[] = [];
     const updates: {
       id: string;
@@ -516,8 +516,7 @@ export class OrderService {
           sellable &&
           shop?.status === ShopStatus.ACTIVE &&
           product.categoryId &&
-          categories.get(product.categoryId)?.isActive &&
-          approvedIds.has(product.id);
+          categories.get(product.categoryId)?.isActive;
         targetStatus = eligible ? ProductStatus.ACTIVE : ProductStatus.HIDDEN;
         clearTimestamps = true;
       }
@@ -563,22 +562,8 @@ export class OrderService {
   private async stockReleaseEligibility(
     manager: EntityManager,
     order: Order,
-    ids: string[],
     products: Product[],
   ) {
-    const moderations = await manager.find(ProductModeration, {
-      where: { productId: In(ids) },
-      order: { productId: 'ASC' },
-      lock: { mode: 'pessimistic_read' },
-    });
-    const approvedIds = new Set(
-      moderations
-        .filter(
-          (moderation) =>
-            moderation.status === ProductModerationStatus.APPROVED,
-        )
-        .map((moderation) => moderation.productId),
-    );
     const categoryIds = [
       ...new Set(
         products.flatMap((product) =>
@@ -600,7 +585,7 @@ export class OrderService {
       where: { id: order.shopId },
       lock: { mode: 'pessimistic_read' },
     });
-    return { approvedIds, categories, shop };
+    return { categories, shop };
   }
 
   private async detail(manager: EntityManager, order: Order) {

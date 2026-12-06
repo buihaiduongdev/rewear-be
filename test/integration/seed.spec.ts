@@ -26,7 +26,7 @@ import { ProductStatus } from '@/modules/product/enums';
 import { ProductService } from '@/modules/product/product.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { Shop } from '@/modules/shop/entities';
 import { ShopService } from '@/modules/shop/shop.service';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
@@ -196,12 +196,9 @@ describe('Seed data (PostgreSQL)', () => {
     const products = new ProductService(
       db.getRepository(Product),
       db.getRepository(Category),
-      db.getRepository(Shop),
-      db.getRepository(ShopMember),
       db,
-      new AuthorizationService(db),
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      outbox,
+      {} as never,
     );
     const result = await products.findAll({ path: '/products', limit: 100 });
     expect(result.data).toHaveLength(30);

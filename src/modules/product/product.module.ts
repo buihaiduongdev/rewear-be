@@ -5,9 +5,10 @@ import { StorageModule } from '@/infrastructure/storage';
 import { AuthorizationModule } from '@/modules/authorization/authorization.module';
 import { Category } from '@/modules/category/entities';
 import { ProductMedia } from '@/modules/media/entities';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ProductModerationModule } from '@/modules/product-moderation/product-moderation.module';
+import { Shop } from '@/modules/shop/entities';
 
-import { Product, ProductModeration } from './entities';
+import { Product } from './entities';
 import { GeminiService } from './gemini.service';
 import { ProductController } from './product.controller';
 import { ProductService } from './product.service';
@@ -16,14 +17,8 @@ import { ProductService } from './product.service';
   imports: [
     StorageModule,
     AuthorizationModule,
-    TypeOrmModule.forFeature([
-      Product,
-      ProductModeration,
-      ProductMedia,
-      Category,
-      Shop,
-      ShopMember,
-    ]),
+    ProductModerationModule,
+    TypeOrmModule.forFeature([Product, ProductMedia, Category, Shop]),
   ],
   controllers: [ProductController],
   providers: [ProductService, GeminiService],

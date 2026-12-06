@@ -41,12 +41,9 @@ import {
 } from '@/modules/order/constants';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductCondition,
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { ProductCondition, ProductStatus } from '@/modules/product/enums';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -161,7 +158,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
     const shopIndex = Math.floor(index / categories.length) % shops.length;
     const status = index < 30 ? ProductStatus.ACTIVE : states[index - 30];
     const product = await productFactory.create({
-      categoryId: status === ProductStatus.DRAFT ? null : category.id,
+      categoryId: category.id,
       shopId: shops[shopIndex].id,
       title: status === ProductStatus.DRAFT ? null : item.title,
       description: status === ProductStatus.DRAFT ? null : item.description,
@@ -202,12 +199,6 @@ export async function runInitialDataSeed(manager: EntityManager) {
     if (status !== ProductStatus.DRAFT) {
       await moderationFactory.create({
         productId: product.id,
-        status:
-          status === ProductStatus.PENDING_REVIEW
-            ? ProductModerationStatus.PENDING
-            : status === ProductStatus.REJECTED
-              ? ProductModerationStatus.REJECTED
-              : ProductModerationStatus.APPROVED,
         reason:
           status === ProductStatus.REJECTED
             ? 'Demo rejection: add a clearer label photo.'
@@ -456,7 +447,6 @@ export async function seedBuyerOrders(
     });
     await moderationFactory.create({
       productId: product.id,
-      status: ProductModerationStatus.APPROVED,
       reason: null,
     });
     const media = await mediaFactory.create({

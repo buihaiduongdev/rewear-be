@@ -1,10 +1,16 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  JoinColumn,
+  OneToOne,
+  type Relation,
+} from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Shop } from '@/modules/shop/entities';
 
 @Entity('pickup_locations')
-@Index('UQ_pickup_locations_shop', ['shopId'], { unique: true })
 @Index('UQ_pickup_locations_ghn_shop', ['ghnShopId'], {
   unique: true,
   where: '"ghnShopId" IS NOT NULL',
@@ -13,9 +19,9 @@ export class PickupLocation extends BaseEntity {
   @Column('uuid')
   shopId: string;
 
-  @ManyToOne(() => Shop, { onDelete: 'CASCADE' })
+  @OneToOne(() => Shop, (shop) => shop.pickupLocation, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'shopId' })
-  shop: Shop;
+  shop: Relation<Shop>;
 
   @Column({ type: 'integer', nullable: true })
   ghnShopId: number | null;

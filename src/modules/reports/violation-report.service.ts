@@ -14,12 +14,10 @@ import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
-import { suspendProductForModeration } from '@/modules/product/policies/suspend-product.policy';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { suspendProductForModeration } from '@/modules/product-moderation/suspend-product.policy';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -351,10 +349,6 @@ export class ViolationReportService {
         (await manager.existsBy(Shop, {
           id: product.shopId,
           status: ShopStatus.ACTIVE,
-        })) &&
-        (await manager.existsBy(ProductModeration, {
-          productId: id,
-          status: ProductModerationStatus.APPROVED,
         }));
       if (product && isPublic)
         return {
@@ -445,7 +439,7 @@ export class ViolationReportService {
             shopId: effect.product.shopId,
             moderationId: effect.moderation.id,
             version: effect.moderation.version,
-            status: effect.moderation.status,
+            status: effect.product.status,
           },
         });
       return;

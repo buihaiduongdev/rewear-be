@@ -9,6 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 
 import { StorageService } from '@/infrastructure/storage';
+import { Product } from '@/modules/product/entities';
 import { ProductService } from '@/modules/product/product.service';
 
 import { MAX_PRODUCT_MEDIA } from './constants';
@@ -35,15 +36,21 @@ export class ProductMediaService {
 
   async findAll(productId: string): Promise<ProductMediaView[]> {
     const product = await this.productService.findOne(productId);
-    const links = await this.productService.findPublishedMedia(product);
-    return links.map((link) => this.toView(link));
+    return (product.media ?? [])
+      .slice()
+      .sort(
+        (a, b) =>
+          a.sortOrder - b.sortOrder ||
+          a.createdAt.getTime() - b.createdAt.getTime(),
+      )
+      .map((link) => this.toView(link));
   }
 
   async findForManagement(
     productId: string,
     shopId?: string,
   ): Promise<ProductMediaView[]> {
-    await this.productService.findManagedProduct(productId, shopId);
+    await this.productService.findManaged(productId, shopId);
     return (
       await this.findProductLinks(this.mediaLinkRepository, productId)
     ).map((link) => this.toView(link));
@@ -57,11 +64,10 @@ export class ProductMediaService {
     shopId?: string,
   ): Promise<ProductMediaView> {
     return this.dataSource.transaction(async (manager) => {
-      const product = await this.productService.lockProduct(
-        manager,
-        productId,
-        shopId,
-      );
+      const product = await manager.findOneOrFail(Product, {
+        where: { id: productId, ...(shopId && { shopId }) },
+        lock: { mode: 'pessimistic_write' },
+      });
       this.productService.assertEditable(product);
       const link = await manager.findOneOrFail(ProductMedia, {
         where: {
@@ -85,17 +91,16 @@ export class ProductMediaService {
     input: ConfirmMediaUploadInput,
     shopId?: string,
   ): Promise<ProductMediaView> {
-    const managedProduct = await this.productService.findManagedProduct(
+    const managedProduct = await this.productService.findManaged(
       productId,
       shopId,
     );
     this.productService.assertEditable(managedProduct);
     const link = await this.dataSource.transaction(async (manager) => {
-      const product = await this.productService.lockProduct(
-        manager,
-        productId,
-        shopId,
-      );
+      const product = await manager.findOneOrFail(Product, {
+        where: { id: productId, ...(shopId && { shopId }) },
+        lock: { mode: 'pessimistic_write' },
+      });
       await this.productService.markContentChanged(manager, product);
       const existingCount = await manager.count(ProductMedia, {
         where: { productId },
@@ -129,17 +134,16 @@ export class ProductMediaService {
     input: ReorderMediaInput,
     shopId?: string,
   ): Promise<ProductMediaView[]> {
-    const managedProduct = await this.productService.findManagedProduct(
+    const managedProduct = await this.productService.findManaged(
       productId,
       shopId,
     );
     this.productService.assertEditable(managedProduct);
     return this.dataSource.transaction(async (manager) => {
-      const product = await this.productService.lockProduct(
-        manager,
-        productId,
-        shopId,
-      );
+      const product = await manager.findOneOrFail(Product, {
+        where: { id: productId, ...(shopId && { shopId }) },
+        lock: { mode: 'pessimistic_write' },
+      });
       this.productService.assertEditable(product);
       const links = await this.findProductLinks(
         manager.getRepository(ProductMedia),
@@ -205,17 +209,16 @@ export class ProductMediaService {
     mediaId: string,
     shopId?: string,
   ): Promise<ProductMediaView> {
-    const managedProduct = await this.productService.findManagedProduct(
+    const managedProduct = await this.productService.findManaged(
       productId,
       shopId,
     );
     this.productService.assertEditable(managedProduct);
     return this.dataSource.transaction(async (manager) => {
-      const product = await this.productService.lockProduct(
-        manager,
-        productId,
-        shopId,
-      );
+      const product = await manager.findOneOrFail(Product, {
+        where: { id: productId, ...(shopId && { shopId }) },
+        lock: { mode: 'pessimistic_write' },
+      });
       this.productService.assertEditable(product);
       const links = await this.findProductLinks(
         manager.getRepository(ProductMedia),
@@ -243,17 +246,16 @@ export class ProductMediaService {
     _currentUserId: string,
     shopId?: string,
   ): Promise<ProductMediaView[]> {
-    const managedProduct = await this.productService.findManagedProduct(
+    const managedProduct = await this.productService.findManaged(
       productId,
       shopId,
     );
     this.productService.assertEditable(managedProduct);
     const remaining = await this.dataSource.transaction(async (manager) => {
-      const product = await this.productService.lockProduct(
-        manager,
-        productId,
-        shopId,
-      );
+      const product = await manager.findOneOrFail(Product, {
+        where: { id: productId, ...(shopId && { shopId }) },
+        lock: { mode: 'pessimistic_write' },
+      });
       await this.productService.markContentChanged(manager, product);
       const links = await this.findProductLinks(
         manager.getRepository(ProductMedia),

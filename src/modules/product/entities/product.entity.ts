@@ -24,12 +24,12 @@ import { ProductCondition, ProductStatus } from '../enums';
 ])
 @Index('IDX_products_shop_status', ['shopId', 'status'])
 export class Product extends BaseEntity {
-  @Column({ type: 'uuid', nullable: true })
-  categoryId: string | null;
+  @Column('uuid')
+  categoryId: string;
 
-  @ManyToOne(() => Category, { nullable: true, onDelete: 'RESTRICT' })
+  @ManyToOne(() => Category, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'categoryId' })
-  category: Category | null;
+  category: Category;
 
   @Column('uuid')
   shopId: string;

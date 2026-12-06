@@ -28,11 +28,9 @@ import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentRefund } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
 import { ShopMember } from '@/modules/shop/entities';
@@ -109,7 +107,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     );
     await db.getRepository(ProductModeration).save({
       productId: product.id,
-      status: ProductModerationStatus.APPROVED,
       version: 1,
       reason: null,
     });
@@ -228,31 +225,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
         .getRepository(CoinAccount)
         .findOneByOrFail({ userId: f.buyer.id }),
     ).toMatchObject({ balance: 0, heldBalance: 20000 });
-  });
-
-  it('rejects reserved stock whose moderation is no longer approved', async () => {
-    for (const status of [ProductModerationStatus.PENDING, null]) {
-      const f = await fixture();
-      if (status)
-        await f.db
-          .getRepository(ProductModeration)
-          .update({ productId: f.product.id }, { status });
-      else
-        await f.db
-          .getRepository(ProductModeration)
-          .delete({ productId: f.product.id });
-      await expect(
-        cod.place(f.buyer.id, f.checkout.id, { expectedTotal: 230000 }),
-      ).rejects.toThrow('Checkout stock is no longer reserved');
-      expect(
-        await f.db.getRepository(Order).countBy({ checkoutId: f.checkout.id }),
-      ).toBe(0);
-      const product = await f.db
-        .getRepository(Product)
-        .findOneByOrFail({ id: f.product.id });
-      expect(product.status).toBe(ProductStatus.HELD);
-      expect(product.reservationId).toBe(f.checkout.id);
-    }
   });
 
   it('places one COD order once, keeps stock locked beyond checkout expiry and never credits unpaid money', async () => {
@@ -397,7 +369,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     await f.db.getRepository(ProductModeration).save(
       extras.map((product) => ({
         productId: product.id,
-        status: ProductModerationStatus.APPROVED,
         version: 1,
         reason: null,
       })),

@@ -5,23 +5,18 @@ import type { DataSource, EntityManager, Repository } from 'typeorm';
 import z from 'zod';
 
 import { Category } from '@/modules/category/entities';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductCondition,
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { moderateProductSchema } from '@/modules/product-moderation/product-moderation.schema';
+import { ProductModerationService } from '@/modules/product-moderation/product-moderation.service';
+import { Product } from '@/modules/product/entities';
+import { ProductCondition, ProductStatus } from '@/modules/product/enums';
 import { ProductService } from '@/modules/product/product.service';
 import {
   createProductSchema,
-  moderateProductSchema,
-  optionalProvinceIdSchema,
   suggestDescriptionResponseSchema,
   suggestDescriptionSchema,
   updateProductStatusSchema,
 } from '@/modules/product/schemas';
-import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
-import { Shop, ShopMember } from '@/modules/shop/entities';
 
 jest.mock('nestjs-paginate', () => ({
   ...jest.requireActual<typeof import('nestjs-paginate')>('nestjs-paginate'),
@@ -34,10 +29,7 @@ describe('Product lifecycle boundaries', () => {
   const service = new ProductService(
     {} as Repository<Product>,
     {} as Repository<Category>,
-    {} as Repository<Shop>,
-    {} as Repository<ShopMember>,
     {} as DataSource,
-    {} as never,
     { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
     { record: jest.fn() } as never,
   );
@@ -53,13 +45,17 @@ describe('Product lifecycle boundaries', () => {
     ).toThrow(ConflictException);
   });
 
-  it('requires a shop for a draft and forbids seller-controlled lifecycle fields', () => {
-    expect(createProductSchema.safeParse({}).success).toBe(false);
+  it('requires a shop and category for a draft and forbids seller-controlled lifecycle fields', () => {
+    const shopId = '7ecf9b7f-fcd2-4ab2-8768-c17773433b68';
+    const categoryId = '0a624224-15b1-45ac-8d54-1f44d76d4314';
+    expect(createProductSchema.safeParse({ shopId }).success).toBe(false);
     expect(
-      createProductSchema.parse({
-        shopId: '7ecf9b7f-fcd2-4ab2-8768-c17773433b68',
-      }),
-    ).toEqual({ shopId: '7ecf9b7f-fcd2-4ab2-8768-c17773433b68' });
+      createProductSchema.safeParse({ shopId, categoryId: null }).success,
+    ).toBe(false);
+    expect(createProductSchema.parse({ shopId, categoryId })).toEqual({
+      shopId,
+      categoryId,
+    });
     expect(createProductSchema.safeParse({ revision: 10 }).success).toBe(false);
     expect(
       updateProductStatusSchema.safeParse({ status: 'SOLD' }).success,
@@ -119,6 +115,7 @@ describe('ProductService.update re-moderation', () => {
       findOneOrFail: jest.fn().mockResolvedValue(product),
       findOneBy: jest.fn().mockResolvedValue(moderation),
       create: jest.fn((_entity, data) => data),
+      merge: jest.fn((_entity, target, data) => Object.assign(target, data)),
       save: jest.fn((_entity, data) => Promise.resolve(data)),
       update: jest.fn().mockResolvedValue({ affected: 1 }),
     } as unknown as EntityManager;
@@ -132,16 +129,19 @@ describe('ProductService.update re-moderation', () => {
     const service = new ProductService(
       {} as Repository<Product>,
       {} as Repository<Category>,
-      {} as Repository<Shop>,
-      {} as Repository<ShopMember>,
       dataSource,
-      {} as never,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      { record: jest.fn() } as never,
+      new ProductModerationService(
+        {} as never,
+        dataSource,
+        {} as never,
+        {} as never,
+      ),
     );
 
-    jest.spyOn(service, 'findManagedProduct').mockResolvedValue({
+    jest.spyOn(service, 'findManaged').mockResolvedValue({
       ...product,
+      shop: { ...product.shop, logoUrl: null },
       coverUrl: null,
       mediaCount: 3,
     });
@@ -156,7 +156,6 @@ describe('ProductService.update re-moderation', () => {
       const moderation = Object.assign(new ProductModeration(), {
         productId: product.id,
         version: 1,
-        status: ProductModerationStatus.APPROVED,
         reason: null,
       });
       const { service, manager } = createServiceForUpdate(product, moderation);
@@ -171,12 +170,26 @@ describe('ProductService.update re-moderation', () => {
       expect(product.price).toBe(320000);
       expect(product.status).toBe(ProductStatus.PENDING_REVIEW);
       expect(moderation.version).toBe(2);
-      expect(moderation.status).toBe(ProductModerationStatus.PENDING);
       expect(moderation.reason).toBeNull();
       expect(manager.save).toHaveBeenCalledWith(ProductModeration, moderation);
       expect(manager.save).toHaveBeenCalledWith(Product, product);
     },
   );
+
+  it('scopes product updates to the current shop', async () => {
+    const product = makePublishedProduct(ProductStatus.DRAFT);
+    const { service, manager } = createServiceForUpdate(product, null);
+    await service.update(
+      product.id,
+      'seller-1',
+      { price: 280000 },
+      product.shopId,
+    );
+    expect(manager.findOneOrFail).toHaveBeenCalledWith(Product, {
+      where: { id: product.id, shopId: product.shopId },
+      lock: { mode: 'pessimistic_write' },
+    });
+  });
 
   it('rejects non-positive price edits on published listings', async () => {
     const product = makePublishedProduct(ProductStatus.ACTIVE);
@@ -204,11 +217,11 @@ describe('ProductService.update re-moderation', () => {
     expect(manager.update).toHaveBeenCalledWith(
       ProductModeration,
       { productId: product.id },
-      { status: ProductModerationStatus.DRAFT, reason: null },
+      { reason: null },
     );
   });
 
-  it('does not re-moderate ACTIVE listing when price is unchanged', async () => {
+  it('re-moderates ACTIVE listing when price is unchanged', async () => {
     const product = makePublishedProduct(ProductStatus.ACTIVE);
     const { service, manager } = createServiceForUpdate(product, null);
 
@@ -219,8 +232,8 @@ describe('ProductService.update re-moderation', () => {
       product.shopId,
     );
 
-    expect(product.status).toBe(ProductStatus.ACTIVE);
-    expect(manager.save).not.toHaveBeenCalled();
+    expect(product.status).toBe(ProductStatus.PENDING_REVIEW);
+    expect(manager.save).toHaveBeenCalled();
   });
 });
 
@@ -241,65 +254,83 @@ describe('ProductService.findAll shop region filter', () => {
     innerJoin: jest.fn().mockReturnThis(),
   });
 
-  it('joins PickupLocation when provinceId is provided without extra queries', async () => {
+  it('returns cover and media count from product relations', async () => {
+    const qb = createQueryBuilderMock();
+    const product = {
+      id: 'product-1',
+      shop: { logoMedia: null },
+      media: [
+        { role: 'COVER', media: { storageKey: 'cover.jpg' } },
+        { role: 'GALLERY', media: { storageKey: 'other.jpg' } },
+      ],
+    };
+    mockedPaginate.mockResolvedValue({
+      data: [product],
+      meta: {} as never,
+      links: {} as never,
+    } as never);
+    const service = new ProductService(
+      { createQueryBuilder: jest.fn().mockReturnValue(qb) } as never,
+      {} as never,
+      { manager: {} } as DataSource,
+      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
+      { record: jest.fn() } as never,
+    );
+    const result = await service.findAll({ path: '/api/products' });
+    expect(result.data[0]).toMatchObject({
+      coverUrl: 'https://public.test/cover.jpg',
+      mediaCount: 2,
+    });
+  });
+
+  it('filters managed products by the current shop', async () => {
     const qb = createQueryBuilderMock();
     const productRepo = {
       createQueryBuilder: jest.fn().mockReturnValue(qb),
     } as unknown as Repository<Product>;
-
     const service = new ProductService(
       productRepo,
       {} as Repository<Category>,
-      {} as Repository<Shop>,
-      {} as Repository<ShopMember>,
       { manager: {} } as DataSource,
-      {} as never,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
       { record: jest.fn() } as never,
     );
-
-    await service.findAll({ path: '/api/products' }, 202);
-
-    expect(qb.innerJoin).toHaveBeenCalledWith(
-      PickupLocation,
-      'pickupLocation',
-      'pickupLocation.shopId = product.shopId AND pickupLocation.provinceId = :provinceId',
-      { provinceId: 202 },
-    );
-    expect(mockedPaginate).toHaveBeenCalledTimes(1);
+    await service.findMine('shop-1', { path: '/api/products/me' });
+    expect(qb.where).toHaveBeenCalledWith('product.shopId = :shopId', {
+      shopId: 'shop-1',
+    });
   });
 
-  it('does not join PickupLocation when provinceId is omitted', async () => {
+  it('passes the shop province filter to paginate', async () => {
     const qb = createQueryBuilderMock();
     const productRepo = {
       createQueryBuilder: jest.fn().mockReturnValue(qb),
     } as unknown as Repository<Product>;
-
     const service = new ProductService(
       productRepo,
       {} as Repository<Category>,
-      {} as Repository<Shop>,
-      {} as Repository<ShopMember>,
       { manager: {} } as DataSource,
-      {} as never,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
       { record: jest.fn() } as never,
     );
-
-    await service.findAll({ path: '/api/products' });
-
-    expect(qb.innerJoin).not.toHaveBeenCalled();
+    const query = {
+      path: '/api/products',
+      filter: { 'shop.pickupLocation.provinceId': '202' },
+    };
+    await service.findAll(query);
+    expect(mockedPaginate).toHaveBeenCalledWith(
+      query,
+      qb,
+      expect.objectContaining({
+        filterableColumns: expect.objectContaining({
+          'shop.pickupLocation.provinceId': expect.any(Array),
+        }),
+      }),
+    );
   });
 
-  it('validates optionalProvinceIdSchema and exports JSON-schema-compatible OpenAPI schemas', () => {
-    expect(optionalProvinceIdSchema.parse(undefined)).toBeUndefined();
-    expect(optionalProvinceIdSchema.parse('202')).toBe(202);
-    expect(optionalProvinceIdSchema.safeParse('0').success).toBe(false);
-    expect(optionalProvinceIdSchema.safeParse('-5').success).toBe(false);
-    expect(optionalProvinceIdSchema.safeParse('abc').success).toBe(false);
-
+  it('exports JSON-schema-compatible OpenAPI schemas', () => {
     for (const schema of [
-      optionalProvinceIdSchema,
       suggestDescriptionSchema,
       suggestDescriptionResponseSchema,
     ]) {

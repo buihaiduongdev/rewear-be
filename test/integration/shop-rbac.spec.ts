@@ -168,18 +168,16 @@ describe('Shop permissions', () => {
     const products = new ProductService(
       db.getRepository(Product),
       db.getRepository(Category),
-      db.getRepository(Shop),
-      db.getRepository(ShopMember),
       db,
-      authorization,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      new OutboxService(),
+      {} as never,
     );
     const product = await products.create(staff.id, {
       shopId: shop.id,
+      categoryId: seed.categories[0].id,
       title: 'Staff product',
     });
-    expect((await products.findManagedProduct(product.id)).id).toBe(product.id);
+    expect((await products.findManaged(product.id)).id).toBe(product.id);
     await expect(
       authorization.authorize(staff.id, shop.id, 'product.update'),
     ).resolves.toBeUndefined();

@@ -24,11 +24,9 @@ import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductModeration } from '@/modules/product-moderation/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
@@ -90,7 +88,6 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     );
     await db.getRepository(ProductModeration).save({
       productId: product.id,
-      status: ProductModerationStatus.APPROVED,
       version: 1,
       reason: null,
     });

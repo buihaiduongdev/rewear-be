@@ -6,7 +6,7 @@ import {
 
 import z from 'zod';
 
-import type { SuggestDescriptionInput } from './schemas/product-input.schema';
+import type { SuggestDescriptionInput } from './schemas/product.schema';
 import type { SuggestDescriptionResponse } from './schemas/product.schema';
 
 const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta';

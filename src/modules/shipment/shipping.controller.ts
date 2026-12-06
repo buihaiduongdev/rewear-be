@@ -1,7 +1,7 @@
 import { Body, Controller, Param, Patch } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
-import { CurrentUser, Serialize } from '@/common/decorators';
+import { CurrentShopId, CurrentUser, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { shippingPackageSchema } from '@/common/schemas/shipping-package.schema';
 import type { ShippingPackage } from '@/common/schemas/shipping-package.schema';
@@ -22,9 +22,15 @@ export class ShippingController {
   @Serialize(productSchema)
   updatePackage(
     @CurrentUser() user: User,
+    @CurrentShopId() shopId: string,
     @Param('productId', { schema: uuidSchema }) id: string,
     @Body({ schema: shippingPackageSchema }) input: ShippingPackage,
   ) {
-    return this.productService.update(id, user.id, { shippingPackage: input });
+    return this.productService.update(
+      id,
+      user.id,
+      { shippingPackage: input },
+      shopId,
+    );
   }
 }

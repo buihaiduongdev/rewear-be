@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { CategoryFactory } from '@/database/factories/category.factory';
+import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
@@ -14,12 +15,13 @@ import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
 import { MediaRole, MediaType } from '@/modules/media/enums';
+import { ProductModerationService } from '@/modules/product-moderation/product-moderation.service';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
 import { ProductService } from '@/modules/product/product.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { PickupLocationService } from '@/modules/shipment/pickup-location.service';
-import { Shop, ShopMember } from '@/modules/shop/entities';
+import { ShopMember } from '@/modules/shop/entities';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
@@ -75,15 +77,18 @@ describe('commerce behavior with PostgreSQL', () => {
       .getRepository(ShopMember)
       .save(memberFactory.build({ shopId: shop.id, userId: seller.id }));
 
+    const moderationService = new ProductModerationService(
+      db.getRepository(Product),
+      db,
+      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
+      new OutboxService(),
+    );
     const products = new ProductService(
       db.getRepository(Product),
       db.getRepository(Category),
-      db.getRepository(Shop),
-      db.getRepository(ShopMember),
       db,
-      new AuthorizationService(db),
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      new OutboxService(),
+      moderationService,
     );
     const product = await products.create(seller.id, {
       shopId: shop.id,
@@ -94,6 +99,15 @@ describe('commerce behavior with PostgreSQL', () => {
       price: 250000,
       measurements: {},
     });
+
+    await expect(
+      products.update(
+        product.id,
+        seller.id,
+        { title: 'Wrong shop' },
+        randomUUID(),
+      ),
+    ).rejects.toThrow('Could not find');
 
     for (const [sortOrder, angle] of ['FRONT', 'BACK', 'LABEL'].entries()) {
       const media = await db.getRepository(Media).save({
@@ -113,11 +127,16 @@ describe('commerce behavior with PostgreSQL', () => {
       });
     }
 
-    const pending = await products.submit(product.id);
+    const pending = await moderationService.submit(product.id);
     expect(pending.status).toBe(ProductStatus.PENDING_REVIEW);
-    const firstReview = await products.findModeration(product.id);
+    const firstReview = await moderationService.findModeration(product.id);
     await expect(
-      products.update(product.id, seller.id, { title: 'Changed jacket' }),
+      products.update(
+        product.id,
+        seller.id,
+        { title: 'Changed jacket' },
+        shop.id,
+      ),
     ).rejects.toThrow('This product cannot be edited in its current state');
     await expect(
       new AuthorizationService(db).authorize(
@@ -126,34 +145,37 @@ describe('commerce behavior with PostgreSQL', () => {
         'product.update',
       ),
     ).rejects.toThrow('Shop permission denied');
-    const cancelled = await products.cancelSubmission(product.id);
+    const cancelled = await moderationService.cancelSubmission(product.id);
     expect(cancelled.status).toBe(ProductStatus.DRAFT);
-    await products.submit(product.id);
-    const secondReview = await products.findModeration(product.id);
+    await moderationService.submit(product.id);
+    const secondReview = await moderationService.findModeration(product.id);
     expect(secondReview.id).toBe(firstReview.id);
     expect(secondReview.version).toBeGreaterThan(firstReview.version);
     await expect(
-      products.moderate(product.id, admin.id, {
+      moderationService.moderate(product.id, admin.id, {
         version: firstReview.version,
         decision: 'APPROVE',
       }),
     ).rejects.toThrow('The submitted review is no longer current');
-    const rejected = await products.moderate(product.id, admin.id, {
+    const rejected = await moderationService.moderate(product.id, admin.id, {
       version: secondReview.version,
       decision: 'REJECT',
       reason: 'Ảnh chưa rõ',
     });
     expect(rejected.status).toBe(ProductStatus.REJECTED);
-    expect((await products.findModeration(product.id)).reason).toBe(
+    expect((await moderationService.findModeration(product.id)).reason).toBe(
       'Ảnh chưa rõ',
     );
-    await products.update(product.id, seller.id, {
-      title: 'Denim jacket updated',
-    });
-    await products.submit(product.id);
-    const finalReview = await products.findModeration(product.id);
+    await products.update(
+      product.id,
+      seller.id,
+      { title: 'Denim jacket updated' },
+      shop.id,
+    );
+    await moderationService.submit(product.id);
+    const finalReview = await moderationService.findModeration(product.id);
     expect(finalReview.reason).toBeNull();
-    const published = await products.moderate(product.id, admin.id, {
+    const published = await moderationService.moderate(product.id, admin.id, {
       version: finalReview.version,
       decision: 'APPROVE',
     });
@@ -258,5 +280,92 @@ describe('commerce behavior with PostgreSQL', () => {
     expect(
       await db.getRepository(PickupLocation).countBy({ shopId: shop.id }),
     ).toBe(1);
+  });
+
+  it('paginates products with multiple media without duplicates', async () => {
+    const category = await db
+      .getRepository(Category)
+      .save(new CategoryFactory().build());
+    const shop = await createShopWithLogo(db, new ShopFactory().build());
+    const logo = await db
+      .getRepository(Media)
+      .findOneByOrFail({ id: shop.logoMediaId });
+    const products = await db.getRepository(Product).save([
+      new ProductFactory().build({
+        categoryId: category.id,
+        shopId: shop.id,
+      }),
+      new ProductFactory().build({
+        categoryId: category.id,
+        shopId: shop.id,
+      }),
+    ]);
+    for (let i = 0; i < 3; i++) {
+      const media = await db.getRepository(Media).save({
+        uploadedById: logo.uploadedById,
+        storageKey: `pagination-${randomUUID()}.jpg`,
+        visibility: 'public',
+        mediaType: MediaType.IMAGE,
+        mimeType: 'image/jpeg',
+        sizeBytes: 1024,
+        isAttached: true,
+      });
+      await db.getRepository(ProductMedia).save({
+        productId: products[0].id,
+        mediaId: media.id,
+        role: i === 0 ? MediaRole.COVER : MediaRole.GALLERY,
+        sortOrder: i,
+      });
+    }
+    const service = new ProductService(
+      db.getRepository(Product),
+      db.getRepository(Category),
+      db,
+      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
+      {} as never,
+    );
+    await db.getRepository(PickupLocation).save({
+      shopId: shop.id,
+      contactName: 'Seller',
+      phone: '0912345678',
+      addressLine1: 'Test street',
+      provinceId: 202,
+      provinceName: 'HCM',
+      districtId: 1442,
+      districtName: 'District',
+      wardCode: '20101',
+      wardName: 'Ward',
+    });
+    const matching = await service.findAll({
+      path: '/products',
+      filter: { 'shop.pickupLocation.provinceId': '$eq:202' },
+    });
+    const otherProvince = await service.findAll({
+      path: '/products',
+      filter: { 'shop.pickupLocation.provinceId': '$eq:201' },
+    });
+    expect(matching.meta.totalItems).toBe(2);
+    expect(otherProvince.meta.totalItems).toBe(0);
+    const first = await service.findAll({
+      path: '/products',
+      page: 1,
+      limit: 1,
+    });
+    const second = await service.findAll({
+      path: '/products',
+      page: 2,
+      limit: 1,
+    });
+    expect(first.meta.totalItems).toBe(2);
+    expect(second.meta.totalItems).toBe(2);
+    expect(new Set([...first.data, ...second.data].map((p) => p.id)).size).toBe(
+      2,
+    );
+    expect(
+      [...first.data, ...second.data].find((p) => p.id === products[0].id),
+    ).toMatchObject({
+      mediaCount: 3,
+      coverUrl: expect.stringContaining('pagination-'),
+    });
   });
 });

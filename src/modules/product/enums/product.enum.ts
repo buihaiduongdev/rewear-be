@@ -15,12 +15,3 @@ export enum ProductStatus {
   SOLD = 'SOLD',
   HIDDEN = 'HIDDEN',
 }
-
-export enum ProductModerationStatus {
-  DRAFT = 'DRAFT',
-  PENDING = 'PENDING',
-  APPROVED = 'APPROVED',
-  REJECTED = 'REJECTED',
-  CANCELLED = 'CANCELLED',
-  SUSPENDED = 'SUSPENDED',
-}

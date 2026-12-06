@@ -78,10 +78,8 @@ describe('ProductMediaService', () => {
   };
   const productService = {
     findOne: jest.fn(),
-    findPublishedMedia: jest.fn(),
-    findManagedProduct: jest.fn(),
+    findManaged: jest.fn(),
     assertEditable: jest.fn(),
-    lockProduct: jest.fn(),
     markContentChanged: jest.fn(),
   };
   const storageService = {
@@ -156,7 +154,7 @@ describe('ProductMediaService', () => {
 
   it('returns ordered media only after the public product lookup succeeds', async () => {
     const cover = makeLink(mediaId, MediaRole.COVER, 0);
-    productService.findPublishedMedia.mockResolvedValueOnce([cover]);
+    productService.findOne.mockResolvedValueOnce({ media: [cover] });
 
     await expect(service.findAll(productId)).resolves.toEqual([
       expect.objectContaining({ id: mediaId, role: MediaRole.COVER }),

@@ -1,9 +1,7 @@
 import { Column, Entity, JoinColumn, OneToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-
-import { ProductModerationStatus } from '../enums';
-import { Product } from './product.entity';
+import { Product } from '@/modules/product/entities/product.entity';
 
 @Entity('product_moderations')
 export class ProductModeration extends BaseEntity {
@@ -13,9 +11,6 @@ export class ProductModeration extends BaseEntity {
   @OneToOne(() => Product, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'productId' })
   product: Product;
-
-  @Column({ type: 'varchar', length: 20 })
-  status: ProductModerationStatus;
 
   @Column({ type: 'integer', default: 1 })
   version: number;
