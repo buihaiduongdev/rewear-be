@@ -30,12 +30,6 @@ const manager = {
 const service = new MediaService(
   repository as unknown as Repository<Media>,
   storage as unknown as StorageService,
-  {
-    storage: {
-      allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-      maxSizeBytes: 10 * 1024 * 1024,
-    },
-  } as never,
 );
 
 beforeEach(() => {

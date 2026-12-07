@@ -156,7 +156,6 @@ export class ChatService {
           manager,
           userId,
           input.mediaIds,
-          undefined,
           'private',
         )
       ).map(({ id: mediaId, mimeType, sizeBytes }) => ({

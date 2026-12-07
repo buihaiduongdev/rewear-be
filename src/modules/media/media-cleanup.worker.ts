@@ -8,9 +8,8 @@ import { StorageService } from '@/infrastructure/storage';
 const DAY = 24 * 60 * 60 * 1000;
 
 @Injectable()
-export class MediaUploadCleanupWorker {
-  private readonly logger = new Logger(MediaUploadCleanupWorker.name);
-  private running = false;
+export class MediaCleanupWorker {
+  private readonly logger = new Logger(MediaCleanupWorker.name);
 
   constructor(
     private readonly db: DataSource,
@@ -19,8 +18,6 @@ export class MediaUploadCleanupWorker {
 
   @Interval(DAY)
   async run() {
-    if (this.running) return;
-    this.running = true;
     try {
       const claimed = await this.db.transaction(async (manager) => {
         const rows: Array<{
@@ -56,8 +53,6 @@ export class MediaUploadCleanupWorker {
       }
     } catch {
       this.logger.error('Media upload cleanup failed; will retry later');
-    } finally {
-      this.running = false;
     }
   }
 }

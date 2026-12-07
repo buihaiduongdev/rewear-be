@@ -37,7 +37,7 @@ describe('payout service authorization and UNC receipt attachment', () => {
     };
     const mediaService = {
       createUploadTicket: jest.fn().mockResolvedValue({
-        mediaId: MEDIA_ID,
+        id: MEDIA_ID,
         uploadUrl: 'https://r2.example/upload-unc',
         method: 'PUT',
         headers: { 'content-type': 'image/png' },
@@ -153,7 +153,6 @@ describe('payout service authorization and UNC receipt attachment', () => {
       manager,
       ADMIN_ID,
       MEDIA_ID,
-      undefined,
       'private',
     );
     expect(succeeded.status).toBe(PAYOUT_STATUS.SUCCEEDED);

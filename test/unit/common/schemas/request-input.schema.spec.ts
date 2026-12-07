@@ -13,7 +13,7 @@ import {
 import {
   createMediaUploadTicketSchema,
   reorderMediaSchema,
-} from '@/modules/media/schemas/media-input.schema';
+} from '@/modules/media/schemas/media.schema';
 import { moderateProductSchema } from '@/modules/moderation/schemas/moderation.schema';
 import { ProductCondition } from '@/modules/product/enums';
 import {

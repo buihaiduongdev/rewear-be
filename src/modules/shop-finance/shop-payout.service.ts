@@ -185,7 +185,7 @@ export class ShopPayoutService {
       visibility: 'private',
     });
     return {
-      id: ticket.mediaId,
+      id: ticket.id,
       uploadUrl: ticket.uploadUrl,
       method: ticket.method,
       headers: ticket.headers,
@@ -488,7 +488,6 @@ export class ShopPayoutService {
           manager,
           actorId,
           requestedMediaId,
-          undefined,
           'private',
         );
         if (attachedMedia.mediaType !== MediaType.IMAGE) {

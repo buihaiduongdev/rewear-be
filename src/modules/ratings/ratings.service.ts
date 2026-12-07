@@ -177,7 +177,6 @@ export class RatingsService {
         manager,
         buyerId,
         mediaId,
-        undefined,
         'public',
       );
       const limit = file.mimeType.startsWith('image/')

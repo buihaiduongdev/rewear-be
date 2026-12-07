@@ -55,12 +55,6 @@ describe('Shop Owner application (PostgreSQL)', () => {
     uploads = new MediaService(
       db.getRepository(Media),
       storage as unknown as StorageService,
-      {
-        storage: {
-          allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-          maxSizeBytes: 10 * 1024 * 1024,
-        },
-      } as never,
     );
     const outbox = new OutboxService();
     service = new ShopKycService(
@@ -107,7 +101,7 @@ describe('Shop Owner application (PostgreSQL)', () => {
         sizeBytes: 1024,
         visibility: 'private',
       });
-      docs.push(ticket.mediaId);
+      docs.push(ticket.id);
     }
     const input = {
       identity: {
@@ -222,7 +216,7 @@ describe('Shop Owner application (PostgreSQL)', () => {
     });
     await shops.update(f.shop.id, f.owner.id, {
       name: 'Updated Supplement Shop',
-      logoMediaId: newLogoTicket.mediaId,
+      logoMediaId: newLogoTicket.id,
     });
 
     const oldLogo = await db
@@ -238,11 +232,11 @@ describe('Shop Owner application (PostgreSQL)', () => {
     });
     const resubmitted = await service.submit(f.owner.id, f.shop.id, {
       ...f.input,
-      frontMediaId: replacement.mediaId,
+      frontMediaId: replacement.id,
     });
     expect(resubmitted.submittedAt).toBeInstanceOf(Date);
     expect(resubmitted.documents.map((doc) => doc.id)).toContain(
-      replacement.mediaId,
+      replacement.id,
     );
     const oldImage = await db.getRepository(Media).findOneByOrFail({
       id: f.docs[0],
@@ -260,7 +254,7 @@ describe('Shop Owner application (PostgreSQL)', () => {
     });
     const pending = await shops.create(f.buyer.id, {
       name: 'New applicant Shop',
-      logoMediaId: logo.mediaId,
+      logoMediaId: logo.id,
     });
     expect(pending.status).toBe(ShopStatus.INACTIVE);
     await expect(shops.findOne(pending.id)).rejects.toThrow('Could not find');

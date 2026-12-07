@@ -62,8 +62,8 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
         expiresAt: new Date(Date.now() + 60000),
       };
     },
-    async createUploadTicket({ keyPrefix, extension, contentType, sizeBytes }) {
-      const key = `${keyPrefix}/${randomUUID()}.${extension}`;
+    async createUploadTicket({ keyPrefix, contentType, sizeBytes }) {
+      const key = `${keyPrefix}/${randomUUID()}`;
       return {
         key,
         uploadUrl: `https://storage.example.test/${key}`,

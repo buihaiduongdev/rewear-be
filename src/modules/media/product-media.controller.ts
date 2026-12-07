@@ -18,18 +18,17 @@ import { PublicAccess } from '@/modules/authorization/decorators/public-access.d
 import { User } from '@/modules/user/entities';
 
 import { ProductMediaService } from './product-media.service';
-import { mediaListSchema, mediaSchema } from './schemas';
 import {
+  type ConfirmMediaUploadInput,
   confirmMediaUploadSchema,
+  mediaListSchema,
+  mediaSchema,
+  type ProductMediaView,
+  type ReorderMediaInput,
   reorderMediaSchema,
-  updateMediaMetadataSchema,
-} from './schemas/media-input.schema';
-import type {
-  ConfirmMediaUploadInput,
-  ReorderMediaInput,
-  UpdateMediaMetadataInput,
-} from './schemas/media-input.schema';
-import type { ProductMediaView } from './types/product-media.type';
+  type UpdateMediaAngleInput,
+  updateMediaAngleSchema,
+} from './schemas';
 
 @ApiTags('Product media')
 @Controller('products/:productId/media')
@@ -50,31 +49,24 @@ export class ProductMediaController {
   @ApiBearerAuth()
   @Serialize(mediaListSchema)
   findForManagement(
-    @CurrentShopId() shopId: string | undefined,
+    @CurrentShopId() shopId: string,
     @Param('productId', { schema: uuidSchema }) productId: string,
   ) {
-    return this.mediaService.findForManagement(productId, shopId);
+    return this.mediaService.findAll(productId, { shopId });
   }
 
   @RequirePermission(SHOP_PERMISSIONS.PRODUCT_UPDATE)
-  @Patch(':mediaId/metadata')
+  @Patch(':mediaId/angle')
   @ApiBearerAuth()
   @Serialize(mediaSchema)
-  updateMetadata(
-    @CurrentShopId() shopId: string | undefined,
-    @CurrentUser() user: User,
+  updateAngle(
+    @CurrentShopId() shopId: string,
     @Param('productId', { schema: uuidSchema }) productId: string,
     @Param('mediaId', { schema: uuidSchema }) mediaId: string,
-    @Body({ schema: updateMediaMetadataSchema })
-    input: UpdateMediaMetadataInput,
+    @Body({ schema: updateMediaAngleSchema })
+    input: UpdateMediaAngleInput,
   ) {
-    return this.mediaService.updateMetadata(
-      productId,
-      mediaId,
-      user.id,
-      input,
-      shopId,
-    );
+    return this.mediaService.updateAngle(productId, mediaId, input, shopId);
   }
 
   @RequirePermission(SHOP_PERMISSIONS.PRODUCT_UPDATE)
@@ -82,7 +74,7 @@ export class ProductMediaController {
   @ApiBearerAuth()
   @Serialize(mediaSchema, { status: HttpStatus.CREATED })
   confirmUpload(
-    @CurrentShopId() shopId: string | undefined,
+    @CurrentShopId() shopId: string,
     @CurrentUser() currentUser: User,
     @Param('productId', { schema: uuidSchema }) productId: string,
     @Body({ schema: confirmMediaUploadSchema }) input: ConfirmMediaUploadInput,
@@ -100,12 +92,11 @@ export class ProductMediaController {
   @ApiBearerAuth()
   @Serialize(mediaListSchema)
   reorder(
-    @CurrentShopId() shopId: string | undefined,
-    @CurrentUser() currentUser: User,
+    @CurrentShopId() shopId: string,
     @Param('productId', { schema: uuidSchema }) productId: string,
     @Body({ schema: reorderMediaSchema }) input: ReorderMediaInput,
   ): Promise<ProductMediaView[]> {
-    return this.mediaService.reorder(productId, currentUser.id, input, shopId);
+    return this.mediaService.reorder(productId, input, shopId);
   }
 
   @RequirePermission(SHOP_PERMISSIONS.PRODUCT_UPDATE)
@@ -113,7 +104,7 @@ export class ProductMediaController {
   @ApiBearerAuth()
   @Serialize(mediaSchema)
   setCover(
-    @CurrentShopId() shopId: string | undefined,
+    @CurrentShopId() shopId: string,
     @Param('productId', { schema: uuidSchema }) productId: string,
     @Param('mediaId', { schema: uuidSchema }) mediaId: string,
   ): Promise<ProductMediaView> {
@@ -125,11 +116,10 @@ export class ProductMediaController {
   @ApiBearerAuth()
   @Serialize(mediaListSchema)
   delete(
-    @CurrentShopId() shopId: string | undefined,
-    @CurrentUser() currentUser: User,
+    @CurrentShopId() shopId: string,
     @Param('productId', { schema: uuidSchema }) productId: string,
     @Param('mediaId', { schema: uuidSchema }) mediaId: string,
   ): Promise<ProductMediaView[]> {
-    return this.mediaService.delete(productId, mediaId, currentUser.id, shopId);
+    return this.mediaService.delete(productId, mediaId, shopId);
   }
 }
