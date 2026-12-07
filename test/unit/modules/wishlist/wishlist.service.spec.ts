@@ -71,7 +71,8 @@ describe('WishlistService', () => {
         status: ProductStatus.ACTIVE,
         size: 'L',
         color: 'Beige',
-        shop: { id: 'shop-1', name: 'Vintage Shop' },
+        shop: { id: 'shop-1', name: 'Vintage Shop', status: 'ACTIVE' },
+        category: { id: 'category-1', isActive: true },
         media: [
           {
             role: MediaRole.COVER,

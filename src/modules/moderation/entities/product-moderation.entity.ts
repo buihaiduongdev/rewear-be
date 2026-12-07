@@ -3,7 +3,7 @@ import { Column, Entity, JoinColumn, OneToOne } from 'typeorm';
 import { BaseEntity } from '@/common/entities';
 import { Product } from '@/modules/product/entities/product.entity';
 
-@Entity('product_moderations')
+@Entity('moderations')
 export class ProductModeration extends BaseEntity {
   @Column('uuid')
   productId: string;

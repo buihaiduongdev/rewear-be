@@ -8,10 +8,18 @@ export enum ProductCondition {
 export enum ProductStatus {
   DRAFT = 'DRAFT',
   PENDING_REVIEW = 'PENDING_REVIEW',
-  REJECTED = 'REJECTED',
   SUSPENDED = 'SUSPENDED',
   ACTIVE = 'ACTIVE',
   HELD = 'HELD',
   SOLD = 'SOLD',
-  HIDDEN = 'HIDDEN',
+  INACTIVE = 'INACTIVE',
+}
+
+export enum ProductEvent {
+  EDIT = 'EDIT',
+  SUBMIT = 'SUBMIT',
+  CANCEL = 'CANCEL',
+  APPROVE = 'APPROVE',
+  REJECT = 'REJECT',
+  SUSPEND = 'SUSPEND',
 }

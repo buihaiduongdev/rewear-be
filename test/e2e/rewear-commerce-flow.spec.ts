@@ -460,7 +460,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       .set('x-shop-id', shop.id)
       .expect(403);
     await request(server)
-      .get(`/api/product-moderations/${productId}/record`)
+      .get(`/api/moderations/${productId}`)
       .set('x-test-user', buyer.id)
       .set('x-shop-id', shop.id)
       .expect(403);
@@ -493,28 +493,28 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
         .expect(201);
     }
 
-    const submitted = await request(server)
-      .post(`/api/product-moderations/${productId}/submit`)
+    await request(server)
+      .post(`/api/moderations/${productId}/submit`)
       .set('x-test-user', seller.id)
       .set('x-shop-id', shop.id)
       .send({})
+      .expect(204);
+    const submitted = await request(server)
+      .get(`/api/moderations/${productId}`)
+      .set('x-test-user', admin.id)
       .expect(200);
     expect(submitted.body.data.status).toBe(ProductStatus.PENDING_REVIEW);
     await request(server)
-      .get(`/api/product-moderations/shop/${productId}`)
+      .get(`/api/moderations/shop/${productId}`)
       .set('x-test-user', seller.id)
       .set('x-shop-id', shop.id)
       .expect(200);
     await request(server)
-      .get(`/api/product-moderations/${productId}`)
-      .set('x-test-user', admin.id)
-      .expect(200);
-    await request(server)
-      .get('/api/product-moderations')
+      .get('/api/moderations')
       .set('x-test-user', buyer.id)
       .expect(403);
     const queue = await request(server)
-      .get('/api/product-moderations')
+      .get('/api/moderations')
       .set('x-test-user', admin.id)
       .expect(200);
     expect(
@@ -530,28 +530,34 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       .send({ title: 'Edited while pending' })
       .expect(409);
     await request(server)
-      .post(`/api/product-moderations/${productId}/cancel-submission`)
+      .post(`/api/moderations/${productId}/cancel-submission`)
       .set('x-test-user', seller.id)
       .set('x-shop-id', shop.id)
       .send({})
-      .expect(200);
+      .expect(204);
     await request(server)
-      .post(`/api/product-moderations/${productId}/submit`)
+      .post(`/api/moderations/${productId}/submit`)
       .set('x-test-user', seller.id)
       .set('x-shop-id', shop.id)
       .send({})
-      .expect(200);
+      .expect(204);
 
     const review = await request(server)
-      .get(`/api/product-moderations/${productId}/record`)
+      .get(`/api/moderations/${productId}`)
       .set('x-test-user', admin.id)
       .set('x-shop-id', shop.id)
       .expect(200);
-    const approved = await request(server)
-      .post(`/api/product-moderations/${productId}/decision`)
+    await request(server)
+      .post(`/api/moderations/${productId}/decision`)
       .set('x-test-user', admin.id)
       .set('x-shop-id', shop.id)
-      .send({ version: review.body.data.version, decision: 'APPROVE' })
+      .send({
+        version: review.body.data.moderation.version,
+        decision: 'APPROVE',
+      })
+      .expect(204);
+    const approved = await request(server)
+      .get(`/api/products/${productId}`)
       .expect(200);
     expect(approved.body.data.status).toBe(ProductStatus.ACTIVE);
 

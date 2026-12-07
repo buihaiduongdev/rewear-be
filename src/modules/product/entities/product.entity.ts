@@ -6,12 +6,14 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  OneToOne,
 } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import type { ShippingPackage } from '@/common/schemas/shipping-package.schema';
 import { Category } from '@/modules/category/entities';
 import type { ProductMedia } from '@/modules/media/entities';
+import type { ProductModeration } from '@/modules/moderation/entities';
 import { Shop } from '@/modules/shop/entities';
 
 import { ProductCondition, ProductStatus } from '../enums';
@@ -95,6 +97,9 @@ export class Product extends BaseEntity {
   @Index('IDX_products_reserved_order')
   @Column({ type: 'uuid', nullable: true })
   reservedOrderId: string | null;
+
+  @OneToOne('ProductModeration', 'product')
+  moderation?: ProductModeration | null;
 
   @OneToMany('ProductMedia', 'product')
   media?: ProductMedia[];

@@ -1,33 +1,35 @@
 import {
-  BadRequestException,
-  ConflictException,
   Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { type Paginated, type PaginateQuery } from 'nestjs-paginate';
-import { DataSource, EntityManager, Repository } from 'typeorm';
+import { paginate, type Paginated, type PaginateQuery } from 'nestjs-paginate';
+import { DataSource, type FindOptionsWhere, Repository } from 'typeorm';
 
+import { AiInfrastructureService } from '@/infrastructure/ai/ai-infrastructure.service';
 import { StorageService } from '@/infrastructure/storage';
+import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
 import { Category } from '@/modules/category/entities';
-import { ProductModeration } from '@/modules/product-moderation/entities';
-import { ProductModerationService } from '@/modules/product-moderation/product-moderation.service';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 
-import { Product } from './entities';
-import { ProductStatus } from './enums';
 import {
-  createProductQueryBuilder,
-  findManagedProduct,
-  paginateProducts,
-} from './product-query';
+  MAX_PRODUCT_DESCRIPTION_LENGTH,
+  PRODUCT_DESCRIPTION_INSTRUCTIONS,
+} from './constants/product.constant';
+import { Product } from './entities';
+import { ProductEvent, ProductStatus } from './enums';
+import { transitionProduct } from './machines/product.machine';
+import { PRODUCT_PAGINATION_CONFIG } from './pagination.config';
 import {
   type CreateProductInput,
   type ProductView,
+  type SuggestDescriptionInput,
+  type SuggestDescriptionResponse,
   toProductResponse,
   type UpdateProductInput,
-  type UpdateProductStatusInput,
 } from './schemas';
 
 @Injectable()
@@ -39,38 +41,57 @@ export class ProductService {
     private readonly categoryRepository: Repository<Category>,
     private readonly dataSource: DataSource,
     private readonly storage: StorageService,
-    private readonly moderationService: ProductModerationService,
+    private readonly aiInfrastructureService: AiInfrastructureService,
   ) {}
 
-  findAll(query: PaginateQuery): Promise<Paginated<ProductView>> {
-    const queryBuilder = createProductQueryBuilder(this.productRepository)
-      .where('product.status = :status', { status: ProductStatus.ACTIVE })
-      .andWhere('category.isActive = true')
-      .andWhere('shop.status = :shopStatus', {
-        shopStatus: ShopStatus.ACTIVE,
-      });
-
-    return paginateProducts(queryBuilder, query, this.storage);
-  }
-
-  findMine(
-    shopId: string,
+  async findAll(
     query: PaginateQuery,
+    shopId?: string,
   ): Promise<Paginated<ProductView>> {
-    const queryBuilder = createProductQueryBuilder(
-      this.productRepository,
-    ).where('product.shopId = :shopId', { shopId });
-    return paginateProducts(queryBuilder, query, this.storage);
+    const builder = this.productRepository
+      .createQueryBuilder('product')
+      .leftJoinAndSelect('product.category', 'category')
+      .leftJoinAndSelect('product.shop', 'shop')
+      .leftJoinAndSelect('shop.logoMedia', 'shopLogo')
+      .leftJoinAndSelect('product.media', 'productMedia')
+      .leftJoinAndSelect('productMedia.media', 'media');
+
+    if (shopId !== undefined) {
+      builder.where('product.shopId = :shopId', { shopId });
+    } else {
+      builder
+        .where('product.status = :status', { status: ProductStatus.ACTIVE })
+        .andWhere('category.isActive = true')
+        .andWhere('shop.status = :shopStatus', {
+          shopStatus: ShopStatus.ACTIVE,
+        });
+    }
+
+    const result = await paginate(query, builder, PRODUCT_PAGINATION_CONFIG);
+    return {
+      ...result,
+      data: result.data.map((product) =>
+        toProductResponse(product, this.storage),
+      ),
+    };
   }
 
-  async findOne(id: string): Promise<ProductView> {
+  async findOne(
+    id: string,
+    scope: 'public' | 'internal' | { shopId?: string } = 'public',
+  ): Promise<ProductView> {
+    const where: FindOptionsWhere<Product> = { id };
+    if (scope === 'public') {
+      where.status = ProductStatus.ACTIVE;
+      where.category = { isActive: true };
+      where.shop = { status: ShopStatus.ACTIVE };
+    } else if (typeof scope === 'object') {
+      if (!scope.shopId) throw new NotFoundException('Product not found');
+      where.shopId = scope.shopId;
+    }
+
     const product = await this.productRepository.findOneOrFail({
-      where: {
-        id,
-        status: ProductStatus.ACTIVE,
-        category: { isActive: true },
-        shop: { status: ShopStatus.ACTIVE },
-      },
+      where,
       relations: {
         category: true,
         shop: { logoMedia: true },
@@ -78,10 +99,6 @@ export class ProductService {
       },
     });
     return toProductResponse(product, this.storage);
-  }
-
-  findManaged(id: string, shopId?: string): Promise<ProductView> {
-    return findManagedProduct(this.productRepository, id, this.storage, shopId);
   }
 
   async create(
@@ -92,14 +109,12 @@ export class ProductService {
       id: input.categoryId,
       isActive: true,
     });
-    const product = await this.dataSource.transaction(async (manager) => {
-      await manager.findOneByOrFail(Shop, {
-        id: input.shopId,
-        status: ShopStatus.ACTIVE,
-      });
-      return manager.save(Product, input);
+    await this.productRepository.manager.findOneByOrFail(Shop, {
+      id: input.shopId,
+      status: ShopStatus.ACTIVE,
     });
-    return this.findManaged(product.id);
+    const product = await this.productRepository.save(input);
+    return this.findOne(product.id, 'internal');
   }
 
   async update(
@@ -108,93 +123,89 @@ export class ProductService {
     input: UpdateProductInput,
     shopId: string,
   ): Promise<ProductView> {
+    if (input.categoryId) {
+      await this.categoryRepository.findOneByOrFail({
+        id: input.categoryId,
+        isActive: true,
+      });
+    }
+
     await this.dataSource.transaction(async (manager) => {
       const product = await manager.findOneOrFail(Product, {
         where: { id, ...(shopId && { shopId }) },
         lock: { mode: 'pessimistic_write' },
       });
-      this.assertEditable(product);
-      if (input.categoryId)
-        await manager.findOneByOrFail(Category, {
-          id: input.categoryId,
-          isActive: true,
-        });
-      const isPublished = [ProductStatus.ACTIVE, ProductStatus.HIDDEN].includes(
+      product.status = transitionProduct(
         product.status,
+        { type: ProductEvent.EDIT },
+        'This product cannot be edited in its current state',
       );
       manager.merge(Product, product, input);
-      if (isPublished) {
-        const missingRequired =
-          !product.title ||
-          !product.categoryId ||
-          !product.condition ||
-          !product.description?.trim() ||
-          !product.price ||
-          product.price <= 0;
-        if (missingRequired) {
-          throw new BadRequestException(
-            'Title, category, condition, description and a positive price are required',
-          );
-        }
-        await this.moderationService.queueForReview(manager, product);
-        return;
-      }
-      await this.markContentChanged(manager, product);
-    });
-    return this.findManaged(id);
-  }
-
-  async updateStatus(
-    id: string,
-    userId: string,
-    input: UpdateProductStatusInput,
-    shopId?: string,
-  ): Promise<ProductView> {
-    await this.dataSource.transaction(async (manager) => {
-      const product = await manager.findOneOrFail(Product, {
-        where: { id, ...(shopId && { shopId }) },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (
-        ![ProductStatus.ACTIVE, ProductStatus.HIDDEN].includes(product.status)
-      ) {
-        throw new ConflictException(
-          'Only an approved listing can be hidden or reactivated',
-        );
-      }
-      if (input.status === ProductStatus.ACTIVE)
-        await this.moderationService.validateForPublication(manager, product);
-      product.status = input.status;
       await manager.save(Product, product);
     });
-    return this.findManaged(id);
+    return this.findOne(id, 'internal');
   }
 
-  assertEditable(product: Product): void {
-    const productIsNotEditable = [
-      ProductStatus.HELD,
-      ProductStatus.SOLD,
-      ProductStatus.SUSPENDED,
-      ProductStatus.PENDING_REVIEW,
-    ].includes(product.status);
-    if (productIsNotEditable) {
-      throw new ConflictException(
-        'This product cannot be edited in its current state',
+  async suggestProductDescription(
+    input: SuggestDescriptionInput,
+  ): Promise<SuggestDescriptionResponse> {
+    try {
+      const { rawResponse, modelName } =
+        await this.aiInfrastructureService.generate({
+          prompt: this.buildPrompt(input),
+          instructions: PRODUCT_DESCRIPTION_INSTRUCTIONS,
+        });
+      return {
+        description: rawResponse.slice(0, MAX_PRODUCT_DESCRIPTION_LENGTH),
+        model: modelName,
+      };
+    } catch {
+      throw new ServiceUnavailableException(
+        'AI description suggestion is currently unavailable',
       );
     }
   }
 
-  async markContentChanged(
-    manager: EntityManager,
-    product: Product,
-  ): Promise<void> {
-    this.assertEditable(product);
-    await manager.update(
-      ProductModeration,
-      { productId: product.id },
-      { reason: null },
-    );
-    product.status = ProductStatus.DRAFT;
-    await manager.save(Product, product);
+  static evaluateProductAvailability(
+    product?: Product | null,
+  ): CartAvailability {
+    if (
+      !product ||
+      product.shop?.status !== ShopStatus.ACTIVE ||
+      !product.category?.isActive
+    )
+      return CartAvailability.UNAVAILABLE;
+
+    if (product.status === ProductStatus.HELD) return CartAvailability.HELD;
+    if (product.status === ProductStatus.SOLD) return CartAvailability.SOLD;
+    if (product.status === ProductStatus.ACTIVE)
+      return CartAvailability.AVAILABLE;
+    return CartAvailability.UNAVAILABLE;
+  }
+
+  private buildPrompt(input: SuggestDescriptionInput): string {
+    const lines: string[] = [`Product name: ${input.title}`];
+
+    if (input.categoryName) lines.push(`Category: ${input.categoryName}`);
+    if (input.brand) lines.push(`Brand: ${input.brand}`);
+    if (input.condition) lines.push(`Condition: ${input.condition}`);
+    if (input.size) lines.push(`Size: ${input.size}`);
+    if (input.color) lines.push(`Color: ${input.color}`);
+    if (input.material) lines.push(`Material: ${input.material}`);
+
+    if (input.measurements && Object.keys(input.measurements).length > 0) {
+      const formatted = Object.entries(input.measurements)
+        .map(([key, value]) => `${key}: ${value}cm`)
+        .join(', ');
+      lines.push(`Measurements: ${formatted}`);
+    }
+
+    if (input.repairs) lines.push(`Repairs: ${input.repairs}`);
+    if (input.defects?.length) {
+      lines.push(`Defects: ${input.defects.join('; ')}`);
+    }
+    if (input.notes) lines.push(`Additional notes: ${input.notes}`);
+
+    return lines.join('\n');
   }
 }

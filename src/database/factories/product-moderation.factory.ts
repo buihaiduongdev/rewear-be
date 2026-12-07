@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import type { DeepPartial } from 'typeorm';
 
-import { ProductModeration } from '@/modules/product-moderation/entities';
+import { ProductModeration } from '@/modules/moderation/entities';
 
 import { BaseFactory } from './base.factory';
 

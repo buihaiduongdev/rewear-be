@@ -15,7 +15,7 @@ import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
 import { MediaRole, MediaType } from '@/modules/media/enums';
-import { ProductModerationService } from '@/modules/product-moderation/product-moderation.service';
+import { ModerationService } from '@/modules/moderation/moderation.service';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
 import { ProductService } from '@/modules/product/product.service';
@@ -77,18 +77,18 @@ describe('commerce behavior with PostgreSQL', () => {
       .getRepository(ShopMember)
       .save(memberFactory.build({ shopId: shop.id, userId: seller.id }));
 
-    const moderationService = new ProductModerationService(
-      db.getRepository(Product),
-      db,
-      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      new OutboxService(),
-    );
     const products = new ProductService(
       db.getRepository(Product),
       db.getRepository(Category),
       db,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      moderationService,
+      {} as never,
+    );
+    const moderationService = new ModerationService(
+      db.getRepository(Product),
+      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
+      new OutboxService(),
+      products,
     );
     const product = await products.create(seller.id, {
       shopId: shop.id,
@@ -127,9 +127,14 @@ describe('commerce behavior with PostgreSQL', () => {
       });
     }
 
-    const pending = await moderationService.submit(product.id);
-    expect(pending.status).toBe(ProductStatus.PENDING_REVIEW);
-    const firstReview = await moderationService.findModeration(product.id);
+    await moderationService.submit(product.id);
+    expect((await products.findOne(product.id, 'internal')).status).toBe(
+      ProductStatus.PENDING_REVIEW,
+    );
+    const firstReview = await moderationService.findOneForShop(
+      product.id,
+      shop.id,
+    );
     await expect(
       products.update(
         product.id,
@@ -145,10 +150,15 @@ describe('commerce behavior with PostgreSQL', () => {
         'product.update',
       ),
     ).rejects.toThrow('Shop permission denied');
-    const cancelled = await moderationService.cancelSubmission(product.id);
-    expect(cancelled.status).toBe(ProductStatus.DRAFT);
+    await moderationService.cancelSubmission(product.id);
+    expect((await products.findOne(product.id, 'internal')).status).toBe(
+      ProductStatus.DRAFT,
+    );
     await moderationService.submit(product.id);
-    const secondReview = await moderationService.findModeration(product.id);
+    const secondReview = await moderationService.findOneForShop(
+      product.id,
+      shop.id,
+    );
     expect(secondReview.id).toBe(firstReview.id);
     expect(secondReview.version).toBeGreaterThan(firstReview.version);
     await expect(
@@ -157,15 +167,17 @@ describe('commerce behavior with PostgreSQL', () => {
         decision: 'APPROVE',
       }),
     ).rejects.toThrow('The submitted review is no longer current');
-    const rejected = await moderationService.moderate(product.id, admin.id, {
+    await moderationService.moderate(product.id, admin.id, {
       version: secondReview.version,
       decision: 'REJECT',
       reason: 'Ảnh chưa rõ',
     });
-    expect(rejected.status).toBe(ProductStatus.REJECTED);
-    expect((await moderationService.findModeration(product.id)).reason).toBe(
-      'Ảnh chưa rõ',
+    expect((await products.findOne(product.id, 'internal')).status).toBe(
+      ProductStatus.DRAFT,
     );
+    expect(
+      (await moderationService.findOneForShop(product.id, shop.id)).reason,
+    ).toBe('Ảnh chưa rõ');
     await products.update(
       product.id,
       seller.id,
@@ -173,13 +185,18 @@ describe('commerce behavior with PostgreSQL', () => {
       shop.id,
     );
     await moderationService.submit(product.id);
-    const finalReview = await moderationService.findModeration(product.id);
+    const finalReview = await moderationService.findOneForShop(
+      product.id,
+      shop.id,
+    );
     expect(finalReview.reason).toBeNull();
-    const published = await moderationService.moderate(product.id, admin.id, {
+    await moderationService.moderate(product.id, admin.id, {
       version: finalReview.version,
       decision: 'APPROVE',
     });
-    expect(published.status).toBe(ProductStatus.ACTIVE);
+    expect((await products.findOne(product.id)).status).toBe(
+      ProductStatus.ACTIVE,
+    );
 
     const cart = new CartService(db, {
       getPublicUrl: (key: string) => `https://public.test/${key}`,

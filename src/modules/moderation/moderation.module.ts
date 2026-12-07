@@ -3,18 +3,20 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { StorageModule } from '@/infrastructure/storage';
 import { Product } from '@/modules/product/entities';
+import { ProductModule } from '@/modules/product/product.module';
 
 import { ProductModeration } from './entities';
-import { ProductModerationController } from './product-moderation.controller';
-import { ProductModerationService } from './product-moderation.service';
+import { ModerationController } from './moderation.controller';
+import { ModerationService } from './moderation.service';
 
 @Module({
   imports: [
     StorageModule,
+    ProductModule,
     TypeOrmModule.forFeature([Product, ProductModeration]),
   ],
-  controllers: [ProductModerationController],
-  providers: [ProductModerationService],
-  exports: [ProductModerationService],
+  controllers: [ModerationController],
+  providers: [ModerationService],
+  exports: [ModerationService],
 })
-export class ProductModerationModule {}
+export class ModerationModule {}

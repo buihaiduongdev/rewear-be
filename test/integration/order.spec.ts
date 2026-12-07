@@ -15,11 +15,11 @@ import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { ProductModeration } from '@/modules/moderation/entities';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { Product } from '@/modules/product/entities';
-import { ProductModeration } from '@/modules/product-moderation/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole, ShopStatus } from '@/modules/shop/enums';
@@ -420,7 +420,7 @@ describe('paid order acceptance with PostgreSQL', () => {
         ['moderation', 'missing-moderation', 'shop', 'category'].includes(
           change,
         )
-          ? ProductStatus.HIDDEN
+          ? ProductStatus.INACTIVE
           : change === 'suspended'
             ? ProductStatus.SUSPENDED
             : change === 'reserved'

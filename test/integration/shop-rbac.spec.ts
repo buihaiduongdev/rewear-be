@@ -177,7 +177,9 @@ describe('Shop permissions', () => {
       categoryId: seed.categories[0].id,
       title: 'Staff product',
     });
-    expect((await products.findManaged(product.id)).id).toBe(product.id);
+    expect((await products.findOne(product.id, 'internal')).id).toBe(
+      product.id,
+    );
     await expect(
       authorization.authorize(staff.id, shop.id, 'product.update'),
     ).resolves.toBeUndefined();

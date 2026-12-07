@@ -22,6 +22,7 @@ import {
   CoinReservation,
 } from '@/modules/coins/entities';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
 import { PaymentAttempt } from '@/modules/payment/entities';
@@ -29,7 +30,6 @@ import { PaymentRefund } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { Product } from '@/modules/product/entities';
-import { ProductModeration } from '@/modules/product-moderation/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';

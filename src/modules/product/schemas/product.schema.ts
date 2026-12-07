@@ -47,9 +47,6 @@ export const createProductSchema = z.strictObject({
 export const updateProductSchema = createProductSchema
   .omit({ shopId: true })
   .partial();
-export const updateProductStatusSchema = z.strictObject({
-  status: z.enum([ProductStatus.ACTIVE, ProductStatus.HIDDEN]),
-});
 export const suggestDescriptionSchema = z.strictObject({
   title: trimmedTextSchema.min(1).max(150),
   categoryName: trimmedTextSchema.min(1).max(100).optional(),
@@ -66,9 +63,6 @@ export const suggestDescriptionSchema = z.strictObject({
 
 export type CreateProductInput = z.output<typeof createProductSchema>;
 export type UpdateProductInput = z.output<typeof updateProductSchema>;
-export type UpdateProductStatusInput = z.output<
-  typeof updateProductStatusSchema
->;
 export type SuggestDescriptionInput = z.output<typeof suggestDescriptionSchema>;
 
 export const productSchema = z.object({

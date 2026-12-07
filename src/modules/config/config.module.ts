@@ -3,6 +3,7 @@ import { ConfigModule as NestConfigModule } from '@nestjs/config';
 
 import { ConfigService } from './config.service';
 import {
+  aiConfig,
   appConfig,
   authConfig,
   corsConfig,
@@ -20,6 +21,7 @@ import {
       envFilePath: '.env',
       isGlobal: true,
       load: [
+        aiConfig,
         appConfig,
         authConfig,
         corsConfig,

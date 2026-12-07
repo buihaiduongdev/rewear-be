@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService as NestConfigService } from '@nestjs/config';
 
+import type { aiConfig } from './configs/ai.config';
 import {
   TAppConfig,
   TAuthConfig,
@@ -16,6 +17,7 @@ export class ConfigService {
   constructor(
     private readonly configService: NestConfigService<
       {
+        ai: ReturnType<typeof aiConfig>;
         app: TAppConfig;
         auth: TAuthConfig;
         cors: TCorsConfig;
@@ -27,6 +29,10 @@ export class ConfigService {
       true
     >,
   ) {}
+
+  get ai() {
+    return this.configService.get('ai', { infer: true });
+  }
 
   get app(): TAppConfig {
     return this.configService.get('app', { infer: true });

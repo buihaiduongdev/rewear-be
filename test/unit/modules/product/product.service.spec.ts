@@ -1,21 +1,24 @@
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 
 import { paginate } from 'nestjs-paginate';
 import type { DataSource, EntityManager, Repository } from 'typeorm';
 import z from 'zod';
 
 import { Category } from '@/modules/category/entities';
-import { ProductModeration } from '@/modules/product-moderation/entities';
-import { moderateProductSchema } from '@/modules/product-moderation/product-moderation.schema';
-import { ProductModerationService } from '@/modules/product-moderation/product-moderation.service';
+import { ProductModeration } from '@/modules/moderation/entities';
+import { moderateProductSchema } from '@/modules/moderation/schemas/moderation.schema';
 import { Product } from '@/modules/product/entities';
-import { ProductCondition, ProductStatus } from '@/modules/product/enums';
+import {
+  ProductCondition,
+  ProductEvent,
+  ProductStatus,
+} from '@/modules/product/enums';
+import { transitionProduct } from '@/modules/product/machines/product.machine';
 import { ProductService } from '@/modules/product/product.service';
 import {
   createProductSchema,
   suggestDescriptionResponseSchema,
   suggestDescriptionSchema,
-  updateProductStatusSchema,
 } from '@/modules/product/schemas';
 
 jest.mock('nestjs-paginate', () => ({
@@ -26,14 +29,6 @@ jest.mock('nestjs-paginate', () => ({
 const mockedPaginate = paginate as jest.MockedFunction<typeof paginate>;
 
 describe('Product lifecycle boundaries', () => {
-  const service = new ProductService(
-    {} as Repository<Product>,
-    {} as Repository<Category>,
-    {} as DataSource,
-    { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-    { record: jest.fn() } as never,
-  );
-
   it.each([
     ProductStatus.HELD,
     ProductStatus.SOLD,
@@ -41,9 +36,17 @@ describe('Product lifecycle boundaries', () => {
     ProductStatus.PENDING_REVIEW,
   ])('blocks edits while %s', (status) => {
     expect(() =>
-      service.assertEditable(Object.assign(new Product(), { status })),
+      transitionProduct(status, { type: ProductEvent.EDIT }),
     ).toThrow(ConflictException);
   });
+
+  it.each([ProductStatus.DRAFT, ProductStatus.ACTIVE, ProductStatus.INACTIVE])(
+    'allows edits while %s',
+    (status) =>
+      expect(() =>
+        transitionProduct(status, { type: ProductEvent.EDIT }),
+      ).not.toThrow(),
+  );
 
   it('requires a shop and category for a draft and forbids seller-controlled lifecycle fields', () => {
     const shopId = '7ecf9b7f-fcd2-4ab2-8768-c17773433b68';
@@ -57,12 +60,6 @@ describe('Product lifecycle boundaries', () => {
       categoryId,
     });
     expect(createProductSchema.safeParse({ revision: 10 }).success).toBe(false);
-    expect(
-      updateProductStatusSchema.safeParse({ status: 'SOLD' }).success,
-    ).toBe(false);
-    expect(
-      updateProductStatusSchema.safeParse({ status: 'HELD' }).success,
-    ).toBe(false);
   });
 
   it('requires a current revision and a nonblank rejection reason', () => {
@@ -84,6 +81,30 @@ describe('Product lifecycle boundaries', () => {
         reason: ' Thiếu ảnh ',
       }).reason,
     ).toBe('Thiếu ảnh');
+  });
+});
+
+describe('product lifecycle transitions', () => {
+  it.each([
+    [ProductStatus.DRAFT, ProductEvent.SUBMIT, ProductStatus.PENDING_REVIEW],
+    [ProductStatus.PENDING_REVIEW, ProductEvent.CANCEL, ProductStatus.DRAFT],
+    [ProductStatus.PENDING_REVIEW, ProductEvent.APPROVE, ProductStatus.ACTIVE],
+    [ProductStatus.PENDING_REVIEW, ProductEvent.REJECT, ProductStatus.DRAFT],
+    [ProductStatus.DRAFT, ProductEvent.EDIT, ProductStatus.DRAFT],
+    [ProductStatus.ACTIVE, ProductEvent.EDIT, ProductStatus.DRAFT],
+    [ProductStatus.INACTIVE, ProductEvent.EDIT, ProductStatus.DRAFT],
+    [ProductStatus.ACTIVE, ProductEvent.SUSPEND, ProductStatus.SUSPENDED],
+  ] as const)('moves %s on %s to %s', (status, event, expected) => {
+    expect(transitionProduct(status, { type: event })).toBe(expected);
+  });
+
+  it('does not approve a draft or edit a sold product', () => {
+    expect(() =>
+      transitionProduct(ProductStatus.DRAFT, { type: ProductEvent.APPROVE }),
+    ).toThrow(ConflictException);
+    expect(() =>
+      transitionProduct(ProductStatus.SOLD, { type: ProductEvent.EDIT }),
+    ).toThrow(ConflictException);
   });
 });
 
@@ -131,15 +152,10 @@ describe('ProductService.update re-moderation', () => {
       {} as Repository<Category>,
       dataSource,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      new ProductModerationService(
-        {} as never,
-        dataSource,
-        {} as never,
-        {} as never,
-      ),
+      {} as never,
     );
 
-    jest.spyOn(service, 'findManaged').mockResolvedValue({
+    jest.spyOn(service, 'findOne').mockResolvedValue({
       ...product,
       shop: { ...product.shop, logoUrl: null },
       coverUrl: null,
@@ -149,8 +165,8 @@ describe('ProductService.update re-moderation', () => {
     return { service, manager };
   };
 
-  it.each([ProductStatus.ACTIVE, ProductStatus.HIDDEN])(
-    'moves %s listing back to PENDING_REVIEW when only price is edited',
+  it.each([ProductStatus.ACTIVE, ProductStatus.INACTIVE])(
+    'moves %s listing back to DRAFT when price is edited',
     async (status) => {
       const product = makePublishedProduct(status);
       const moderation = Object.assign(new ProductModeration(), {
@@ -168,10 +184,12 @@ describe('ProductService.update re-moderation', () => {
       );
 
       expect(product.price).toBe(320000);
-      expect(product.status).toBe(ProductStatus.PENDING_REVIEW);
-      expect(moderation.version).toBe(2);
-      expect(moderation.reason).toBeNull();
-      expect(manager.save).toHaveBeenCalledWith(ProductModeration, moderation);
+      expect(product.status).toBe(ProductStatus.DRAFT);
+      expect(moderation.version).toBe(1);
+      expect(manager.save).not.toHaveBeenCalledWith(
+        ProductModeration,
+        moderation,
+      );
       expect(manager.save).toHaveBeenCalledWith(Product, product);
     },
   );
@@ -191,14 +209,14 @@ describe('ProductService.update re-moderation', () => {
     });
   });
 
-  it('rejects non-positive price edits on published listings', async () => {
+  it('allows draft price edits without publication validation', async () => {
     const product = makePublishedProduct(ProductStatus.ACTIVE);
     const { service } = createServiceForUpdate(product, null);
 
-    await expect(
-      service.update(product.id, 'seller-1', { price: 0 }, product.shopId),
-    ).rejects.toThrow(BadRequestException);
-    expect(product.status).toBe(ProductStatus.ACTIVE);
+    await service.update(product.id, 'seller-1', { price: 0 }, product.shopId);
+
+    expect(product.price).toBe(0);
+    expect(product.status).toBe(ProductStatus.DRAFT);
   });
 
   it('keeps DRAFT listing in DRAFT when price is edited', async () => {
@@ -214,14 +232,11 @@ describe('ProductService.update re-moderation', () => {
 
     expect(product.price).toBe(280000);
     expect(product.status).toBe(ProductStatus.DRAFT);
-    expect(manager.update).toHaveBeenCalledWith(
-      ProductModeration,
-      { productId: product.id },
-      { reason: null },
-    );
+    expect(manager.update).not.toHaveBeenCalled();
+    expect(manager.save).toHaveBeenCalledWith(Product, product);
   });
 
-  it('re-moderates ACTIVE listing when price is unchanged', async () => {
+  it('moves ACTIVE listing to DRAFT when price is unchanged', async () => {
     const product = makePublishedProduct(ProductStatus.ACTIVE);
     const { service, manager } = createServiceForUpdate(product, null);
 
@@ -232,8 +247,26 @@ describe('ProductService.update re-moderation', () => {
       product.shopId,
     );
 
-    expect(product.status).toBe(ProductStatus.PENDING_REVIEW);
+    expect(product.status).toBe(ProductStatus.DRAFT);
     expect(manager.save).toHaveBeenCalled();
+  });
+});
+
+describe('ProductService.findOne', () => {
+  it('does not run an unscoped management lookup when the shop is missing', async () => {
+    const findOneOrFail = jest.fn();
+    const service = new ProductService(
+      { findOneOrFail } as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+    );
+
+    await expect(
+      service.findOne('product-1', { shopId: undefined }),
+    ).rejects.toThrow('Product not found');
+    expect(findOneOrFail).not.toHaveBeenCalled();
   });
 });
 
@@ -274,7 +307,7 @@ describe('ProductService.findAll shop region filter', () => {
       {} as never,
       { manager: {} } as DataSource,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      { record: jest.fn() } as never,
+      {} as never,
     );
     const result = await service.findAll({ path: '/api/products' });
     expect(result.data[0]).toMatchObject({
@@ -293,9 +326,9 @@ describe('ProductService.findAll shop region filter', () => {
       {} as Repository<Category>,
       { manager: {} } as DataSource,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      { record: jest.fn() } as never,
+      {} as never,
     );
-    await service.findMine('shop-1', { path: '/api/products/me' });
+    await service.findAll({ path: '/api/products/me' }, 'shop-1');
     expect(qb.where).toHaveBeenCalledWith('product.shopId = :shopId', {
       shopId: 'shop-1',
     });
@@ -311,7 +344,7 @@ describe('ProductService.findAll shop region filter', () => {
       {} as Repository<Category>,
       { manager: {} } as DataSource,
       { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
-      { record: jest.fn() } as never,
+      {} as never,
     );
     const query = {
       path: '/api/products',

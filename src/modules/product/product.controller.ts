@@ -25,7 +25,6 @@ import { PublicAccess } from '@/modules/authorization/decorators/public-access.d
 import { User } from '@/modules/user/entities';
 
 import { Product } from './entities';
-import { GeminiService } from './gemini.service';
 import { PRODUCT_PAGINATION_CONFIG } from './pagination.config';
 import { ProductService } from './product.service';
 import {
@@ -39,17 +38,12 @@ import {
   suggestDescriptionSchema,
   type UpdateProductInput,
   updateProductSchema,
-  type UpdateProductStatusInput,
-  updateProductStatusSchema,
 } from './schemas';
 
 @ApiTags('Products')
 @Controller('products')
 export class ProductController {
-  constructor(
-    private readonly productService: ProductService,
-    private readonly geminiService: GeminiService,
-  ) {}
+  constructor(private readonly productService: ProductService) {}
 
   @Get()
   @PublicAccess()
@@ -68,7 +62,7 @@ export class ProductController {
     @Body({ schema: suggestDescriptionSchema })
     input: SuggestDescriptionInput,
   ): Promise<SuggestDescriptionResponse> {
-    return this.geminiService.suggestProductDescription(input);
+    return this.productService.suggestProductDescription(input);
   }
 
   @Get('me')
@@ -80,7 +74,7 @@ export class ProductController {
     @CurrentShopId() shopId: string,
     @Paginate() query: PaginateQuery,
   ): Promise<Paginated<Product>> {
-    return this.productService.findMine(shopId, query);
+    return this.productService.findAll(query, shopId);
   }
 
   @Get('manage/:productId')
@@ -91,7 +85,7 @@ export class ProductController {
     @Param('productId', { schema: uuidSchema }) id: string,
     @CurrentShopId() shopId?: string,
   ) {
-    return this.productService.findManaged(id, shopId);
+    return this.productService.findOne(id, { shopId });
   }
 
   @Get(':productId')
@@ -112,20 +106,6 @@ export class ProductController {
     @Body({ schema: createProductSchema }) input: CreateProductInput,
   ): Promise<Product> {
     return this.productService.create(currentUser.id, input);
-  }
-
-  @Patch(':productId/status')
-  @ApiBearerAuth()
-  @RequirePermission(SHOP_PERMISSIONS.PRODUCT_UPDATE)
-  @Serialize(productSchema)
-  updateStatus(
-    @CurrentUser() currentUser: User,
-    @Param('productId', { schema: uuidSchema }) id: string,
-    @Body({ schema: updateProductStatusSchema })
-    input: UpdateProductStatusInput,
-    @CurrentShopId() shopId?: string,
-  ): Promise<Product> {
-    return this.productService.updateStatus(id, currentUser.id, input, shopId);
   }
 
   @Patch(':productId')

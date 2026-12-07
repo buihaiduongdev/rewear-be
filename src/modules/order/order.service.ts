@@ -517,7 +517,7 @@ export class OrderService {
           shop?.status === ShopStatus.ACTIVE &&
           product.categoryId &&
           categories.get(product.categoryId)?.isActive;
-        targetStatus = eligible ? ProductStatus.ACTIVE : ProductStatus.HIDDEN;
+        targetStatus = eligible ? ProductStatus.ACTIVE : ProductStatus.INACTIVE;
         clearTimestamps = true;
       }
       updates.push({
