@@ -4,11 +4,10 @@ import type { StorageService } from '@/infrastructure/storage';
 import { Category } from '@/modules/category/entities';
 import { OutboxService } from '@/modules/event/outbox.service';
 import type { MediaService } from '@/modules/media/media.service';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { ProductModeration } from '@/modules/moderation/entities';
+import { ModerationService } from '@/modules/moderation/moderation.service';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { ViolationReport } from '@/modules/reports/entities';
 import { ViolationReportService } from '@/modules/reports/violation-report.service';
 import { Shop } from '@/modules/shop/entities';
@@ -32,6 +31,12 @@ describe('Product/Shop violation reports PostgreSQL', () => {
       new OutboxService(),
       {} as StorageService,
       {} as MediaService,
+      new ModerationService(
+        database.dataSource.getRepository(Product),
+        {} as never,
+        new OutboxService(),
+        {} as never,
+      ),
     );
     read = service;
     admin = service;
@@ -65,7 +70,6 @@ describe('Product/Shop violation reports PostgreSQL', () => {
       ProductModeration,
       db.manager.create(ProductModeration, {
         productId: product.id,
-        status: ProductModerationStatus.APPROVED,
         version: 1,
       }),
     );
@@ -98,7 +102,6 @@ describe('Product/Shop violation reports PostgreSQL', () => {
         productId: f.product.id,
       }),
     ).toMatchObject({
-      status: ProductModerationStatus.SUSPENDED,
       reason: input.reason,
     });
     expect(
@@ -107,6 +110,26 @@ describe('Product/Shop violation reports PostgreSQL', () => {
     await expect(admin.resolve(f.admin.id, f.report.id, input)).rejects.toThrow(
       'Report already resolved',
     );
+  });
+
+  it('does not suspend a product that is already suspended', async () => {
+    const f = await productFixture();
+    await f.db.manager.update(Product, f.product.id, {
+      status: ProductStatus.SUSPENDED,
+    });
+
+    await expect(
+      admin.resolve(f.admin.id, f.report.id, {
+        expectedTargetVersion: 1,
+        outcome: 'CONFIRMED',
+        action: 'SUSPEND_PRODUCT',
+        reason: 'Confirmed violation',
+        adminNote: '',
+      }),
+    ).rejects.toThrow('Only an available listing can be suspended');
+    expect(
+      await f.db.manager.findOneByOrFail(ViolationReport, { id: f.report.id }),
+    ).toMatchObject({ status: 'OPEN' });
   });
 
   it('rejects stale target review and preserves held stock and report state when a measure fails', async () => {
@@ -196,12 +219,18 @@ describe('Product/Shop violation reports PostgreSQL', () => {
     const f = await adjudicationFixture(db);
     const other = await adjudicationFixture(db);
     const productId = f.order.items[0].productId;
+    const category = await db.getRepository(Category).save({
+      name: 'Report test',
+      slug: randomUUID(),
+      isActive: true,
+      requiredMeasurements: [],
+    });
     const product = await db.manager.save(
       Product,
       db.manager.create(Product, {
         id: productId,
         shopId: f.shop.id,
-        categoryId: null,
+        categoryId: category.id,
         status: ProductStatus.DRAFT,
         title: 'PRIVATE NEW TITLE',
         price: 300000,

@@ -9,7 +9,7 @@ import { DataSource, EntityManager } from 'typeorm';
 import { StorageService } from '@/infrastructure/storage';
 import { MediaRole } from '@/modules/media/enums';
 import { Product } from '@/modules/product/entities';
-import { evaluateProductAvailability } from '@/modules/product/machines/product-availability.machine';
+import { ProductService } from '@/modules/product/product.service';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 
@@ -71,9 +71,8 @@ export class CartService {
         throw new ForbiddenException('Cannot add your own product to the cart');
       }
       if (
-        evaluateProductAvailability(product, {
-          requireCompleteMetadata: true,
-        }) !== CartAvailability.AVAILABLE
+        ProductService.evaluateProductAvailability(product) !==
+        CartAvailability.AVAILABLE
       ) {
         throw new ConflictException('Product is not available');
       }
@@ -125,9 +124,7 @@ export class CartService {
 
     for (const item of items) {
       const product = item.product;
-      const availability = evaluateProductAvailability(product, {
-        requireCompleteMetadata: true,
-      });
+      const availability = ProductService.evaluateProductAvailability(product);
 
       let group = groups.get(product.shopId);
       if (!group) {

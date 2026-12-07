@@ -1,33 +1,32 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 
+import { AiInfrastructureService } from '@/infrastructure/ai/ai-infrastructure.service';
+import { GeminiService } from '@/infrastructure/ai/provider/gemini/gemini.service';
+import type { ConfigService } from '@/modules/config';
 import { ProductCondition } from '@/modules/product/enums';
-import { GeminiService } from '@/modules/product/gemini.service';
+import { ProductService } from '@/modules/product/product.service';
 import { suggestDescriptionSchema } from '@/modules/product/schemas';
 
-describe('GeminiService', () => {
-  const originalApiKey = process.env.GEMINI_API_KEY;
-  const originalModel = process.env.GEMINI_MODEL;
-
-  let service: GeminiService;
+describe('ProductService.suggestProductDescription', () => {
+  let service: ProductService;
+  let ai: ConfigService['ai'];
   let fetchSpy: jest.SpiedFunction<typeof global.fetch>;
 
   beforeEach(() => {
-    service = new GeminiService();
+    ai = { apiKey: 'test-gemini-key', model: 'gemini-2.5-flash' };
+    service = new ProductService(
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      new AiInfrastructureService(new GeminiService({ ai } as ConfigService)),
+    );
     fetchSpy = jest.spyOn(global, 'fetch');
-    process.env.GEMINI_API_KEY = 'test-gemini-key';
-    delete process.env.GEMINI_MODEL;
   });
 
-  afterEach(() => {
-    fetchSpy.mockRestore();
-    if (originalApiKey === undefined) delete process.env.GEMINI_API_KEY;
-    else process.env.GEMINI_API_KEY = originalApiKey;
-    if (originalModel === undefined) delete process.env.GEMINI_MODEL;
-    else process.env.GEMINI_MODEL = originalModel;
-  });
+  afterEach(() => fetchSpy.mockRestore());
 
   it('generates a Vietnamese product description from form fields', async () => {
-    process.env.GEMINI_MODEL = 'gemini-2.5-flash';
     fetchSpy.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -71,14 +70,19 @@ describe('GeminiService', () => {
       'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
     );
     expect(url).not.toContain('test-gemini-key');
-    expect(init?.headers).toEqual({
-      'Content-Type': 'application/json',
-      'x-goog-api-key': 'test-gemini-key',
-    });
+    const headers = new Headers(init?.headers);
+    expect(headers.get('content-type')).toBe('application/json');
+    expect(headers.get('x-goog-api-key')).toBe('test-gemini-key');
     const body = JSON.parse(String(init?.body)) as {
       contents: { parts: { text: string }[] }[];
+      systemInstruction: { parts: { text: string }[] };
     };
-    expect(body.contents[0].parts[0].text).toContain('Áo khoác denim cổ điển');
+    expect(body.systemInstruction.parts[0].text).toContain(
+      'description in Vietnamese',
+    );
+    expect(body.contents[0].parts[0].text).toContain(
+      'Product name: Áo khoác denim cổ điển',
+    );
     expect(body.contents[0].parts[0].text).toContain('Bạc nhẹ phần cổ tay');
     expect(body.contents[0].parts[0].text).toContain(
       'chest: 54cm, length: 64cm',
@@ -86,7 +90,7 @@ describe('GeminiService', () => {
   });
 
   it('throws ServiceUnavailableException when GEMINI_API_KEY is missing', async () => {
-    delete process.env.GEMINI_API_KEY;
+    ai.apiKey = undefined;
 
     await expect(
       service.suggestProductDescription({ title: 'Áo sơ mi trắng' }),

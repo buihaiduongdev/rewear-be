@@ -14,13 +14,12 @@ import {
   createMediaUploadTicketSchema,
   reorderMediaSchema,
 } from '@/modules/media/schemas/media-input.schema';
+import { moderateProductSchema } from '@/modules/moderation/schemas/moderation.schema';
 import { ProductCondition } from '@/modules/product/enums';
 import {
   createProductSchema,
-  moderateProductSchema,
   updateProductSchema,
-  updateProductStatusSchema,
-} from '@/modules/product/schemas/product-input.schema';
+} from '@/modules/product/schemas/product.schema';
 import {
   createShopSchema,
   updateShopSchema,
@@ -151,9 +150,6 @@ describe('Request schema compatibility', () => {
     expect(updateProductSchema.safeParse({ shopId: id }).success).toBe(false);
     expect(
       createProductSchema.safeParse({ ...product, status: 'ACTIVE' }).success,
-    ).toBe(false);
-    expect(
-      updateProductStatusSchema.safeParse({ status: 'HELD' }).success,
     ).toBe(false);
     expect(
       registerSchema.safeParse({

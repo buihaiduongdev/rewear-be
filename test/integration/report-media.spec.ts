@@ -66,6 +66,7 @@ describe('Violation report private evidence PostgreSQL', () => {
       new OutboxService(),
       storage as unknown as StorageService,
       uploads,
+      {} as never,
     );
   });
 

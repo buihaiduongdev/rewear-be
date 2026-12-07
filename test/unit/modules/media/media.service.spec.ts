@@ -9,6 +9,7 @@ import { MediaRole, MediaType } from '@/modules/media/enums';
 import { MediaService } from '@/modules/media/media.service';
 import { ProductMediaService } from '@/modules/media/product-media.service';
 import type { ProductService } from '@/modules/product';
+import { ProductStatus } from '@/modules/product/enums';
 
 describe('ProductMediaService', () => {
   const productId = '598745cf-8764-499a-ad43-e6223713ee90';
@@ -78,11 +79,6 @@ describe('ProductMediaService', () => {
   };
   const productService = {
     findOne: jest.fn(),
-    findPublishedMedia: jest.fn(),
-    findManagedProduct: jest.fn(),
-    assertEditable: jest.fn(),
-    lockProduct: jest.fn(),
-    markContentChanged: jest.fn(),
   };
   const storageService = {
     createUploadTicket: jest.fn(),
@@ -116,6 +112,10 @@ describe('ProductMediaService', () => {
     jest.resetAllMocks();
     mediaLinkRepository.count.mockResolvedValue(0);
     manager.create.mockImplementation((_entity, input: object) => input);
+    manager.findOneOrFail.mockResolvedValue({ status: ProductStatus.DRAFT });
+    productService.findOne.mockResolvedValue({
+      status: ProductStatus.DRAFT,
+    });
     manager.findOne.mockResolvedValue({
       ...makeMedia(mediaId, storageKey),
       isAttached: false,
@@ -156,7 +156,7 @@ describe('ProductMediaService', () => {
 
   it('returns ordered media only after the public product lookup succeeds', async () => {
     const cover = makeLink(mediaId, MediaRole.COVER, 0);
-    productService.findPublishedMedia.mockResolvedValueOnce([cover]);
+    productService.findOne.mockResolvedValueOnce({ media: [cover] });
 
     await expect(service.findAll(productId)).resolves.toEqual([
       expect.objectContaining({ id: mediaId, role: MediaRole.COVER }),

@@ -26,11 +26,8 @@ import { OrderService } from '@/modules/order/order.service';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
 import { Shop } from '@/modules/shop/entities';
@@ -226,12 +223,7 @@ export class CodService {
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
-    const approvedIds = await this.lockStockEligibility(
-      manager,
-      ids,
-      products,
-      snapshots,
-    );
+    await this.lockStockEligibility(manager, products, snapshots);
     const [{ now: clock }] = await manager.query(
       'SELECT clock_timestamp() AS now',
     );
@@ -245,8 +237,7 @@ export class CodService {
         (product) =>
           product.status !== ProductStatus.HELD ||
           product.reservationId !== checkout.id ||
-          !product.categoryId ||
-          !approvedIds.has(product.id),
+          !product.categoryId,
       );
     if (stockIsNoLongerReserved)
       throw new ConflictException('Checkout stock is no longer reserved');
@@ -255,23 +246,9 @@ export class CodService {
 
   private async lockStockEligibility(
     manager: EntityManager,
-    ids: string[],
     products: Product[],
     snapshots: Awaited<ReturnType<PaymentPricing['snapshot']>>,
   ) {
-    const moderations = await manager.find(ProductModeration, {
-      where: { productId: In(ids) },
-      order: { productId: 'ASC' },
-      lock: { mode: 'pessimistic_read' },
-    });
-    const approvedIds = new Set(
-      moderations
-        .filter(
-          (moderation) =>
-            moderation.status === ProductModerationStatus.APPROVED,
-        )
-        .map((moderation) => moderation.productId),
-    );
     const categoryIds = [
       ...new Set(
         products.flatMap((product) =>
@@ -298,7 +275,6 @@ export class CodService {
         throw new ConflictException('Shop is inactive or missing');
       }
     }
-    return approvedIds;
   }
 
   private async createOrders(

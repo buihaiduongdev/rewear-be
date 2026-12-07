@@ -1547,3 +1547,15 @@
 - **Cách kiểm chứng:** Kiểm tra diff; CI thực hiện kiểm thử trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Chưa phát hiện.
 - **Minh chứng:** PR #99, branch `buihaiduongdev/schema-input-cleanup`, commit `430f32b`.
+
+### 2026-12-07 — Tinh gọn sản phẩm và kiểm duyệt
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Codex (OpenAI)
+- **Mục đích và phạm vi:** Tinh gọn quản lý sản phẩm, kiểm duyệt và tích hợp AI tạo mô tả.
+- **Prompt chính:** Rà soát và tinh gọn luồng sản phẩm, kiểm duyệt, trạng thái và truy vấn; tổ chức tích hợp Gemini theo hạ tầng AI đã thống nhất và cập nhật các phần liên quan.
+- **Đầu ra AI được sử dụng:** Mã nguồn, cấu hình và kiểm thử cho sản phẩm, kiểm duyệt, AI và các luồng liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định nghiệp vụ, trực tiếp review và chỉnh sửa product, moderation cùng các thay đổi liên quan.
+- **Cách kiểm chứng:** Chạy `pnpm check`, `pnpm test:unit --runInBand` và kiểm tra diff. CI tiếp tục kiểm tra các luồng tích hợp và E2E trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Rà soát lại cách dùng state machine, trạng thái sản phẩm và các kiểm tra thừa trong moderation.
+- **Minh chứng:** PR #100, branch `refactor/review-product`, commit `b8b5a8c`.

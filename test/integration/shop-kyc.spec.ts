@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
 import { StorageService } from '@/infrastructure/storage';
-import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { ShopRoleService } from '@/modules/authorization/shop-role.service';
 import { Category } from '@/modules/category/entities';
 import { OutboxService } from '@/modules/event/outbox.service';
@@ -269,16 +268,22 @@ describe('Shop Owner application (PostgreSQL)', () => {
     const products = new ProductService(
       db.getRepository(Product),
       db.getRepository(Category),
-      db.getRepository(Shop),
-      db.getRepository(ShopMember),
       db,
-      new AuthorizationService(db),
       storage as never,
-      new OutboxService(),
+      {} as never,
     );
+    const category = await db.getRepository(Category).save({
+      name: 'KYC test',
+      slug: randomUUID(),
+      isActive: true,
+      requiredMeasurements: [],
+    });
     await expect(
-      products.create(f.buyer.id, { shopId: pending.id }),
-    ).rejects.toThrow('Shop is not active');
+      products.create(f.buyer.id, {
+        shopId: pending.id,
+        categoryId: category.id,
+      }),
+    ).rejects.toThrow('Could not find');
   });
 
   it('allows admins to view submitted identity images', async () => {

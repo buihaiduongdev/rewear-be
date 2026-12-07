@@ -20,6 +20,7 @@ import { ConfigModule, ConfigService } from './modules/config';
 import { DisputeModule } from './modules/dispute/dispute.module';
 import { EventModule } from './modules/event/event.module';
 import { MediaModule } from './modules/media';
+import { ModerationModule } from './modules/moderation/moderation.module';
 import { NotificationModule } from './modules/notifications/notification.module';
 import { OrderModule } from './modules/order/order.module';
 import { PaymentModule } from './modules/payment/payment.module';
@@ -59,6 +60,7 @@ import { WishlistModule } from './modules/wishlist';
     ShopKycModule,
     ShipmentModule,
     ProductModule,
+    ModerationModule,
     MediaModule,
     NotificationModule,
     UserModule,

@@ -20,12 +20,10 @@ import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipmen
 import { Category } from '@/modules/category/entities';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
+import { ProductModeration } from '@/modules/moderation/entities';
 import { OrderWorker } from '@/modules/order/order.worker';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { ShipmentService } from '@/modules/shipment/shipment.service';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
@@ -131,7 +129,6 @@ describe('COD to carrier and cancellation HTTP flow', () => {
     );
     await db.getRepository(ProductModeration).save({
       productId: product.id,
-      status: ProductModerationStatus.APPROVED,
     });
     const address = {
       recipientName: 'Buyer',

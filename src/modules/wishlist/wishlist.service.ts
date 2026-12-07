@@ -6,7 +6,7 @@ import { StorageService } from '@/infrastructure/storage';
 import { MediaRole } from '@/modules/media/enums';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition } from '@/modules/product/enums';
-import { evaluateProductAvailability } from '@/modules/product/machines/product-availability.machine';
+import { ProductService } from '@/modules/product/product.service';
 
 import { WishlistItem } from './entities';
 import type { WishlistView } from './schemas/wishlist.schema';
@@ -40,7 +40,7 @@ export class WishlistService {
         id: item.id,
         productId: item.productId,
         addedAt: item.createdAt,
-        availability: evaluateProductAvailability(p),
+        availability: ProductService.evaluateProductAvailability(p),
         product: p
           ? {
               id: p.id,

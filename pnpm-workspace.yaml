@@ -1,6 +1,8 @@
 allowBuilds:
+  '@google/genai': false
   '@parcel/watcher': false
   '@scarf/scarf': false
   argon2: true
   msgpackr-extract: false
+  protobufjs: false
   unrs-resolver: false

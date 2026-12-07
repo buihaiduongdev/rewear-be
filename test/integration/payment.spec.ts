@@ -15,16 +15,14 @@ import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service'
 import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
 import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
@@ -87,7 +85,6 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     );
     await db.getRepository(ProductModeration).save({
       productId: product.id,
-      status: ProductModerationStatus.APPROVED,
       version: 1,
       reason: null,
     });

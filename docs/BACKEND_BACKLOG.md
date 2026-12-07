@@ -12,3 +12,7 @@
 
 ## 3. Tách `GeminiService` sang `src/infrastructure/ai/`
 - Dời phần gọi Gemini API từ `src/modules/product/gemini.service.ts` sang `src/infrastructure/ai/` để đồng bộ cấu trúc với `storage`, `payment`, `shipping`.
+
+## 4. Duyệt sản phẩm tự động bằng AI
+- Chạy cron lấy các sản phẩm đang chờ duyệt, dùng AI đánh giá nội dung và ảnh để hỗ trợ tự động duyệt bài.
+- Xác định tiêu chí duyệt, cách xử lý trường hợp AI không chắc chắn hoặc gặp lỗi và thông báo kết quả trước khi triển khai.

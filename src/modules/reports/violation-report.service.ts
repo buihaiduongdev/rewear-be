@@ -13,13 +13,11 @@ import { Category } from '@/modules/category/entities';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
+import { ProductModeration } from '@/modules/moderation/entities';
+import { ModerationService } from '@/modules/moderation/moderation.service';
 import { Order } from '@/modules/order/entities';
-import { Product, ProductModeration } from '@/modules/product/entities';
-import {
-  ProductModerationStatus,
-  ProductStatus,
-} from '@/modules/product/enums';
-import { suspendProductForModeration } from '@/modules/product/policies/suspend-product.policy';
+import { Product } from '@/modules/product/entities';
+import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -51,6 +49,7 @@ export class ViolationReportService {
     private readonly outboxService: OutboxService,
     private readonly storage: StorageService,
     private readonly mediaService: MediaService,
+    private readonly moderationService: ModerationService,
   ) {}
 
   private async assertActiveUser(manager: EntityManager, userId: string) {
@@ -351,10 +350,6 @@ export class ViolationReportService {
         (await manager.existsBy(Shop, {
           id: product.shopId,
           status: ShopStatus.ACTIVE,
-        })) &&
-        (await manager.existsBy(ProductModeration, {
-          productId: id,
-          status: ProductModerationStatus.APPROVED,
         }));
       if (product && isPublic)
         return {
@@ -426,28 +421,24 @@ export class ViolationReportService {
         throw new BadRequestException(
           'Product suspension requires a Product report',
         );
-      const effect = await suspendProductForModeration(
-        manager,
-        row.targetId,
-        input.reason,
-        {
-          expectedVersion: input.expectedTargetVersion,
-          expectedShopId: row.target.shopId,
-          allowAlreadySuspended: true,
+      const { product, moderation } =
+        await this.moderationService.suspendProduct(
+          manager,
+          row.targetId,
+          input.reason,
+          input.expectedTargetVersion!,
+        );
+      await this.outboxService.record(manager, {
+        eventType: EVENT_TYPES.PRODUCT_REVIEW_DECIDED,
+        resourceId: product.id,
+        payload: {
+          productId: product.id,
+          shopId: product.shopId,
+          moderationId: moderation.id,
+          version: moderation.version,
+          status: product.status,
         },
-      );
-      if (effect.changed)
-        await this.outboxService.record(manager, {
-          eventType: EVENT_TYPES.PRODUCT_REVIEW_DECIDED,
-          resourceId: effect.product.id,
-          payload: {
-            productId: effect.product.id,
-            shopId: effect.product.shopId,
-            moderationId: effect.moderation.id,
-            version: effect.moderation.version,
-            status: effect.moderation.status,
-          },
-        });
+      });
       return;
     }
     if (row.targetType !== REPORT_TARGET.SHOP)

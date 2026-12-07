@@ -1,10 +1,7 @@
 import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
-import {
-  evaluateProductAvailability,
-  isProductDisplayable,
-} from '@/modules/product/machines/product-availability.machine';
+import { ProductService } from '@/modules/product/product.service';
 import { ShopStatus } from '@/modules/shop/enums';
 
 describe('productAvailability', () => {
@@ -21,24 +18,29 @@ describe('productAvailability', () => {
       ...overrides,
     }) as Product;
 
-  describe('isProductDisplayable', () => {
+  describe('display availability', () => {
     it('returns false for null or undefined product', () => {
-      expect(isProductDisplayable(null)).toBe(false);
-      expect(isProductDisplayable(undefined)).toBe(false);
+      expect(ProductService.evaluateProductAvailability(null)).toBe(
+        CartAvailability.UNAVAILABLE,
+      );
+      expect(ProductService.evaluateProductAvailability(undefined)).toBe(
+        CartAvailability.UNAVAILABLE,
+      );
     });
 
-    it('rejects non-public statuses (DRAFT, PENDING_REVIEW, REJECTED, SUSPENDED, HIDDEN)', () => {
+    it('rejects non-public statuses (DRAFT, PENDING_REVIEW, SUSPENDED, INACTIVE)', () => {
       const nonPublic = [
         ProductStatus.DRAFT,
         ProductStatus.PENDING_REVIEW,
-        ProductStatus.REJECTED,
         ProductStatus.SUSPENDED,
-        ProductStatus.HIDDEN,
+        ProductStatus.INACTIVE,
       ];
 
       for (const status of nonPublic) {
         const product = createBaseProduct({ status });
-        expect(isProductDisplayable(product)).toBe(false);
+        expect(ProductService.evaluateProductAvailability(product)).toBe(
+          CartAvailability.UNAVAILABLE,
+        );
       }
     });
 
@@ -49,7 +51,9 @@ describe('productAvailability', () => {
         ProductStatus.SOLD,
       ]) {
         const product = createBaseProduct({ status });
-        expect(isProductDisplayable(product)).toBe(true);
+        expect(ProductService.evaluateProductAvailability(product)).not.toBe(
+          CartAvailability.UNAVAILABLE,
+        );
       }
     });
 
@@ -61,62 +65,60 @@ describe('productAvailability', () => {
           status: ShopStatus.INACTIVE,
         } as any,
       });
-      expect(isProductDisplayable(product)).toBe(false);
+      expect(ProductService.evaluateProductAvailability(product)).toBe(
+        CartAvailability.UNAVAILABLE,
+      );
     });
 
     it('rejects when category is inactive', () => {
       const product = createBaseProduct({
         category: { id: 'cat-1', name: 'Cat', isActive: false } as any,
       });
-      expect(isProductDisplayable(product)).toBe(false);
+      expect(ProductService.evaluateProductAvailability(product)).toBe(
+        CartAvailability.UNAVAILABLE,
+      );
     });
 
-    it('validates complete metadata when requireCompleteMetadata is true', () => {
-      const productWithoutPrice = createBaseProduct({ price: null as any });
+    it('returns unavailable when shop or category is missing', () => {
       expect(
-        isProductDisplayable(productWithoutPrice, {
-          requireCompleteMetadata: true,
-        }),
-      ).toBe(false);
-
-      const productZeroPrice = createBaseProduct({ price: 0 });
+        ProductService.evaluateProductAvailability(
+          createBaseProduct({ shop: undefined }),
+        ),
+      ).toBe(CartAvailability.UNAVAILABLE);
       expect(
-        isProductDisplayable(productZeroPrice, {
-          requireCompleteMetadata: true,
-        }),
-      ).toBe(false);
-
-      const productWithoutTitle = createBaseProduct({ title: '' });
-      expect(
-        isProductDisplayable(productWithoutTitle, {
-          requireCompleteMetadata: true,
-        }),
-      ).toBe(false);
+        ProductService.evaluateProductAvailability(
+          createBaseProduct({ category: undefined }),
+        ),
+      ).toBe(CartAvailability.UNAVAILABLE);
     });
   });
 
   describe('evaluateProductAvailability', () => {
     it('returns UNAVAILABLE when product is null', () => {
-      expect(evaluateProductAvailability(null)).toBe(
+      expect(ProductService.evaluateProductAvailability(null)).toBe(
         CartAvailability.UNAVAILABLE,
       );
     });
 
     it('returns AVAILABLE for active product with active shop/category', () => {
       const product = createBaseProduct({ status: ProductStatus.ACTIVE });
-      expect(evaluateProductAvailability(product)).toBe(
+      expect(ProductService.evaluateProductAvailability(product)).toBe(
         CartAvailability.AVAILABLE,
       );
     });
 
     it('returns HELD when product status is HELD', () => {
       const product = createBaseProduct({ status: ProductStatus.HELD });
-      expect(evaluateProductAvailability(product)).toBe(CartAvailability.HELD);
+      expect(ProductService.evaluateProductAvailability(product)).toBe(
+        CartAvailability.HELD,
+      );
     });
 
     it('returns SOLD when product status is SOLD', () => {
       const product = createBaseProduct({ status: ProductStatus.SOLD });
-      expect(evaluateProductAvailability(product)).toBe(CartAvailability.SOLD);
+      expect(ProductService.evaluateProductAvailability(product)).toBe(
+        CartAvailability.SOLD,
+      );
     });
 
     it('returns UNAVAILABLE when shop is inactive even if product is ACTIVE', () => {
@@ -128,7 +130,7 @@ describe('productAvailability', () => {
           status: ShopStatus.INACTIVE,
         } as any,
       });
-      expect(evaluateProductAvailability(product)).toBe(
+      expect(ProductService.evaluateProductAvailability(product)).toBe(
         CartAvailability.UNAVAILABLE,
       );
     });
