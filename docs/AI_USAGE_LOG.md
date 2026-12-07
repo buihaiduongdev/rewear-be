@@ -1558,4 +1558,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định nghiệp vụ, trực tiếp review và chỉnh sửa product, moderation cùng các thay đổi liên quan.
 - **Cách kiểm chứng:** Chạy `pnpm check`, `pnpm test:unit --runInBand` và kiểm tra diff. CI tiếp tục kiểm tra các luồng tích hợp và E2E trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Rà soát lại cách dùng state machine, trạng thái sản phẩm và các kiểm tra thừa trong moderation.
-- **Minh chứng:** Branch `refactor/review-product`, PR sẽ được cập nhật sau khi tạo.
+- **Minh chứng:** PR #100, branch `refactor/review-product`, commit `b8b5a8c`.
