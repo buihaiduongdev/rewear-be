@@ -16,7 +16,6 @@ describe('R2 upload immutability', () => {
     } as ConfigService);
     const ticket = await service.createUploadTicket({
       keyPrefix: 'products/test',
-      extension: 'jpg',
       contentType: 'image/jpeg',
       sizeBytes: 1024,
     });

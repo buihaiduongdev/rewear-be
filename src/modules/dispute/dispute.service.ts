@@ -393,7 +393,6 @@ export class DisputeService {
         manager,
         userId,
         parsed.data.mediaId,
-        undefined,
         'private',
       );
       if (

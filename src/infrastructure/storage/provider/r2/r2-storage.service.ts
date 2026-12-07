@@ -39,11 +39,11 @@ export class R2StorageService implements IStorageProvider {
   }
 
   async createUploadTicket(
-    { contentType, keyPrefix, extension }: CreateUploadTicketInput,
+    { contentType, keyPrefix }: CreateUploadTicketInput,
     visibility: StorageVisibility = 'public',
   ): Promise<UploadTicket> {
     const expiresIn = this.configService.storage.uploadExpiresInSeconds;
-    const key = `${keyPrefix.replace(/^\/+|\/+$/g, '')}/${randomUUID()}.${extension}`;
+    const key = `${keyPrefix.replace(/^\/+|\/+$/g, '')}/${randomUUID()}`;
     const uploadUrl = await getSignedUrl(
       this.client,
       new PutObjectCommand({

@@ -65,6 +65,7 @@ describe('ProductMediaService', () => {
   const manager = {
     count: jest.fn(),
     create: jest.fn((_entity, input: object) => input),
+    find: mediaLinkRepository.find,
     findOne: jest.fn(),
     findOneOrFail: jest.fn(),
     getRepository: jest.fn(() => mediaLinkRepository),
@@ -93,15 +94,8 @@ describe('ProductMediaService', () => {
   const uploads = new MediaService(
     mediaRepository as unknown as Repository<Media>,
     storageService as unknown as StorageService,
-    {
-      storage: {
-        allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-        maxSizeBytes: 10 * 1024 * 1024,
-      },
-    } as never,
   );
   const service = new ProductMediaService(
-    mediaLinkRepository as unknown as Repository<ProductMedia>,
     dataSource as unknown as DataSource,
     productService as unknown as ProductService,
     storageService as unknown as StorageService,
@@ -150,7 +144,7 @@ describe('ProductMediaService', () => {
       retiredAt: null,
     });
     await expect(
-      service.confirmUpload(productId, userId, { mediaId }),
+      service.confirmUpload(productId, userId, { mediaId }, 'shop-1'),
     ).rejects.toThrow('Product media must be an image');
   });
 
@@ -181,9 +175,14 @@ describe('ProductMediaService', () => {
       }));
 
     await expect(
-      service.confirmUpload(productId, userId, {
-        mediaId,
-      }),
+      service.confirmUpload(
+        productId,
+        userId,
+        {
+          mediaId,
+        },
+        'shop-1',
+      ),
     ).resolves.toEqual(
       expect.objectContaining({
         id: mediaId,
@@ -202,9 +201,14 @@ describe('ProductMediaService', () => {
     manager.count.mockResolvedValueOnce(MAX_PRODUCT_MEDIA);
 
     await expect(
-      service.confirmUpload(productId, userId, {
-        mediaId,
-      }),
+      service.confirmUpload(
+        productId,
+        userId,
+        {
+          mediaId,
+        },
+        'shop-1',
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(storageService.delete).not.toHaveBeenCalled();
   });
@@ -217,9 +221,14 @@ describe('ProductMediaService', () => {
     });
 
     await expect(
-      service.confirmUpload(productId, userId, {
-        mediaId,
-      }),
+      service.confirmUpload(
+        productId,
+        userId,
+        {
+          mediaId,
+        },
+        'shop-1',
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(storageService.delete).not.toHaveBeenCalled();
   });
@@ -231,30 +240,28 @@ describe('ProductMediaService', () => {
     ]);
 
     await expect(
-      service.reorder(productId, userId, { mediaIds: [mediaId] }),
+      service.reorder(productId, { mediaIds: [mediaId] }, 'shop-1'),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(manager.query).not.toHaveBeenCalled();
   });
 
-  it('updates sortOrder via CTE batch query when order changes', async () => {
+  it('updates sortOrder when order changes', async () => {
     const link1 = makeLink(mediaId, MediaRole.COVER, 0);
     const link2 = makeLink(secondMediaId, MediaRole.GALLERY, 1);
     mediaLinkRepository.find.mockResolvedValueOnce([link1, link2]);
 
-    const updatedRows = [
-      { mediaId: secondMediaId, sortOrder: 0 },
-      { mediaId, sortOrder: 1 },
-    ];
-    manager.query.mockResolvedValueOnce([updatedRows, 2]);
-
-    const result = await service.reorder(productId, userId, {
-      mediaIds: [secondMediaId, mediaId],
-    });
-
-    expect(manager.query).toHaveBeenCalledWith(
-      expect.stringContaining('WITH product_media_count AS'),
-      [[secondMediaId, mediaId], productId],
+    const result = await service.reorder(
+      productId,
+      {
+        mediaIds: [secondMediaId, mediaId],
+      },
+      'shop-1',
     );
+
+    expect(manager.save).toHaveBeenCalledWith(ProductMedia, [
+      expect.objectContaining({ mediaId: secondMediaId, sortOrder: 0 }),
+      expect.objectContaining({ mediaId, sortOrder: 1 }),
+    ]);
     expect(result).toEqual([
       expect.objectContaining({ id: secondMediaId, sortOrder: 0 }),
       expect.objectContaining({ id: mediaId, sortOrder: 1 }),
@@ -267,7 +274,7 @@ describe('ProductMediaService', () => {
     mediaLinkRepository.find.mockResolvedValueOnce([cover, gallery]);
     manager.count.mockResolvedValueOnce(0);
 
-    const remainingViews = await service.delete(productId, mediaId, userId);
+    const remainingViews = await service.delete(productId, mediaId, 'shop-1');
     expect(remainingViews).toEqual([
       expect.objectContaining({
         id: secondMediaId,
@@ -276,10 +283,13 @@ describe('ProductMediaService', () => {
       }),
     ]);
     expect(manager.remove).toHaveBeenNthCalledWith(1, cover);
-    expect(manager.query).toHaveBeenCalledWith(
-      expect.stringContaining('WITH new_positions AS'),
-      [[secondMediaId], productId, true],
-    );
+    expect(manager.save).toHaveBeenCalledWith(ProductMedia, [
+      expect.objectContaining({
+        mediaId: secondMediaId,
+        role: MediaRole.COVER,
+        sortOrder: 0,
+      }),
+    ]);
     expect(gallery).toEqual(
       expect.objectContaining({ role: MediaRole.COVER, sortOrder: 0 }),
     );
@@ -295,7 +305,7 @@ describe('ProductMediaService', () => {
     ]);
 
     await expect(
-      service.setCover(productId, secondMediaId),
+      service.setCover(productId, secondMediaId, 'shop-1'),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 });

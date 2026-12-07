@@ -22,11 +22,10 @@ describe('Violation report private evidence PostgreSQL', () => {
     createUploadTicket: jest.fn(
       async (input: {
         keyPrefix: string;
-        extension: string;
         contentType: string;
         sizeBytes: number;
       }) => {
-        const key = `${input.keyPrefix}/${randomUUID()}.${input.extension}`;
+        const key = `${input.keyPrefix}/${randomUUID()}`;
         objects.set(key, {
           eTag: randomUUID(),
           contentType: input.contentType,
@@ -54,12 +53,6 @@ describe('Violation report private evidence PostgreSQL', () => {
     uploads = new MediaService(
       database.dataSource.getRepository(Media),
       storage as unknown as StorageService,
-      {
-        storage: {
-          allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-          maxSizeBytes: 10 * 1024 * 1024,
-        },
-      } as never,
     );
     reports = new ViolationReportService(
       database.dataSource,
@@ -90,7 +83,7 @@ describe('Violation report private evidence PostgreSQL', () => {
       targetId: f.shop.id,
       reason: 'FRAUD',
       description: 'Báo cáo kèm hình ảnh cần Admin xác minh',
-      mediaIds: [f.ticket.mediaId],
+      mediaIds: [f.ticket.id],
     });
     expect(report.evidence).toHaveLength(1);
     expect(JSON.stringify(report)).not.toContain('storageKey');
@@ -110,7 +103,7 @@ describe('Violation report private evidence PostgreSQL', () => {
         targetId: f.shop.id,
         reason: 'FRAUD',
         description: 'Dùng lại media đã gắn cho báo cáo khác',
-        mediaIds: [f.ticket.mediaId],
+        mediaIds: [f.ticket.id],
       }),
     ).rejects.toThrow('Upload ticket not found');
 
@@ -121,7 +114,7 @@ describe('Violation report private evidence PostgreSQL', () => {
     });
     const supplemented = await reports.supplement(f.buyer.id, report.id, {
       text: 'Bổ sung ảnh cho hồ sơ đang xét',
-      mediaIds: [extraTicket.mediaId],
+      mediaIds: [extraTicket.id],
     });
     expect(supplemented.evidence).toHaveLength(2);
   });
@@ -140,7 +133,7 @@ describe('Violation report private evidence PostgreSQL', () => {
         targetId: f.shop.id,
         reason: 'FRAUD',
         description: 'Không dùng ảnh upload của người khác',
-        mediaIds: [otherTicket.mediaId],
+        mediaIds: [otherTicket.id],
       }),
     ).rejects.toThrow('Upload ticket not found');
 
@@ -155,7 +148,7 @@ describe('Violation report private evidence PostgreSQL', () => {
         targetId: f.shop.id,
         reason: 'FRAUD',
         description: 'Kiểm tra loại ảnh không được hỗ trợ',
-        mediaIds: [avifTicket.mediaId],
+        mediaIds: [avifTicket.id],
       }),
     ).rejects.toThrow('Unsupported report evidence type');
   });

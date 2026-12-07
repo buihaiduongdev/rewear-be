@@ -3,7 +3,6 @@ export type StorageVisibility = 'public' | 'private';
 
 export interface CreateUploadTicketInput {
   keyPrefix: string;
-  extension: string;
   contentType: string;
   sizeBytes: number;
 }

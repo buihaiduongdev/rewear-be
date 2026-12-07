@@ -395,7 +395,6 @@ export class ViolationReportService {
         manager,
         row.reporterId,
         mediaId,
-        REPORT_POLICY.IMAGE_BYTES,
         'private',
       );
       if (!REPORT_MIME_TYPES.some((mimeType) => mimeType === file.mimeType))

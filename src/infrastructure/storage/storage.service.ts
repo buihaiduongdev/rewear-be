@@ -1,5 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 
+import { ConfigService } from '@/modules/config';
+
 import { STORAGE_PROVIDER } from './storage.interface';
 import type {
   CreateUploadTicketInput,
@@ -14,6 +16,7 @@ export class StorageService {
   constructor(
     @Inject(STORAGE_PROVIDER)
     private readonly provider: IStorageProvider,
+    private readonly config: ConfigService,
   ) {}
 
   createUploadTicket(
@@ -22,8 +25,24 @@ export class StorageService {
   ): Promise<UploadTicket> {
     if (!Number.isInteger(input.sizeBytes) || input.sizeBytes <= 0)
       throw new BadRequestException('Invalid file size');
+
+    const contentType = input.contentType.toLowerCase();
+    if (contentType.startsWith('image/')) {
+      if (
+        !this.config.storage.allowedTypes.includes(contentType) ||
+        input.sizeBytes > this.config.storage.maxSizeBytes
+      ) {
+        throw new BadRequestException('Unsupported image type or size');
+      }
+    } else if (contentType === 'video/mp4' || contentType === 'video/webm') {
+      if (input.sizeBytes > 100 * 1024 * 1024) {
+        throw new BadRequestException('Media exceeds the maximum allowed size');
+      }
+    } else {
+      throw new BadRequestException('Unsupported media type');
+    }
     return this.provider.createUploadTicket(
-      { ...input, contentType: input.contentType.toLowerCase() },
+      { ...input, contentType },
       visibility,
     );
   }

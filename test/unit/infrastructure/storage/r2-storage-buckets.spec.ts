@@ -33,7 +33,6 @@ describe('R2 storage buckets', () => {
     const service = new R2StorageService(config('private-media'));
     const input = {
       keyPrefix: 'uploads/test',
-      extension: 'jpg',
       contentType: 'image/jpeg',
       sizeBytes: 12,
     };
@@ -47,8 +46,8 @@ describe('R2 storage buckets', () => {
     const privateUrl = new URL(privateTicket.uploadUrl);
     expect(publicUrl.hostname).toContain('public-media');
     expect(privateUrl.hostname).toContain('private-media');
-    expect(publicUrl.pathname).toMatch(/^\/uploads\/test\/.+\.jpg$/);
-    expect(privateUrl.pathname).toMatch(/^\/uploads\/test\/.+\.jpg$/);
+    expect(publicUrl.pathname).toMatch(/^\/uploads\/test\/.+$/);
+    expect(privateUrl.pathname).toMatch(/^\/uploads\/test\/.+$/);
     expect(privateUrl.searchParams.get('X-Amz-SignedHeaders')).toBe(
       publicUrl.searchParams.get('X-Amz-SignedHeaders'),
     );

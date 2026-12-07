@@ -23,11 +23,10 @@ describe('Chat private media PostgreSQL', () => {
     createUploadTicket: jest.fn(
       async (input: {
         keyPrefix: string;
-        extension: string;
         contentType: string;
         sizeBytes: number;
       }) => {
-        const key = `${input.keyPrefix}/${randomUUID()}.${input.extension}`;
+        const key = `${input.keyPrefix}/${randomUUID()}`;
         objects.set(key, {
           eTag: randomUUID(),
           contentType: input.contentType,
@@ -56,12 +55,6 @@ describe('Chat private media PostgreSQL', () => {
     uploads = new MediaService(
       db.getRepository(Media),
       storage as unknown as StorageService,
-      {
-        storage: {
-          allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
-          maxSizeBytes: 10 * 1024 * 1024,
-        },
-      } as never,
     );
     service = new ChatService(
       db,
@@ -80,7 +73,7 @@ describe('Chat private media PostgreSQL', () => {
       sizeBytes: 1024,
       visibility: 'private',
     });
-    const upload = { id: ticket.mediaId };
+    const upload = { id: ticket.id };
     return { ...f, thread, upload };
   }
   it('attaches owned media once and never exposes storage keys in messages', async () => {

@@ -1559,3 +1559,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check`, `pnpm test:unit --runInBand` và kiểm tra diff. CI tiếp tục kiểm tra các luồng tích hợp và E2E trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Rà soát lại cách dùng state machine, trạng thái sản phẩm và các kiểm tra thừa trong moderation.
 - **Minh chứng:** PR #100, branch `refactor/review-product`, commit `b8b5a8c`.
+
+### 2026-12-07 — Tinh gọn module media và hạ tầng storage
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity (Gemini 4 Hydrogen)
+- **Mục đích và phạm vi:** Tinh gọn module media và chuẩn hóa lại ranh giới kiểm tra loại file/dung lượng tại hạ tầng lưu trữ.
+- **Prompt chính:** Rà soát và tinh gọn module media, đưa phần kiểm tra định dạng và dung lượng về lại hạ tầng storage theo cấu hình, bỏ phần mở rộng file dư thừa, gộp schema và chuẩn hóa lại các thao tác quản lý ảnh sản phẩm cùng kiểm thử liên quan.
+- **Đầu ra AI được sử dụng:** Điều chỉnh logic kiểm tra upload ở hạ tầng storage, rút gọn xử lý upload/xác thực/sắp xếp/xóa ảnh sản phẩm, gộp schema và cập nhật bộ unit test cùng integration test liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định đưa kiểm tra loại file và dung lượng về lại tầng hạ tầng, bỏ đuôi file trên key lưu trữ, siết chặt kiểm tra theo cửa hàng và trực tiếp rà soát từng thao tác trong module media.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build) và `pnpm test:unit --runInBand` (66 suite, 400 test) đạt 100%; các test tích hợp và E2E được kiểm tra qua CI trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện kiểm tra trùng lặp ở tầng media và truy vấn thừa khi lấy ảnh quản lý; đã gộp và rút gọn theo review.
+- **Minh chứng:** PR #101, branch `refactor/media-storage-cleanup`, commit `adb4849`.
