@@ -1570,4 +1570,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định đưa kiểm tra loại file và dung lượng về lại tầng hạ tầng, bỏ đuôi file trên key lưu trữ, siết chặt kiểm tra theo cửa hàng và trực tiếp rà soát từng thao tác trong module media.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build) và `pnpm test:unit --runInBand` (66 suite, 400 test) đạt 100%; các test tích hợp và E2E được kiểm tra qua CI trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện kiểm tra trùng lặp ở tầng media và truy vấn thừa khi lấy ảnh quản lý; đã gộp và rút gọn theo review.
-- **Minh chứng:** Branch `refactor/media-storage-cleanup`, commit `adb4849`.
+- **Minh chứng:** PR #101, branch `refactor/media-storage-cleanup`, commit `adb4849`.
