@@ -1,14 +1,13 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 
-import z from 'zod';
-
 import { Serialize } from '@/common/decorators';
 import { PublicAccess } from '@/modules/authorization/decorators/public-access.decorator';
 
 import { AdministrativeDivisionService } from './administrative-division.service';
 import {
   administrativeDistrictListSchema,
+  administrativeDivisionIdParamSchema,
   administrativeProvinceListSchema,
   administrativeWardListSchema,
 } from './schemas';
@@ -30,7 +29,7 @@ export class AdministrativeDivisionController {
   @Get('provinces/:provinceId/districts')
   @Serialize(administrativeDistrictListSchema)
   findDistrictsByProvinceId(
-    @Param('provinceId', { schema: z.coerce.number().int().positive() })
+    @Param('provinceId', { schema: administrativeDivisionIdParamSchema })
     provinceId: number,
   ) {
     return this.administrativeDivisionService.findDistrictsByProvinceId(
@@ -41,7 +40,7 @@ export class AdministrativeDivisionController {
   @Get('districts/:districtId/wards')
   @Serialize(administrativeWardListSchema)
   findWardsByDistrictId(
-    @Param('districtId', { schema: z.coerce.number().int().positive() })
+    @Param('districtId', { schema: administrativeDivisionIdParamSchema })
     districtId: number,
   ) {
     return this.administrativeDivisionService.findWardsByDistrictId(districtId);

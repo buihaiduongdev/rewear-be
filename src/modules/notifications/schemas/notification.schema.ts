@@ -1,6 +1,6 @@
 import z from 'zod';
 
-import { paginatedSchema } from '@/common/pagination';
+import { paginatedSchema } from '@/common/schemas';
 import { dateTimeSchema } from '@/common/schemas/date-time.schema';
 
 export const notificationResponseSchema = z.object({

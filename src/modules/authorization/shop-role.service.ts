@@ -14,7 +14,7 @@ import type {
   AssignRolesInput,
   CreateRoleInput,
   UpdateRoleInput,
-} from './schemas/shop-role-input.schema';
+} from './schemas/shop-role.schema';
 
 @Injectable()
 export class ShopRoleService {

@@ -14,10 +14,10 @@ import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { OrderService } from '@/modules/order/order.service';
-import type { RejectOrderInput } from '@/modules/order/schemas/order.schema';
 import {
   orderListSchema,
   orderSchema,
+  type RejectOrderInput,
   rejectOrderSchema,
 } from '@/modules/order/schemas/order.schema';
 import { User } from '@/modules/user/entities';
@@ -26,15 +26,13 @@ import { UserRole } from '@/modules/user/enums';
 import { CodService } from './cod.service';
 import { CodPolicy } from './policies/cod.policy';
 import {
+  type CancelCodInput,
   cancelCodSchema,
   codRestrictionsSchema,
+  type PlaceCodInput,
   placeCodSchema,
+  type ResolveCodReturnInput,
   resolveCodReturnSchema,
-} from './schemas/cod.schema';
-import type {
-  CancelCodInput,
-  PlaceCodInput,
-  ResolveCodReturnInput,
 } from './schemas/cod.schema';
 
 @ApiTags('COD')

@@ -10,7 +10,7 @@ import type {
   ResendVerificationInput,
   ResetPasswordInput,
   VerifyEmailInput,
-} from '@/modules/auth/schemas/auth-input.schema';
+} from '@/modules/auth/schemas/auth.schema';
 import type { CredentialAuthStrategy } from '@/modules/auth/strategies/credential.strategy';
 import type { OAuthStrategyFactory } from '@/modules/auth/strategies/oauth-strategy.factory';
 import { User } from '@/modules/user/entities';

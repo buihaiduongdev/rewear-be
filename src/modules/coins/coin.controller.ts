@@ -7,14 +7,12 @@ import { User } from '@/modules/user/entities';
 
 import { CoinService } from './coin.service';
 import {
+  type CoinBalanceView,
   coinBalanceViewSchema,
+  type CoinHistoryQueryInput,
   coinHistoryQuerySchema,
+  type CoinHistoryView,
   coinHistoryViewSchema,
-} from './schemas/coin.schema';
-import type {
-  CoinBalanceView,
-  CoinHistoryQueryInput,
-  CoinHistoryView,
 } from './schemas/coin.schema';
 
 @ApiTags('Coins')

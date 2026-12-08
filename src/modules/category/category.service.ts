@@ -9,7 +9,7 @@ import { Category } from './entities';
 import type {
   CreateCategoryInput,
   UpdateCategoryInput,
-} from './schemas/category-input.schema';
+} from './schemas/category.schema';
 
 @Injectable()
 export class CategoryService {

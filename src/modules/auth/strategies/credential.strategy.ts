@@ -9,7 +9,7 @@ import { UserService } from '@/modules/user/user.service';
 import { AUTH_ERROR_CODE } from '../constants';
 import { authError } from '../errors/auth.error';
 import type { AuthStrategy } from '../interfaces/auth-strategy.interface';
-import type { LoginInput } from '../schemas/auth-input.schema';
+import type { LoginInput } from '../schemas/auth.schema';
 
 @Injectable()
 export class CredentialAuthStrategy implements AuthStrategy<LoginInput> {

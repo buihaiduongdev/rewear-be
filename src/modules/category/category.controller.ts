@@ -21,13 +21,11 @@ import { CategoryService } from './category.service';
 import { Category } from './entities';
 import { categoryListSchema, categorySchema } from './schemas';
 import {
+  type CreateCategoryInput,
   createCategorySchema,
+  type UpdateCategoryInput,
   updateCategorySchema,
-} from './schemas/category-input.schema';
-import type {
-  CreateCategoryInput,
-  UpdateCategoryInput,
-} from './schemas/category-input.schema';
+} from './schemas/category.schema';
 
 @ApiTags('Categories')
 @Controller('categories')

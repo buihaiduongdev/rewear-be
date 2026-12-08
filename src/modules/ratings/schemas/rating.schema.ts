@@ -88,5 +88,7 @@ export const ratingVersionSchema = z.object({
   createdAt: dateTimeSchema,
   updatedAt: dateTimeSchema,
 });
+export const privateRatingListSchema = z.array(privateRatingSchema);
+export const ratingVersionListSchema = z.array(ratingVersionSchema);
 export type RatingInput = z.infer<typeof ratingInputSchema>;
 export type RatingModerationInput = z.infer<typeof ratingModerationSchema>;

@@ -27,6 +27,11 @@ export const administrativeWardSchema = z.object({
 
 export const administrativeWardListSchema = z.array(administrativeWardSchema);
 
+export const administrativeDivisionIdParamSchema = z.coerce
+  .number()
+  .int()
+  .positive();
+
 export type AdministrativeProvince = z.infer<
   typeof administrativeProvinceSchema
 >;

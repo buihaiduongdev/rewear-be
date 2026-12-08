@@ -2,7 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { AuthProvider } from '../enums';
 import type { AuthStrategy } from '../interfaces/auth-strategy.interface';
-import type { OAuthLoginInput } from '../schemas/auth-input.schema';
+import type { OAuthLoginInput } from '../schemas/auth.schema';
 import { GoogleAuthStrategy } from './google.strategy';
 
 @Injectable()

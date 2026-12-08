@@ -11,7 +11,7 @@ import { Repository } from 'typeorm';
 
 import { handleDatabaseConstraint } from '@/common/utils/database-constraint.util';
 import { AuthProvider } from '@/modules/auth/enums';
-import type { RegisterInput } from '@/modules/auth/schemas/auth-input.schema';
+import type { RegisterInput } from '@/modules/auth/schemas/auth.schema';
 import { ShopMember } from '@/modules/shop/entities';
 
 import { User } from './entities';
@@ -21,7 +21,7 @@ import type {
   CreateUserInput,
   UpdateProfileInput,
   UpdateUserInput,
-} from './schemas/user-input.schema';
+} from './schemas/user.schema';
 
 type OAuthProfile = {
   providerAccountId: string;

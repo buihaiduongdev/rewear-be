@@ -15,12 +15,10 @@ import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenti
 import { User } from '@/modules/user/entities';
 
 import {
+  type AddWishlistItemInput,
   addWishlistItemSchema,
   wishlistSchema,
-} from './schemas/wishlist.schema';
-import type {
-  AddWishlistItemInput,
-  WishlistView,
+  type WishlistView,
 } from './schemas/wishlist.schema';
 import { WishlistService } from './wishlist.service';
 

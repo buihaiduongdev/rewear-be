@@ -10,8 +10,6 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
-import z from 'zod';
-
 import { CurrentUser, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
@@ -20,13 +18,17 @@ import { User } from '@/modules/user/entities';
 
 import { PickupLocationService } from './pickup-location.service';
 import {
+  type ConnectGhnShopInput,
   connectGhnShopSchema,
+  ghnDistrictListSchema,
+  ghnDistrictsQuerySchema,
+  ghnProvinceListSchema,
+  ghnShopSchema,
+  ghnWardListSchema,
+  ghnWardsQuerySchema,
   pickupLocationResultSchema,
+  type SavePickupLocationInput,
   savePickupLocationSchema,
-} from './schemas/pickup-location.schema';
-import type {
-  ConnectGhnShopInput,
-  SavePickupLocationInput,
 } from './schemas/pickup-location.schema';
 
 @ApiTags('PickupLocations')
@@ -44,17 +46,7 @@ export class PickupLocationController {
 
   @Get('shops/:shopId/pickup-location/ghn/shop')
   @RequirePermission(SHOP_PERMISSIONS.PICKUP_VIEW)
-  @Serialize(
-    z.object({
-      shopId: z.number(),
-      name: z.string(),
-      phone: z.string(),
-      address: z.string(),
-      districtId: z.number(),
-      wardCode: z.string(),
-      active: z.boolean(),
-    }),
-  )
+  @Serialize(ghnShopSchema)
   ghnShop(@Param('shopId', { schema: uuidSchema }) shopId: string) {
     return this.pickupLocationService.readGhnShop(shopId);
   }
@@ -71,21 +63,17 @@ export class PickupLocationController {
   }
   @Get('shops/:shopId/pickup-location/ghn/provinces')
   @RequirePermission(SHOP_PERMISSIONS.PICKUP_UPDATE)
-  @Serialize(z.array(z.object({ id: z.number(), name: z.string() })))
+  @Serialize(ghnProvinceListSchema)
   provinces(@Param('shopId', { schema: uuidSchema }) _shopId: string) {
     return this.pickupLocationService.ghnProvinces();
   }
 
   @Get('shops/:shopId/pickup-location/ghn/districts')
   @RequirePermission(SHOP_PERMISSIONS.PICKUP_UPDATE)
-  @Serialize(z.array(z.object({ id: z.number(), name: z.string() })))
+  @Serialize(ghnDistrictListSchema)
   districts(
     @Param('shopId', { schema: uuidSchema }) _shopId: string,
-    @Query({
-      schema: z.strictObject({
-        provinceId: z.coerce.number().int().positive(),
-      }),
-    })
+    @Query({ schema: ghnDistrictsQuerySchema })
     input: { provinceId: number },
   ) {
     return this.pickupLocationService.ghnDistricts(input.provinceId);
@@ -93,14 +81,10 @@ export class PickupLocationController {
 
   @Get('shops/:shopId/pickup-location/ghn/wards')
   @RequirePermission(SHOP_PERMISSIONS.PICKUP_UPDATE)
-  @Serialize(z.array(z.object({ id: z.string(), name: z.string() })))
+  @Serialize(ghnWardListSchema)
   wards(
     @Param('shopId', { schema: uuidSchema }) _shopId: string,
-    @Query({
-      schema: z.strictObject({
-        districtId: z.coerce.number().int().positive(),
-      }),
-    })
+    @Query({ schema: ghnWardsQuerySchema })
     input: { districtId: number },
   ) {
     return this.pickupLocationService.ghnWards(input.districtId);

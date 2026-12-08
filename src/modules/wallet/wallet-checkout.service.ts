@@ -31,8 +31,10 @@ import { User } from '@/modules/user/entities';
 
 import { WALLET_HOLD_STATE } from './constants/wallet.constant';
 import { WalletAccount, WalletCheckoutHold, WalletDebit } from './entities';
-import { walletBalanceSchema } from './schemas/wallet.schema';
-import type { ReserveWalletCheckoutInput } from './schemas/wallet.schema';
+import {
+  type ReserveWalletCheckoutInput,
+  walletBalanceSchema,
+} from './schemas/wallet.schema';
 import { releaseWalletHold } from './wallet-hold.helper';
 
 export { releaseWalletHold };

@@ -17,15 +17,15 @@ import { RequirePermission } from '@/modules/authorization/decorators/permission
 import { User } from '@/modules/user/entities';
 
 import { OrderService } from './order.service';
-import type { RejectOrderInput } from './schemas/order.schema';
 import {
   acceptOrderSchema,
+  type OrderListInput,
   orderListInputSchema,
   orderListSchema,
   orderSchema,
+  type RejectOrderInput,
   rejectOrderSchema,
 } from './schemas/order.schema';
-import type { OrderListInput } from './schemas/order.schema';
 
 @ApiTags('Orders')
 @ApiBearerAuth()

@@ -1,10 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { AI_PROVIDER } from './ai-provider.interface';
-import type {
-  IAiGenerateInput,
-  IAiGenerateResult,
-  IAiProvider,
+import {
+  AI_PROVIDER,
+  type IAiGenerateInput,
+  type IAiGenerateResult,
+  type IAiProvider,
 } from './ai-provider.interface';
 
 @Injectable()
