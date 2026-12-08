@@ -1,8 +1,13 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, timingSafeEqual } from 'node:crypto';
 
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 
 import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
 import {
@@ -17,12 +22,22 @@ import { quoteInputs } from '@/modules/checkout/shipping-quote.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
+  GHN_DELIVERY_VERIFICATION_REASON,
   ORDER_CANCEL_STATE,
   ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order, OrderEvent } from '@/modules/order/entities';
+import {
+  Order,
+  OrderDeliveryVerification,
+  OrderEvent,
+} from '@/modules/order/entities';
+import {
+  matchesObservedDelivery,
+  recordDeliveryVerification,
+  requiresFulfillmentReview,
+} from '@/modules/order/order-delivery-verification';
 import { OrderService } from '@/modules/order/order.service';
 import type {
   OrderCancelState,
@@ -44,6 +59,7 @@ import type {
 } from './schemas/shipment.schema';
 
 const incidentStatuses = new Set<string>(GHN_INCIDENT_STATUSES);
+const GHN_STATUS_CALLBACK = 'switch_status';
 const inTransit = new Set<string>(GHN_IN_TRANSIT_STATUSES);
 const returning = new Set<string>(GHN_RETURN_STATUSES);
 const bookingBlockedCancelStates: readonly OrderCancelState[] = [
@@ -250,13 +266,37 @@ export class ShipmentService {
     return this.carrier.print(row.orderCode, row.input.ghnShopId);
   }
 
-  async webhook(input: GhnWebhookInput) {
+  async webhook(input: GhnWebhookInput, secret?: string) {
+    const configuredSecret = process.env.GHN_WEBHOOK_SECRET?.trim();
+    if (configuredSecret) {
+      const expected = Buffer.from(configuredSecret);
+      const supplied = Buffer.from(secret ?? '');
+      if (
+        expected.length !== supplied.length ||
+        !timingSafeEqual(expected, supplied)
+      )
+        throw new ForbiddenException('Invalid GHN webhook credential');
+    }
     const row = await this.db.getRepository(Shipment).findOne({
       where: input.ClientOrderCode
-        ? [{ id: input.ClientOrderCode }, { orderCode: input.OrderCode }]
+        ? [
+            { id: input.ClientOrderCode, orderCode: input.OrderCode },
+            { id: input.ClientOrderCode, orderCode: IsNull() },
+          ]
         : { orderCode: input.OrderCode },
     });
     if (!row) return { synced: false };
+    if (input.Status === GHN_SHIPMENT_STATUS.DELIVERED && input.Type) {
+      const snapshot = await this.carrier.query(row.id, row.input.ghnShopId);
+      const callbackAt = input.Time ? new Date(input.Time) : null;
+      const agreement =
+        configuredSecret &&
+        input.Type === GHN_STATUS_CALLBACK &&
+        snapshot.status === GHN_SHIPMENT_STATUS.DELIVERED &&
+        callbackAt?.getTime() === new Date(snapshot.updatedAt).getTime();
+      await this.apply(row.id, snapshot, agreement ? callbackAt : null);
+      return { synced: true };
+    }
     const now = new Date().toISOString();
     const codDelivered =
       input.Status === GHN_SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
@@ -321,7 +361,11 @@ export class ShipmentService {
     }
   }
 
-  private async apply(id: string, snapshot: GhnShipmentSnapshot) {
+  private async apply(
+    id: string,
+    snapshot: GhnShipmentSnapshot,
+    deliveredAt: Date | null = null,
+  ) {
     return this.db.transaction(async (manager) => {
       const target = await manager.findOneByOrFail(Shipment, { id });
       const order = await manager.findOneOrFail(Order, {
@@ -356,6 +400,8 @@ export class ShipmentService {
       }
       this.observeCarrierSnapshot(row, order, snapshot, now, updatedAt);
       await this.applyCarrierStatus(manager, row, order, snapshot, now);
+      if (deliveredAt)
+        await this.verifyCarrierDelivery(manager, order, row, deliveredAt, now);
       if (
         row.cancelRequestedAt &&
         now.getTime() - row.cancelRequestedAt.getTime() >=
@@ -392,6 +438,33 @@ export class ShipmentService {
         order.cancelState === ORDER_CANCEL_STATE.APPROVED;
       return cancellationRequired ? SHIPMENT_RECOVERY_ACTION.CANCEL : false;
     });
+  }
+
+  private async verifyCarrierDelivery(
+    manager: EntityManager,
+    order: Order,
+    shipment: Shipment,
+    deliveredAt: Date,
+    now: Date,
+  ) {
+    const canVerify =
+      !requiresFulfillmentReview(order, shipment) &&
+      matchesObservedDelivery(order, deliveredAt, now);
+    if (
+      !canVerify ||
+      (await manager.existsBy(OrderDeliveryVerification, { orderId: order.id }))
+    )
+      return;
+    await recordDeliveryVerification(manager, order, deliveredAt, null, {
+      reason: GHN_DELIVERY_VERIFICATION_REASON,
+      evidence: `GHN ${shipment.orderCode} delivered at ${deliveredAt.toISOString()}`,
+    });
+    await this.event(
+      manager,
+      order.id,
+      ORDER_EVENT_ACTION.DELIVERY_VERIFIED,
+      now,
+    );
   }
 
   private async applyCarrierStatus(

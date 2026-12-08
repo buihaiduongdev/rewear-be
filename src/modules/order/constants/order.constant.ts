@@ -1,5 +1,8 @@
 import ms from 'ms';
 
+export const GHN_DELIVERY_VERIFICATION_REASON =
+  'GHN delivery status callback verified against carrier order detail';
+
 export const ORDER_STATUS = {
   WAITING: 'waiting',
   PENDING: 'pending',

@@ -46,6 +46,24 @@ export const verifyDeliverySchema = z.strictObject({
 });
 export type VerifyDeliveryInput = z.output<typeof verifyDeliverySchema>;
 
+export const deliveryVerificationQueueInputSchema = orderListInputSchema.pick({
+  offset: true,
+});
+
+export const deliveryVerificationQueueSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.uuid(),
+      orderCode: z.string(),
+      shopName: z.string(),
+      trackingCode: z.string().nullable(),
+      createdAt: dateTimeSchema,
+      observedAt: dateTimeSchema,
+    }),
+  ),
+  nextOffset: z.number().int().nonnegative().nullable(),
+});
+
 export const orderSchema = z.object({
   coinDiscount: z.number().int().nonnegative().default(0),
   id: z.uuid(),

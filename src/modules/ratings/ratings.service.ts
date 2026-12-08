@@ -11,6 +11,7 @@ import { StorageService } from '@/infrastructure/storage';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { MediaService } from '@/modules/media/media.service';
+import { GHN_DELIVERY_VERIFICATION_REASON } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { Shop } from '@/modules/shop/entities';
@@ -32,7 +33,7 @@ export function hasDeliveryProof(
   order: { deliveryVerifiedAt?: Date | null; cancelledAt?: Date | null },
   proof: {
     deliveredAt: Date;
-    actorId: string;
+    actorId: string | null;
     reason: string;
     evidence: string;
   } | null,
@@ -43,7 +44,7 @@ export function hasDeliveryProof(
     proof.deliveredAt <= now &&
     (!order.cancelledAt || order.cancelledAt > proof.deliveredAt) &&
     order.deliveryVerifiedAt?.getTime() === proof.deliveredAt.getTime() &&
-    proof.actorId &&
+    (proof.actorId || proof.reason === GHN_DELIVERY_VERIFICATION_REASON) &&
     proof.reason?.trim() &&
     proof.evidence?.trim(),
   );

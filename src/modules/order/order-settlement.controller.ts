@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Roles, Serialize } from '@/common/decorators';
@@ -10,6 +18,8 @@ import { UserRole } from '@/modules/user/enums';
 import { OrderSettlementService } from './order-settlement.service';
 import {
   acceptOrderSchema,
+  deliveryVerificationQueueInputSchema,
+  deliveryVerificationQueueSchema,
   orderSchema,
   type VerifyDeliveryInput,
   verifyDeliverySchema,
@@ -33,6 +43,20 @@ export class OrderSettlementController {
     @Body({ schema: acceptOrderSchema }) _input: Record<string, never>,
   ) {
     return this.orderSettlementService.confirmReceipt(user.id, id);
+  }
+
+  @Get('admin/orders/delivery-verifications')
+  @Roles(UserRole.ADMIN)
+  @Serialize(deliveryVerificationQueueSchema)
+  pendingDeliveryVerifications(
+    @Query({ schema: deliveryVerificationQueueInputSchema })
+    input: {
+      offset?: number;
+    },
+  ) {
+    return this.orderSettlementService.pendingDeliveryVerifications(
+      input.offset ?? 0,
+    );
   }
 
   @Post('admin/orders/:id/delivery-verification')

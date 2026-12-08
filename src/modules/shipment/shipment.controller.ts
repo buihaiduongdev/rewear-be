@@ -1,4 +1,12 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Param,
+  Post,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Serialize } from '@/common/decorators';
@@ -92,7 +100,10 @@ export class ShipmentController {
   @PublicAccess()
   @Post('shipments/ghn/webhook')
   @HttpCode(200)
-  webhook(@Body({ schema: ghnWebhookSchema }) input: GhnWebhookInput) {
-    return this.shipmentService.webhook(input);
+  webhook(
+    @Body({ schema: ghnWebhookSchema }) input: GhnWebhookInput,
+    @Headers('x-ghn-webhook-secret') secret?: string,
+  ) {
+    return this.shipmentService.webhook(input, secret);
   }
 }

@@ -12,6 +12,9 @@ import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
+import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
+import { OrderFundingService } from '@/modules/order/order-funding.service';
+import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { OrderService } from '@/modules/order/order.service';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
@@ -62,6 +65,7 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
     );
   });
   afterAll(async () => database?.destroy());
+  afterEach(() => jest.restoreAllMocks());
 
   async function fixture() {
     const db = database.dataSource;
@@ -199,6 +203,92 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
       .getRepository(Shipment)
       .update(id, { nextQueryAt: new Date(0) });
   }
+
+  it('records one delivery verification from a GHN status callback corroborated by order detail', async () => {
+    const secret = randomUUID();
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      GHN_WEBHOOK_SECRET: secret,
+    });
+    const f = await fixture();
+    const shipment = await shipments.create(
+      f.owner.id,
+      f.shop.id,
+      f.order.id,
+      {},
+    );
+    const deliveredAt = new Date();
+    const snapshot = {
+      clientCode: shipment.id,
+      orderCode: carrierCode,
+      shopId: f.ghnShopId,
+      status: 'delivered',
+      updatedAt: deliveredAt.toISOString(),
+      codAmount: f.order.total,
+      paymentType: 1,
+      codCollected: false,
+      codTransferred: false,
+      collectedAt: null,
+      transferredAt: null,
+    };
+    client.query.mockResolvedValue(snapshot);
+    const callback = {
+      ClientOrderCode: shipment.id,
+      OrderCode: carrierCode,
+      Status: 'delivered',
+      Type: 'switch_status',
+      Time: snapshot.updatedAt,
+    };
+
+    await expect(shipments.webhook(callback)).rejects.toThrow(
+      'Invalid GHN webhook credential',
+    );
+    await shipments.webhook(
+      { ...callback, Time: new Date(deliveredAt.getTime() - 1).toISOString() },
+      secret,
+    );
+    const verifications = f.db.getRepository(OrderDeliveryVerification);
+    expect(await verifications.countBy({ orderId: f.order.id })).toBe(0);
+    const settlement = new OrderSettlementService(
+      f.db,
+      new OrderFundingService(),
+      new OutboxService(),
+    );
+    expect((await settlement.pendingDeliveryVerifications(0)).items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: f.order.id, trackingCode: carrierCode }),
+      ]),
+    );
+
+    await Promise.all([
+      shipments.webhook(callback, secret),
+      shipments.webhook(callback, secret),
+    ]);
+
+    const saved = await f.db
+      .getRepository(Order)
+      .findOneByOrFail({ id: f.order.id });
+    expect(saved.deliveryVerifiedAt).toEqual(deliveredAt);
+    expect(saved.disputeDeadlineAt?.getTime()).toBe(
+      deliveredAt.getTime() + 72 * 60 * 60 * 1000,
+    );
+    expect(await verifications.countBy({ orderId: f.order.id })).toBe(1);
+    await settlement.confirmReceipt(f.buyer.id, f.order.id);
+    const confirmed = await f.db
+      .getRepository(Order)
+      .findOneByOrFail({ id: f.order.id });
+    expect(confirmed.status).toBe('completed');
+    expect(confirmed.disputeDeadlineAt).toEqual(saved.disputeDeadlineAt);
+    expect(
+      (await settlement.pendingDeliveryVerifications(0)).items,
+    ).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: f.order.id })]),
+    );
+    expect(
+      (await f.db.getRepository(Shipment).findOneByOrFail({ id: shipment.id }))
+        .codCollectedAt,
+    ).toBeNull();
+  });
 
   it('books once and only verified pickup/delivery moves order; delivery does not prove COD collection', async () => {
     const f = await fixture();
