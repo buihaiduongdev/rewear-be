@@ -6,7 +6,7 @@ import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
 import { PayosClient } from '@/infrastructure/payment/payos.client';
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
+import { ShippingService } from '@/infrastructure/shipping';
 import { CartService } from '@/modules/cart/cart.service';
 import { Category } from '@/modules/category/entities';
 import { CheckoutService } from '@/modules/checkout/checkout.service';
@@ -56,7 +56,10 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     const db = database.dataSource;
     const policy = new CodPolicy(db);
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(db, carrier as unknown as GhnSandboxAdapter),
+      new ShippingQuoteService(
+        db.getRepository(Checkout),
+        carrier as unknown as ShippingService,
+      ),
     );
     const outbox = new OutboxService();
     const coins = new CoinService(db);
@@ -188,7 +191,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       balance: 20000,
     });
     await new CheckoutService(
-      f.db,
+      f.db.getRepository(Checkout),
       {} as CartService,
       new CoinService(f.db),
     ).selectCoins(f.buyer.id, f.checkout.id, {
@@ -216,7 +219,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       .getRepository(Checkout)
       .update(f.checkout.id, { expiresAt: new Date(Date.now() - 1000) });
     await new CheckoutService(
-      f.db,
+      f.db.getRepository(Checkout),
       {} as CartService,
       new CoinService(f.db),
     ).expire();
@@ -241,7 +244,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       .getRepository(Checkout)
       .update(f.checkout.id, { expiresAt: new Date(Date.now() - 1) });
     await new CheckoutService(
-      f.db,
+      f.db.getRepository(Checkout),
       {} as CartService,
       new CoinService(f.db),
     ).expire();
@@ -413,7 +416,10 @@ describe('COD placement and reservations (PostgreSQL)', () => {
   it('refunds late PayOS capture after switching a failed attempt to COD without touching COD stock', async () => {
     const f = await fixture();
     const pricing = new PaymentPricing(
-      new ShippingQuoteService(f.db, carrier as unknown as GhnSandboxAdapter),
+      new ShippingQuoteService(
+        f.db.getRepository(Checkout),
+        carrier as unknown as ShippingService,
+      ),
     );
     const gateway = {
       createPaymentLink: async (input: { orderCode: number }) => ({

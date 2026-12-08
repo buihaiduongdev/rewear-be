@@ -2,7 +2,7 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
-import { ghnParcelSchema } from '@/infrastructure/shipping/schemas/ghn-shipment.schema';
+import { shippingParcelSchema } from '@/infrastructure/shipping/provider/ghn/schemas/ghn-shipping.schema';
 
 import {
   SHIPMENT_REVIEW_REASON,
@@ -15,7 +15,7 @@ export type ShipmentReviewReason =
   (typeof SHIPMENT_REVIEW_REASON)[keyof typeof SHIPMENT_REVIEW_REASON];
 
 export const shipmentCreateSchema = z.strictObject({
-  parcel: ghnParcelSchema.strict().optional(),
+  parcel: shippingParcelSchema.strict().optional(),
 });
 export type ShipmentCreateInput = z.infer<typeof shipmentCreateSchema>;
 

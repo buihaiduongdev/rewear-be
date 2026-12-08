@@ -34,10 +34,7 @@ export const shippingQuoteSchema = z.object({
   totalShippingFee: z.number().int().nonnegative().nullable(),
   grandTotal: z.number().int().nonnegative().nullable(),
   currency: z.literal(MONEY_CURRENCY.VND),
-  paymentReady: z.literal(false),
 });
-
-export const refreshShippingQuoteSchema = z.strictObject({});
 
 export type ShippingQuoteResult = z.output<typeof shippingQuoteSchema>;
 export type QuoteOrder = z.output<typeof quoteOrderSchema>;

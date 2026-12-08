@@ -23,10 +23,7 @@ import {
   type SelectCheckoutCoinsInput,
   selectCheckoutCoinsSchema,
 } from './schemas/checkout.schema';
-import {
-  refreshShippingQuoteSchema,
-  shippingQuoteSchema,
-} from './schemas/shipping-quote.schema';
+import { shippingQuoteSchema } from './schemas/shipping-quote.schema';
 import { ShippingQuoteService } from './shipping-quote.service';
 
 @ApiTags('Checkout')
@@ -45,7 +42,6 @@ export class CheckoutController {
   quote(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: refreshShippingQuoteSchema }) _body: Record<string, never>,
   ) {
     return this.shippingQuoteService.refresh(user.id, id);
   }

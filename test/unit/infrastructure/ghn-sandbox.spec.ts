@@ -1,5 +1,5 @@
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
-import type { CarrierQuoteInput } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
+import type { CarrierQuoteInput } from '@/infrastructure/shipping';
+import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
 
 const source = {
   name: 'Sender',
@@ -69,8 +69,8 @@ describe('GHN staging preview boundary', () => {
   it('quotes using the connected seller warehouse without a global Shop ID', async () => {
     delete process.env.GHN_SANDBOX_SHOP_ID;
     await expect(
-      new GhnSandboxAdapter().quote(
-        { ...input, ghnShopId: 456 },
+      new GhnShippingService().quote(
+        { ...input, carrierShopId: 456 },
         AbortSignal.timeout(2000),
       ),
     ).resolves.toMatchObject({ fee: 20900 });
@@ -79,7 +79,7 @@ describe('GHN staging preview boundary', () => {
   });
   it('quotes one parcel using district and ward codes directly without creating an order', async () => {
     expect(
-      await new GhnSandboxAdapter().quote(input, AbortSignal.timeout(2000)),
+      await new GhnShippingService().quote(input, AbortSignal.timeout(2000)),
     ).toEqual({ fee: 20900, estimatedDeliveryAt: '2026-11-01T16:59:59.000Z' });
     const sent = requests.find((r) => r.url.endsWith('/preview'))!;
     expect(sent.url).toBe(
@@ -114,20 +114,20 @@ describe('GHN staging preview boundary', () => {
   it('rejects malformed provider fees rather than inventing a free delivery', async () => {
     badFee = true;
     await expect(
-      new GhnSandboxAdapter().quote(input, AbortSignal.timeout(2000)),
+      new GhnShippingService().quote(input, AbortSignal.timeout(2000)),
     ).rejects.toThrow('CARRIER_UNAVAILABLE');
   });
 
   it('does not contact a carrier when disabled', async () => {
     process.env.GHN_SANDBOX_ENABLED = 'false';
     await expect(
-      new GhnSandboxAdapter().quote(input, AbortSignal.timeout(2000)),
+      new GhnShippingService().quote(input, AbortSignal.timeout(2000)),
     ).rejects.toThrow('CARRIER_NOT_CONFIGURED');
     expect(requests).toHaveLength(0);
   });
 
   it('uses one heavy parcel and rejects unsupported declared values instead of silently capping', async () => {
-    await new GhnSandboxAdapter().quote(
+    await new GhnShippingService().quote(
       { ...input, parcel: { ...input.parcel, weightGrams: 20000 } },
       AbortSignal.timeout(2000),
     );
@@ -135,7 +135,7 @@ describe('GHN staging preview boundary', () => {
     expect(body.service_type_id).toBe(5);
     expect(body.items).toHaveLength(1);
     await expect(
-      new GhnSandboxAdapter().quote(
+      new GhnShippingService().quote(
         { ...input, value: 5000001 },
         AbortSignal.timeout(2000),
       ),

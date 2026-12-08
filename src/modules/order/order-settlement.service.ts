@@ -2,7 +2,7 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
 
-import { GHN_SHIPMENT_STATUS } from '@/infrastructure/shipping/constants/ghn-shipment.constant';
+import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { OPEN_DISPUTE_STATES } from '@/modules/dispute/constants/dispute.constant';
 import { orderRefundDebit } from '@/modules/dispute/dispute-refund.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
@@ -42,7 +42,7 @@ function requiresFulfillmentReview(
   const isDeliveryVerified =
     DELIVERED_ORDER_STATES.includes(order.status) &&
     Boolean(order.deliveryObservedAt) &&
-    shipment.providerStatus === GHN_SHIPMENT_STATUS.DELIVERED;
+    shipment.providerStatus === SHIPMENT_STATUS.DELIVERED;
   const isShipmentCancelled = shipment.state === SHIPMENT_STATE.CANCELLED;
   const hasReturnInProgress = Boolean(
     shipment.returnRequestedAt || order.carrierReturnedAt,

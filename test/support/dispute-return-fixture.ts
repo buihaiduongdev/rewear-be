@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { DataSource } from 'typeorm';
 
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudication.service';
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
@@ -44,11 +44,7 @@ export async function disputeReturnFixture(
 
   const outbox = new OutboxService();
   const refunds = new DisputeRefundService(db, outbox);
-  const returns = new DisputeReturnService(
-    db,
-    {} as GhnShipmentClient,
-    refunds,
-  );
+  const returns = new DisputeReturnService(db, {} as ShippingService, refunds);
   const adjudication = new DisputeAdjudicationService(
     db,
     refunds,

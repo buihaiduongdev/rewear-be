@@ -5,12 +5,13 @@ import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { CartService } from '@/modules/cart/cart.service';
 import { Category } from '@/modules/category/entities';
 import { CheckoutService } from '@/modules/checkout/checkout.service';
+import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
@@ -207,7 +208,11 @@ describe('commerce behavior with PostgreSQL', () => {
       totalPrice: 250000,
     });
 
-    const checkout = new CheckoutService(db, cart, new CoinService(db));
+    const checkout = new CheckoutService(
+      db.getRepository(Checkout),
+      cart,
+      new CoinService(db),
+    );
     const held = await checkout.create(buyer.id, {
       requestId: randomUUID(),
       addressId: address.id,
@@ -253,7 +258,7 @@ describe('commerce behavior with PostgreSQL', () => {
         .mockResolvedValue([{ id: '1A0206', name: 'Phường Hàng Bài' }]),
       create: jest.fn().mockResolvedValue({ status: 'CREATED', shopId: 12345 }),
       findOwnedShop: jest.fn().mockResolvedValue({ _id: 12345, status: 1 }),
-    } as unknown as GhnShopClient;
+    } as unknown as ShippingService;
     const divisions = new AdministrativeDivisionService(mockGhn);
     const pickup = new PickupLocationService(db, divisions, mockGhn);
     const provinceId = 201;

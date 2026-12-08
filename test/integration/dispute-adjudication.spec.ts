@@ -1,6 +1,6 @@
 import ms from 'ms';
 
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { StorageService } from '@/infrastructure/storage';
 import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudication.service';
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
@@ -25,7 +25,7 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
     const refunds = new DisputeRefundService(database.dataSource, outbox);
     const returns = new DisputeReturnService(
       database.dataSource,
-      {} as GhnShipmentClient,
+      {} as ShippingService,
       refunds,
     );
     adjudication = new DisputeAdjudicationService(

@@ -1,16 +1,15 @@
-import { isDeepStrictEqual } from 'node:util';
-
 import { ConflictException, Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, EntityManager, In } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 
 import { MONEY_CURRENCY } from '@/common/constants/money.constant';
 import { aggregateParcel } from '@/common/schemas/shipping-package.schema';
 import {
   type CarrierQuoteInput,
-  GhnSandboxAdapter,
-} from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
-import { GHN_SHIPPING_LIMITS } from '@/infrastructure/shipping/constants/ghn-shipment.constant';
+  ShippingService,
+} from '@/infrastructure/shipping';
+import { SHIPPING_LIMITS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 
 import { CHECKOUT_STATUS } from './constants/checkout.constant';
@@ -75,16 +74,13 @@ export async function quoteInputs(
     ) {
       row.reason = SHIPPING_QUOTE_REASON.PICKUP_REQUIRED;
     }
-    if (
-      !row.reason &&
-      order.subtotal > GHN_SHIPPING_LIMITS.MAX_DECLARED_VALUE
-    ) {
+    if (!row.reason && order.subtotal > SHIPPING_LIMITS.MAX_DECLARED_VALUE) {
       row.reason = SHIPPING_QUOTE_REASON.DECLARED_VALUE_LIMIT;
     }
     inputs.push(
       pickup && row.parcel
         ? {
-            ghnShopId: pickup.ghnShopId ?? undefined,
+            carrierShopId: pickup.ghnShopId ?? undefined,
             from: {
               name: pickup.contactName,
               phone: pickup.phone,
@@ -127,40 +123,30 @@ export async function quoteInputs(
 @Injectable()
 export class ShippingQuoteService {
   constructor(
-    private readonly db: DataSource,
-    private readonly carrier: GhnSandboxAdapter,
+    @InjectRepository(Checkout)
+    private readonly checkoutRepository: Repository<Checkout>,
+    private readonly carrier: ShippingService,
   ) {}
 
   async refresh(
     buyerId: string,
     checkoutId: string,
   ): Promise<ShippingQuoteResult & { quotedAddress: Checkout['address'] }> {
-    const checkout = await this.db
-      .getRepository(Checkout)
-      .findOneByOrFail({ id: checkoutId, buyerId });
-    const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
-    this.assertActive(checkout, new Date(now));
+    const checkout = await this.checkoutRepository.findOneByOrFail({
+      id: checkoutId,
+      buyerId,
+    });
+    this.assertActive(checkout, new Date());
 
-    const orders = await this.db.getRepository(CheckoutOrder).find({
+    const orders = await this.checkoutRepository.manager.find(CheckoutOrder, {
       where: { checkoutId },
       order: { id: 'ASC' },
     });
-    const { inputs, results } = await quoteInputs(this.db.manager, orders);
+    const { inputs, results } = await quoteInputs(
+      this.checkoutRepository.manager,
+      orders,
+    );
     await this.quoteOrders(inputs, results);
-
-    const [currentCheckout, [{ now: afterClock }]] = await Promise.all([
-      this.db.getRepository(Checkout).findOneByOrFail({
-        id: checkoutId,
-        buyerId,
-      }),
-      this.db.query('SELECT clock_timestamp() AS now'),
-    ]);
-    this.assertActive(currentCheckout, new Date(afterClock));
-    if (!isDeepStrictEqual(checkout.address, currentCheckout.address)) {
-      throw new ConflictException(
-        'Delivery address changed. Refresh the shipping quote',
-      );
-    }
 
     const quoted = results.filter(
       (order) => order.status === SHIPPING_QUOTE_ORDER_STATUS.QUOTED,
@@ -190,7 +176,6 @@ export class ShippingQuoteService {
           : orders.reduce((sum, order) => sum + order.subtotal, 0) +
             totalShippingFee,
       currency: MONEY_CURRENCY.VND,
-      paymentReady: false as const,
     };
   }
 
@@ -199,28 +184,23 @@ export class ShippingQuoteService {
     results: QuoteOrder[],
   ) {
     const signal = AbortSignal.timeout(8000);
-    let next = 0;
     await Promise.all(
-      Array.from({ length: Math.min(4, results.length) }, async () => {
-        while (next < results.length) {
-          const index = next++;
-          const order = results[index];
-          if (order.reason) continue;
-          try {
-            const input = inputs[index];
-            if (!input) throw new Error(SHIPPING_QUOTE_REASON.PICKUP_REQUIRED);
-            const response = await this.carrier.quote(input, signal);
-            order.status = SHIPPING_QUOTE_ORDER_STATUS.QUOTED;
-            order.fee = response.fee;
-            order.estimatedDeliveryAt = response.estimatedDeliveryAt;
-          } catch (error) {
-            const reason = quoteReasonSchema.safeParse(
-              error instanceof Error ? error.message : '',
-            );
-            order.reason = reason.success
-              ? reason.data
-              : SHIPPING_QUOTE_REASON.CARRIER_UNAVAILABLE;
-          }
+      results.map(async (order, index) => {
+        if (order.reason) return;
+        try {
+          const input = inputs[index];
+          if (!input) throw new Error(SHIPPING_QUOTE_REASON.PICKUP_REQUIRED);
+          const response = await this.carrier.quote(input, signal);
+          order.status = SHIPPING_QUOTE_ORDER_STATUS.QUOTED;
+          order.fee = response.fee;
+          order.estimatedDeliveryAt = response.estimatedDeliveryAt;
+        } catch (error) {
+          const reason = quoteReasonSchema.safeParse(
+            error instanceof Error ? error.message : '',
+          );
+          order.reason = reason.success
+            ? reason.data
+            : SHIPPING_QUOTE_REASON.CARRIER_UNAVAILABLE;
         }
       }),
     );

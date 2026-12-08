@@ -7,7 +7,7 @@ import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
 import { PayosClient } from '@/infrastructure/payment/payos.client';
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
+import { ShippingService } from '@/infrastructure/shipping';
 import { Category } from '@/modules/category/entities';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
@@ -49,8 +49,8 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       client as unknown as PayosClient,
       new PaymentPricing(
         new ShippingQuoteService(
-          database.dataSource,
-          carrier as unknown as GhnSandboxAdapter,
+          database.dataSource.getRepository(Checkout),
+          carrier as unknown as ShippingService,
         ),
       ),
       new OutboxService(),

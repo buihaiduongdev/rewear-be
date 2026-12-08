@@ -4,14 +4,16 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
 
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
 import {
-  GHN_IN_TRANSIT_STATUSES,
-  GHN_INCIDENT_STATUSES,
-  GHN_RETURN_STATUSES,
-  GHN_SHIPMENT_STATUS,
-} from '@/infrastructure/shipping/constants/ghn-shipment.constant';
-import type { GhnShipmentSnapshot } from '@/infrastructure/shipping/types/ghn-shipment.type';
+  type CarrierShipmentSnapshot,
+  ShippingService,
+} from '@/infrastructure/shipping';
+import {
+  IN_TRANSIT_SHIPMENT_STATUSES,
+  INCIDENT_SHIPMENT_STATUSES,
+  RETURN_SHIPMENT_STATUSES,
+  SHIPMENT_STATUS,
+} from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { quoteInputs } from '@/modules/checkout/shipping-quote.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
@@ -43,9 +45,9 @@ import type {
   ShipmentCreateInput,
 } from './schemas/shipment.schema';
 
-const incidentStatuses = new Set<string>(GHN_INCIDENT_STATUSES);
-const inTransit = new Set<string>(GHN_IN_TRANSIT_STATUSES);
-const returning = new Set<string>(GHN_RETURN_STATUSES);
+const incidentStatuses = new Set<string>(INCIDENT_SHIPMENT_STATUSES);
+const inTransit = new Set<string>(IN_TRANSIT_SHIPMENT_STATUSES);
+const returning = new Set<string>(RETURN_SHIPMENT_STATUSES);
 const bookingBlockedCancelStates: readonly OrderCancelState[] = [
   ORDER_CANCEL_STATE.APPROVED,
   ORDER_CANCEL_STATE.CLOSED,
@@ -67,7 +69,7 @@ export class ShipmentService {
   constructor(
     private readonly db: DataSource,
     private readonly orderService: OrderService,
-    private readonly carrier: GhnShipmentClient,
+    private readonly carrier: ShippingService,
     private readonly outboxService: OutboxService,
   ) {}
 
@@ -154,7 +156,7 @@ export class ShipmentService {
     try {
       const response = await this.carrier.create(
         shipment.payload,
-        shipment.input.ghnShopId,
+        shipment.input.carrierShopId,
       );
       await this.db.transaction(async (manager) => {
         const row = await manager.findOneOrFail(Shipment, {
@@ -247,7 +249,7 @@ export class ShipmentService {
       .findOneByOrFail({ orderId });
     if (!row.orderCode || row.state !== SHIPMENT_STATE.BOOKED)
       throw new ConflictException('Confirmed carrier booking is required');
-    return this.carrier.print(row.orderCode, row.input.ghnShopId);
+    return this.carrier.print(row.orderCode, row.input.carrierShopId);
   }
 
   async webhook(input: GhnWebhookInput) {
@@ -259,11 +261,11 @@ export class ShipmentService {
     if (!row) return { synced: false };
     const now = new Date().toISOString();
     const codDelivered =
-      input.Status === GHN_SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
+      input.Status === SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
     await this.apply(row.id, {
       orderCode: row.orderCode ?? input.OrderCode,
       clientCode: row.id,
-      shopId: row.input.ghnShopId ?? 0,
+      shopId: row.input.carrierShopId ?? 0,
       status: input.Status,
       updatedAt: now,
       codAmount: row.codAmount,
@@ -299,21 +301,24 @@ export class ShipmentService {
     });
     if (!lease) return;
     try {
-      let snapshot = await this.carrier.query(id, lease.input.ghnShopId);
+      let snapshot = await this.carrier.query(id, lease.input.carrierShopId);
       const cancellation = await this.apply(id, snapshot);
       if (
         cancellation &&
-        snapshot.status !== GHN_SHIPMENT_STATUS.CANCEL &&
-        snapshot.status !== GHN_SHIPMENT_STATUS.RETURNED
+        snapshot.status !== SHIPMENT_STATUS.CANCEL &&
+        snapshot.status !== SHIPMENT_STATUS.RETURNED
       ) {
         if (cancellation === SHIPMENT_RECOVERY_ACTION.RETURN)
           await this.carrier.requestReturn(
             snapshot.orderCode,
-            lease.input.ghnShopId,
+            lease.input.carrierShopId,
           );
         else
-          await this.carrier.cancel(snapshot.orderCode, lease.input.ghnShopId);
-        snapshot = await this.carrier.query(id, lease.input.ghnShopId);
+          await this.carrier.cancel(
+            snapshot.orderCode,
+            lease.input.carrierShopId,
+          );
+        snapshot = await this.carrier.query(id, lease.input.carrierShopId);
         await this.apply(id, snapshot);
       }
     } catch {
@@ -321,7 +326,7 @@ export class ShipmentService {
     }
   }
 
-  private async apply(id: string, snapshot: GhnShipmentSnapshot) {
+  private async apply(id: string, snapshot: CarrierShipmentSnapshot) {
     return this.db.transaction(async (manager) => {
       const target = await manager.findOneByOrFail(Shipment, { id });
       const order = await manager.findOneOrFail(Order, {
@@ -383,7 +388,7 @@ export class ShipmentService {
         row.returnRequestedAt &&
         !row.codCollectedAt &&
         !row.carrierTransferredAt &&
-        snapshot.status !== GHN_SHIPMENT_STATUS.DELIVERED
+        snapshot.status !== SHIPMENT_STATUS.DELIVERED
       )
         return SHIPMENT_RECOVERY_ACTION.RETURN;
       const cancellationRequired =
@@ -398,11 +403,11 @@ export class ShipmentService {
     manager: EntityManager,
     row: Shipment,
     order: Order,
-    snapshot: GhnShipmentSnapshot,
+    snapshot: CarrierShipmentSnapshot,
     now: Date,
   ) {
     if (
-      snapshot.status === GHN_SHIPMENT_STATUS.DELIVERED &&
+      snapshot.status === SHIPMENT_STATUS.DELIVERED &&
       !deliveryTerminalStatuses.includes(order.status)
     ) {
       order.status = ORDER_STATUS.DELIVERED;
@@ -434,7 +439,7 @@ export class ShipmentService {
       order.status = ORDER_STATUS.RETURNS;
       row.reviewReason ??=
         SHIPMENT_REVIEW_REASON.RETURN_REQUIRES_RECONCILIATION;
-      if (snapshot.status === GHN_SHIPMENT_STATUS.RETURNED)
+      if (snapshot.status === SHIPMENT_STATUS.RETURNED)
         order.carrierReturnedAt ??= now;
       await this.event(manager, order.id, ORDER_EVENT_ACTION.RETURNING, now);
     } else if (
@@ -443,7 +448,7 @@ export class ShipmentService {
     ) {
       order.status = ORDER_STATUS.SHIPPING;
       await this.event(manager, order.id, ORDER_EVENT_ACTION.SHIPPING, now);
-    } else if (snapshot.status === GHN_SHIPMENT_STATUS.CANCEL) {
+    } else if (snapshot.status === SHIPMENT_STATUS.CANCEL) {
       const cancellationVerified =
         row.cancelRequestedAt &&
         !row.pickedObservedAt &&
@@ -467,7 +472,7 @@ export class ShipmentService {
   private observeCarrierSnapshot(
     row: Shipment,
     order: Order,
-    snapshot: GhnShipmentSnapshot,
+    snapshot: CarrierShipmentSnapshot,
     now: Date,
     updatedAt: Date,
   ) {
@@ -484,7 +489,7 @@ export class ShipmentService {
     if (snapshot.codTransferred && snapshot.transferredAt)
       row.carrierTransferredAt ??= new Date(snapshot.transferredAt);
     const pickupObserved =
-      snapshot.status === GHN_SHIPMENT_STATUS.DELIVERED ||
+      snapshot.status === SHIPMENT_STATUS.DELIVERED ||
       inTransit.has(snapshot.status) ||
       returning.has(snapshot.status);
     if (pickupObserved) {

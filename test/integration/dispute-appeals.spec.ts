@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import ms from 'ms';
 
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { AuthProvider } from '@/modules/auth/enums';
 import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudication.service';
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
@@ -28,7 +28,7 @@ describe('1-time 2-business-day appeal and finalization (PostgreSQL)', () => {
     const refunds = new DisputeRefundService(database.dataSource, outbox);
     const returns = new DisputeReturnService(
       database.dataSource,
-      {} as GhnShipmentClient,
+      {} as ShippingService,
       refunds,
     );
     service = new DisputeAdjudicationService(

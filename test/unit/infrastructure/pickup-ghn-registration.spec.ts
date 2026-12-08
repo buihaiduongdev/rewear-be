@@ -1,6 +1,6 @@
 import { DataSource } from 'typeorm';
 
-import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { PickupLocationService } from '@/modules/shipment/pickup-location.service';
@@ -26,13 +26,13 @@ function setup() {
   const context = { token: 'unit-token', shopId: 321 };
   const ghn = {
     prepareRegistration: jest.fn().mockResolvedValue(context),
-    create: jest.fn().mockResolvedValue({ status: 'CREATED', shopId: 456 }),
+    createShop: jest.fn().mockResolvedValue({ status: 'CREATED', shopId: 456 }),
     findMatchingShop: jest.fn().mockResolvedValue(null),
   };
   const service = new PickupLocationService(
     db as unknown as DataSource,
     {} as AdministrativeDivisionService,
-    ghn as unknown as GhnShopClient,
+    ghn as unknown as ShippingService,
   );
   return { service, manager, ghn, location, context };
 }
@@ -48,7 +48,7 @@ it('checks for a matching shop before registering and saves the returned ID', as
     wardCode: '12345',
   };
   expect(ghn.findMatchingShop).toHaveBeenCalledWith(input);
-  expect(ghn.create).toHaveBeenCalledWith(input, context);
+  expect(ghn.createShop).toHaveBeenCalledWith(input, context);
   expect(location.ghnShopId).toBe(456);
   expect(location.ghnSyncStatus).toBe('CONNECTED');
 });
@@ -59,7 +59,7 @@ it('does not create a matching GHN shop', async () => {
   await expect(service.connectGhn('seller-1')).rejects.toThrow(
     'A matching GHN shop already exists',
   );
-  expect(ghn.create).not.toHaveBeenCalled();
+  expect(ghn.createShop).not.toHaveBeenCalled();
 });
 
 it('does not create a shop when GHN listing cannot be checked', async () => {
@@ -68,12 +68,12 @@ it('does not create a shop when GHN listing cannot be checked', async () => {
   await expect(service.connectGhn('seller-1')).rejects.toThrow(
     'GHN shop list is unavailable',
   );
-  expect(ghn.create).not.toHaveBeenCalled();
+  expect(ghn.createShop).not.toHaveBeenCalled();
 });
 
 it('reports an unknown result and checks GHN again before retrying', async () => {
   const { service, ghn, location } = setup();
-  ghn.create.mockResolvedValueOnce({ status: 'UNKNOWN' });
+  ghn.createShop.mockResolvedValueOnce({ status: 'UNKNOWN' });
   await expect(service.connectGhn('seller-1')).rejects.toThrow(
     'GHN connection result is unknown',
   );
@@ -82,5 +82,5 @@ it('reports an unknown result and checks GHN again before retrying', async () =>
   await expect(service.connectGhn('seller-1')).rejects.toThrow(
     'A matching GHN shop already exists',
   );
-  expect(ghn.create).toHaveBeenCalledTimes(1);
+  expect(ghn.createShop).toHaveBeenCalledTimes(1);
 });
