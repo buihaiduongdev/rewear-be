@@ -8,25 +8,23 @@ import { userSchema } from '@/modules/user/schemas';
 import { AuthService } from './auth.service';
 import { messageSchema, tokenPairSchema } from './schemas';
 import {
+  type ForgotPasswordInput,
   forgotPasswordSchema,
+  type LoginInput,
   loginSchema,
+  type OAuthLoginInput,
   oauthLoginSchema,
+  type RefreshTokenInput,
   refreshTokenSchema,
+  type RegisterInput,
   registerSchema,
+  type ResendVerificationInput,
   resendVerificationSchema,
+  type ResetPasswordInput,
   resetPasswordSchema,
+  type VerifyEmailInput,
   verifyEmailSchema,
-} from './schemas/auth-input.schema';
-import type {
-  ForgotPasswordInput,
-  LoginInput,
-  OAuthLoginInput,
-  RefreshTokenInput,
-  RegisterInput,
-  ResendVerificationInput,
-  ResetPasswordInput,
-  VerifyEmailInput,
-} from './schemas/auth-input.schema';
+} from './schemas/auth.schema';
 import { CredentialAuthStrategy } from './strategies/credential.strategy';
 import { OAuthStrategyFactory } from './strategies/oauth-strategy.factory';
 

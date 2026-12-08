@@ -7,8 +7,7 @@ import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenti
 import { User } from '@/modules/user/entities';
 
 import { CartService } from './cart.service';
-import { cartSchema } from './schemas/cart.schema';
-import type { CartView } from './schemas/cart.schema';
+import { cartSchema, type CartView } from './schemas/cart.schema';
 
 @ApiTags('Cart')
 @ApiBearerAuth()

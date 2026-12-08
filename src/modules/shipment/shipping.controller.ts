@@ -3,8 +3,10 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentShopId, CurrentUser, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
-import { shippingPackageSchema } from '@/common/schemas/shipping-package.schema';
-import type { ShippingPackage } from '@/common/schemas/shipping-package.schema';
+import {
+  type ShippingPackage,
+  shippingPackageSchema,
+} from '@/common/schemas/shipping-package.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { RequirePermission } from '@/modules/authorization/decorators/permission.decorator';
 import { ProductService } from '@/modules/product/product.service';

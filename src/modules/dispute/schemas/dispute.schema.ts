@@ -238,3 +238,5 @@ export type ReturnLabelInput = z.infer<typeof returnLabelInputSchema>;
 export type ReturnCarrierStatusInput = z.infer<
   typeof returnCarrierStatusSchema
 >;
+
+export const disputeCaseListSchema = z.array(disputeCaseViewSchema);

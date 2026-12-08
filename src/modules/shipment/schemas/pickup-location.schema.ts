@@ -53,3 +53,30 @@ export const connectGhnShopSchema = z
   .optional()
   .default({});
 export type ConnectGhnShopInput = z.output<typeof connectGhnShopSchema>;
+
+export const ghnShopSchema = z.object({
+  shopId: z.number(),
+  name: z.string(),
+  phone: z.string(),
+  address: z.string(),
+  districtId: z.number(),
+  wardCode: z.string(),
+  active: z.boolean(),
+});
+
+export const ghnProvinceListSchema = z.array(
+  z.object({ id: z.number(), name: z.string() }),
+);
+export const ghnDistrictListSchema = z.array(
+  z.object({ id: z.number(), name: z.string() }),
+);
+export const ghnWardListSchema = z.array(
+  z.object({ id: z.string(), name: z.string() }),
+);
+
+export const ghnDistrictsQuerySchema = z.strictObject({
+  provinceId: z.coerce.number().int().positive(),
+});
+export const ghnWardsQuerySchema = z.strictObject({
+  districtId: z.coerce.number().int().positive(),
+});

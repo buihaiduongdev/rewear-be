@@ -11,7 +11,7 @@ import { AUTH_ERROR_CODE } from '../constants';
 import { AuthProvider } from '../enums';
 import { authError } from '../errors/auth.error';
 import type { AuthStrategy } from '../interfaces/auth-strategy.interface';
-import type { OAuthLoginInput } from '../schemas/auth-input.schema';
+import type { OAuthLoginInput } from '../schemas/auth.schema';
 
 @Injectable()
 export class GoogleAuthStrategy implements AuthStrategy<OAuthLoginInput> {

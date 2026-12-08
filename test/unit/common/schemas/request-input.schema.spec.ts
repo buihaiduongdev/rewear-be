@@ -5,11 +5,11 @@ import {
   oauthLoginSchema,
   registerSchema,
   resendVerificationSchema,
-} from '@/modules/auth/schemas/auth-input.schema';
+} from '@/modules/auth/schemas/auth.schema';
 import {
   createCategorySchema,
   updateCategorySchema,
-} from '@/modules/category/schemas/category-input.schema';
+} from '@/modules/category/schemas/category.schema';
 import {
   createMediaUploadTicketSchema,
   reorderMediaSchema,
@@ -32,7 +32,7 @@ import {
   createUserSchema,
   updateProfileSchema,
   updateUserSchema,
-} from '@/modules/user/schemas/user-input.schema';
+} from '@/modules/user/schemas/user.schema';
 
 describe('Request schema compatibility', () => {
   it.each([registerSchema, createUserSchema, updateUserSchema])(

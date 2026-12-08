@@ -13,12 +13,16 @@ Danh sách theo xác nhận của Hải Dương trong cuộc trao đổi. Dùng 
 - `config`
 - `event`
 - `mail`
+- `media`
+- `moderation`
+- `product`
+- `shop`
+- `shop-kyc`
 - `user`
 - `user-address`
 - `wishlist`
 - `infrastructure/storage`
-- `media`: phần tương tác cơ bản với storage
 
 ## Đang review
 
-- `shop` và `shop-kyc`: đang rà soát và tinh gọn; chưa đánh dấu hoàn tất.
+- `checkout`: bắt đầu rà soát và tinh gọn.

@@ -11,14 +11,12 @@ import { acceptOrderSchema } from '@/modules/order/schemas/order.schema';
 import { User } from '@/modules/user/entities';
 
 import {
+  type GhnWebhookInput,
   ghnWebhookSchema,
   labelViewSchema,
+  type ShipmentCreateInput,
   shipmentCreateSchema,
   shipmentViewSchema,
-} from './schemas/shipment.schema';
-import type {
-  GhnWebhookInput,
-  ShipmentCreateInput,
 } from './schemas/shipment.schema';
 import { ShipmentService } from './shipment.service';
 

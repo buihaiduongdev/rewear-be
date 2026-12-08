@@ -8,7 +8,7 @@ import { Category } from '@/modules/category/entities';
 import {
   createCategorySchema,
   updateCategorySchema,
-} from '@/modules/category/schemas/category-input.schema';
+} from '@/modules/category/schemas/category.schema';
 
 describe('CategoryService', () => {
   const category: Category = {

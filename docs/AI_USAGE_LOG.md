@@ -1571,3 +1571,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build) và `pnpm test:unit --runInBand` (66 suite, 400 test) đạt 100%; các test tích hợp và E2E được kiểm tra qua CI trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện kiểm tra trùng lặp ở tầng media và truy vấn thừa khi lấy ảnh quản lý; đã gộp và rút gọn theo review.
 - **Minh chứng:** PR #101, branch `refactor/media-storage-cleanup`, commit `adb4849`.
+
+### 2026-12-08 — Chuẩn hóa cấu trúc schema và quy tắc NestJS theo slop-lint
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity (Gemini 3.8 Flash)
+- **Mục đích và phạm vi:** Khắc phục toàn bộ các cảnh báo `slop-lint` trên backend (`rewear-be`).
+- **Prompt chính:** Rà soát và xử lý toàn bộ các vi phạm quy tắc `slop-lint` hiện có trên mã nguồn backend (chuẩn hóa transaction từ repository, bỏ `Promise.all` trong transaction, gộp schema đầu vào, chuyển Zod schema ra khỏi controller và gom schema/type dùng chung vào đúng thư mục), kiểm chứng lại toàn bộ kiểm thử và tạo PR riêng.
+- **Đầu ra AI được sử dụng:** Điều chỉnh service, controller, schema và import liên quan tại các module và phần dùng chung, đồng thời cập nhật tiến độ review.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định tách thành 1 PR dọn quy chuẩn riêng trước khi tiếp tục review sâu từng module, rà soát diff và kiểm tra tương thích với các thay đổi vừa merge.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `slop-lint src --preset nestjs` và `pnpm test:unit` (66 suite, 400 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện xung đột nhẹ khi gộp nhánh với PR #101 ở phần `media` và đã giữ bản chuẩn từ `main`.
+- **Minh chứng:** PR #102, branch `refactor/slop-lint-cleanup`.

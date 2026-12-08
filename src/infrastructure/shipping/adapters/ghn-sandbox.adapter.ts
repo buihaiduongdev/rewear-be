@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 
 import z from 'zod';
 
-import { GHN_TIMEOUT_MS } from '../constants/ghn-shipment.constant';
-import { GHN_SHIPPING_LIMITS } from '../constants/ghn-shipment.constant';
+import {
+  GHN_SHIPPING_LIMITS,
+  GHN_TIMEOUT_MS,
+} from '../constants/ghn-shipment.constant';
 
 export type CarrierAddress = {
   name: string;

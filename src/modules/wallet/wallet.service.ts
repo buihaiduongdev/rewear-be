@@ -17,8 +17,8 @@ import { WalletAccount, WalletCredit } from './entities';
 import {
   orderRefundSchema,
   walletBalanceSchema,
+  type WalletQueryInput,
 } from './schemas/wallet.schema';
-import type { WalletQueryInput } from './schemas/wallet.schema';
 import { verifiedWalletCapture } from './wallet-checkout.service';
 
 @Injectable()

@@ -24,21 +24,19 @@ import { PAYMENT_PROVIDER } from './constants/payment.constant';
 import { MomoClient } from './momo.client';
 import { MOMO_CLIENT, PAYOS_CLIENT } from './payment.config';
 import { PaymentService } from './payment.service';
-import type {
-  AdminPaymentRefundQuery,
-  CreatePaymentInput,
-  MomoIpnBody,
-  PayosWebhookBody,
-  ResolvePaymentRefundInput,
-} from './schemas/payment.schema';
 import {
   adminPaymentRefundItemSchema,
   adminPaymentRefundListSchema,
+  type AdminPaymentRefundQuery,
   adminPaymentRefundQuerySchema,
+  type CreatePaymentInput,
   createPaymentSchema,
+  type MomoIpnBody,
   momoIpnSchema,
   paymentViewSchema,
+  type PayosWebhookBody,
   payosWebhookSchema,
+  type ResolvePaymentRefundInput,
   resolvePaymentRefundSchema,
 } from './schemas/payment.schema';
 

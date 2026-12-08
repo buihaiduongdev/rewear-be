@@ -9,8 +9,6 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
-import z from 'zod';
-
 import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
@@ -22,6 +20,7 @@ import { UserRole } from '@/modules/user/enums';
 
 import { RatingsService } from './ratings.service';
 import {
+  privateRatingListSchema,
   privateRatingSchema,
   publicRatingPageSchema,
   type RatingInput,
@@ -30,7 +29,7 @@ import {
   type RatingModerationInput,
   ratingModerationSchema,
   ratingReplySchema,
-  ratingVersionSchema,
+  ratingVersionListSchema,
   shopReplyRatingSchema,
 } from './schemas/rating.schema';
 
@@ -51,7 +50,7 @@ export class RatingsController {
     return this.ratings.publicShop(shopId, query.offset);
   }
   @Get('mine')
-  @Serialize(z.array(privateRatingSchema))
+  @Serialize(privateRatingListSchema)
   mine(
     @CurrentUser() user: User,
     @Query({ schema: ratingListSchema })
@@ -69,7 +68,7 @@ export class RatingsController {
     return this.ratings.upsert(user.id, input);
   }
   @Get(':id/history')
-  @Serialize(z.array(ratingVersionSchema))
+  @Serialize(ratingVersionListSchema)
   history(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
@@ -91,7 +90,7 @@ export class RatingsController {
   }
   @Get(':id/reply/history')
   @RequirePermission(SHOP_PERMISSIONS.RATING_REPLY)
-  @Serialize(z.array(ratingVersionSchema))
+  @Serialize(ratingVersionListSchema)
   replyHistory(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,

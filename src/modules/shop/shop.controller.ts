@@ -38,24 +38,18 @@ import {
   shopSchema,
 } from './schemas';
 import {
+  acceptedShopMemberSchema,
+  type CreateShopInput,
+  createShopSchema,
+  inviteSchema,
+  type InviteShopMemberInput,
   shopFollowInputSchema,
   shopFollowPageSchema,
   shopFollowStateSchema,
-} from './schemas/shop.schema';
-import {
-  createShopSchema,
-  inviteSchema,
-  updateShopSchema,
-} from './schemas/shop.schema';
-import type {
-  CreateShopInput,
-  InviteShopMemberInput,
-  UpdateShopInput,
-} from './schemas/shop.schema';
-import {
-  acceptedShopMemberSchema,
   shopInvitationListSchema,
   shopInvitationSchema,
+  type UpdateShopInput,
+  updateShopSchema,
 } from './schemas/shop.schema';
 import { ShopService } from './shop.service';
 

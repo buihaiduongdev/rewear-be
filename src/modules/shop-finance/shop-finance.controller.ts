@@ -16,33 +16,33 @@ import { uuidSchema } from '@/common/schemas/request.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { RequirePermission } from '@/modules/authorization/decorators/permission.decorator';
-import { financeListSchema } from '@/modules/cod/schemas/cod-reconciliation.schema';
-import type { FinanceListInput } from '@/modules/cod/schemas/cod-reconciliation.schema';
+import {
+  type FinanceListInput,
+  financeListSchema,
+} from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { acceptOrderSchema } from '@/modules/order/schemas/order.schema';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
 import {
+  type BankAccountInput,
   bankAccountInputSchema,
   bankAccountViewSchema,
   payoutAdminItemViewSchema,
   payoutAdminViewSchema,
+  type PayoutFailureInput,
   payoutFailureSchema,
   payoutOwnerViewSchema,
   payoutReasonSchema,
   payoutReceiptDownloadViewSchema,
+  type PayoutReceiptUploadTicketInput,
   payoutReceiptUploadTicketSchema,
   payoutReceiptUploadTicketViewSchema,
+  type PayoutRequestInput,
   payoutRequestSchema,
+  type PayoutSuccessInput,
   payoutSuccessSchema,
   payoutViewSchema,
-} from './schemas/payout.schema';
-import type {
-  BankAccountInput,
-  PayoutFailureInput,
-  PayoutReceiptUploadTicketInput,
-  PayoutRequestInput,
-  PayoutSuccessInput,
 } from './schemas/payout.schema';
 import { shopFinanceViewSchema } from './schemas/shop-finance.schema';
 import { ShopFinanceService } from './shop-finance.service';

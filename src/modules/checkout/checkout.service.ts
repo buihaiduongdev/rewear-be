@@ -308,16 +308,16 @@ export class CheckoutService {
       )
         throw new ConflictException('An active checkout is required');
 
-      const [paymentInProgress, walletHeld] = await Promise.all([
-        manager.existsBy(PaymentAttempt, {
-          checkoutId: id,
-          state: In(UNRESOLVED_PAYMENT_STATES),
-        }),
-        manager.existsBy(WalletCheckoutHold, {
+      const paymentInProgress = await manager.existsBy(PaymentAttempt, {
+        checkoutId: id,
+        state: In(UNRESOLVED_PAYMENT_STATES),
+      });
+      const walletHeld =
+        !paymentInProgress &&
+        (await manager.existsBy(WalletCheckoutHold, {
           checkoutId: id,
           state: WALLET_HOLD_STATE.HELD,
-        }),
-      ]);
+        }));
       if (paymentInProgress || walletHeld) {
         throw new ConflictException(
           'Resolve the current payment before changing the delivery address',

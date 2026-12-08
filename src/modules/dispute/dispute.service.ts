@@ -38,14 +38,12 @@ import { DisputeEvidence } from './entities/dispute-evidence.entity';
 import { DisputeIssue } from './entities/dispute-issue.entity';
 import { DisputeMessage } from './entities/dispute-message.entity';
 import { DisputeReturn } from './entities/dispute-return.entity';
-import type {
-  DisputeReplyInput,
-  DisputeUploadInput,
-  OpenDisputeIssueInput,
-} from './schemas/dispute.schema';
 import {
   disputeFileSchema,
+  type DisputeReplyInput,
+  type DisputeUploadInput,
   disputeUploadSchema,
+  type OpenDisputeIssueInput,
 } from './schemas/dispute.schema';
 
 export async function assertDisputeParty(

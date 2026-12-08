@@ -27,15 +27,13 @@ import { UserRole } from './enums';
 import { USER_PAGINATION_CONFIG } from './pagination.config';
 import { userListSchema, userProfileSchema, userSchema } from './schemas';
 import {
+  type CreateUserInput,
   createUserSchema,
+  type UpdateProfileInput,
   updateProfileSchema,
+  type UpdateUserInput,
   updateUserSchema,
-} from './schemas/user-input.schema';
-import type {
-  CreateUserInput,
-  UpdateProfileInput,
-  UpdateUserInput,
-} from './schemas/user-input.schema';
+} from './schemas/user.schema';
 import { UserService } from './user.service';
 
 @ApiTags('Users')

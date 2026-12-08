@@ -2,13 +2,13 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 
 import { ConfigService } from '@/modules/config';
 
-import { STORAGE_PROVIDER } from './storage.interface';
-import type {
-  CreateUploadTicketInput,
-  IStorageProvider,
-  SignedDownload,
-  StorageVisibility,
-  UploadTicket,
+import {
+  type CreateUploadTicketInput,
+  type IStorageProvider,
+  type SignedDownload,
+  STORAGE_PROVIDER,
+  type StorageVisibility,
+  type UploadTicket,
 } from './storage.interface';
 
 @Injectable()

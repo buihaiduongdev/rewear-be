@@ -1,7 +1,6 @@
 import z from 'zod';
 
-import { paginatedSchema } from '@/common/pagination';
-import { dateTimeSchema } from '@/common/schemas';
+import { dateTimeSchema, paginatedSchema } from '@/common/schemas';
 import { measurementsSchema } from '@/common/schemas/measurements.schema';
 import { trimmedTextSchema, uuidSchema } from '@/common/schemas/request.schema';
 import { shippingPackageSchema } from '@/common/schemas/shipping-package.schema';

@@ -9,7 +9,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as argon2 from 'argon2';
 import { createHmac, randomBytes, randomUUID } from 'crypto';
 import ms, { StringValue } from 'ms';
-import { DataSource, IsNull, MoreThan, Repository } from 'typeorm';
+import { EntityManager, IsNull, MoreThan, Repository } from 'typeorm';
 
 import { ConfigService } from '@/modules/config';
 import { MailService } from '@/modules/mail';
@@ -19,14 +19,14 @@ import { UserService } from '@/modules/user/user.service';
 
 import { AuthToken, RefreshToken } from './entities';
 import { AuthProvider, AuthTokenType } from './enums';
-import type { RefreshTokenInput } from './schemas/auth-input.schema';
-import type {
-  ForgotPasswordInput,
-  RegisterInput,
-  ResendVerificationInput,
-  ResetPasswordInput,
-  VerifyEmailInput,
-} from './schemas/auth-input.schema';
+import {
+  type ForgotPasswordInput,
+  type RefreshTokenInput,
+  type RegisterInput,
+  type ResendVerificationInput,
+  type ResetPasswordInput,
+  type VerifyEmailInput,
+} from './schemas/auth.schema';
 import type { JwtPayload, RefreshJwtPayload } from './types';
 
 @Injectable()
@@ -36,7 +36,6 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly userService: UserService,
     private readonly mailService: MailService,
-    private readonly dataSource: DataSource,
     @InjectRepository(AuthToken)
     private readonly authTokenRepository: Repository<AuthToken>,
     @InjectRepository(RefreshToken)
@@ -68,7 +67,7 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    return this.dataSource.transaction(async (manager) => {
+    return this.refreshTokenRepository.manager.transaction(async (manager) => {
       const refreshRepository = manager.getRepository(RefreshToken);
       const revokeResult = await refreshRepository.update(
         {
@@ -243,9 +242,9 @@ export class AuthService {
   private async consumeAuthToken(
     rawToken: string,
     type: AuthTokenType,
-    action: (manager: DataSource['manager'], token: AuthToken) => Promise<void>,
+    action: (manager: EntityManager, token: AuthToken) => Promise<void>,
   ): Promise<void> {
-    await this.dataSource.transaction(async (manager) => {
+    await this.authTokenRepository.manager.transaction(async (manager) => {
       const repository = manager.getRepository(AuthToken);
       const token = await repository.findOneBy({
         tokenHash: this.hashToken(rawToken),

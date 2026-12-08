@@ -96,17 +96,17 @@ export class ShopPayoutService {
     userId: string,
     shopId: string,
   ) {
-    const [member, user] = await Promise.all([
-      manager.findOneBy(ShopMember, {
-        shopId,
-        userId,
-        memberRole: ShopMemberRole.OWNER,
-      }),
-      manager.findOneBy(User, {
-        id: userId,
-        status: UserStatus.ACTIVE,
-      }),
-    ]);
+    const member = await manager.findOneBy(ShopMember, {
+      shopId,
+      userId,
+      memberRole: ShopMemberRole.OWNER,
+    });
+    const user = member
+      ? await manager.findOneBy(User, {
+          id: userId,
+          status: UserStatus.ACTIVE,
+        })
+      : null;
     if (!member || !user)
       throw new ForbiddenException('Current active Shop Owner required');
   }
@@ -367,20 +367,18 @@ export class ShopPayoutService {
   }
 
   private async backed(manager: EntityManager, payout: ShopPayout) {
-    const [funds, allocations] = await Promise.all([
-      readPayoutSources(manager, payout.shopId, payout.id),
-      manager.findBy(ShopPayoutAllocation, { payoutId: payout.id }),
-    ]);
-    return (
-      allocations.length > 0 &&
-      allocations.every((allocation) =>
-        funds.sources.some(
-          (source) =>
-            source.kind === allocation.kind &&
-            source.sourceId === allocation.sourceId &&
-            source.amount >= allocation.amount,
-        ),
-      )
+    const allocations = await manager.findBy(ShopPayoutAllocation, {
+      payoutId: payout.id,
+    });
+    if (allocations.length === 0) return false;
+    const funds = await readPayoutSources(manager, payout.shopId, payout.id);
+    return allocations.every((allocation) =>
+      funds.sources.some(
+        (source) =>
+          source.kind === allocation.kind &&
+          source.sourceId === allocation.sourceId &&
+          source.amount >= allocation.amount,
+      ),
     );
   }
 

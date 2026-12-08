@@ -15,14 +15,12 @@ import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenti
 import { User } from '@/modules/user/entities';
 
 import {
+  type ReserveWalletCheckoutInput,
   reserveWalletCheckoutSchema,
   walletCheckoutViewSchema,
+  type WalletQueryInput,
   walletQuerySchema,
   walletViewSchema,
-} from './schemas/wallet.schema';
-import type {
-  ReserveWalletCheckoutInput,
-  WalletQueryInput,
 } from './schemas/wallet.schema';
 import { WalletCheckoutService } from './wallet-checkout.service';
 import { WalletService } from './wallet.service';

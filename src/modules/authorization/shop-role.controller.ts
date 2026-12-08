@@ -1,5 +1,13 @@
-import { Body, Controller, Get, Param, Patch, Post, Put } from '@nestjs/common';
-import { HttpStatus } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Param,
+  Patch,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Serialize } from '@/common/decorators';
@@ -12,21 +20,17 @@ import { AuthorizationService } from './authorization.service';
 import { ASSIGNABLE_SHOP_PERMISSION_KEYS } from './constants';
 import { AuthenticatedAccess } from './decorators/authenticated-access.decorator';
 import {
+  type AssignRolesInput,
   assignRolesSchema,
+  type CreateRoleInput,
   createRoleSchema,
-  updateRoleSchema,
-} from './schemas/shop-role-input.schema';
-import type {
-  AssignRolesInput,
-  CreateRoleInput,
-  UpdateRoleInput,
-} from './schemas/shop-role-input.schema';
-import {
   shopAccessSchema,
   shopPermissionListSchema,
   shopRoleAssignmentSchema,
   shopRoleListSchema,
   shopRoleSchema,
+  type UpdateRoleInput,
+  updateRoleSchema,
 } from './schemas/shop-role.schema';
 import { ShopRoleService } from './shop-role.service';
 

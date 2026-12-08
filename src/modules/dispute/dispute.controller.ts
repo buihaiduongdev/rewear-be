@@ -9,8 +9,6 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
-import z from 'zod';
-
 import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
@@ -21,20 +19,13 @@ import { DisputeAdjudicationService } from './dispute-adjudication.service';
 import { DisputeRefundService } from './dispute-refund.service';
 import { DisputeReturnService } from './dispute-return.service';
 import { DisputeService } from './dispute.service';
-import type {
-  DisputeAppealInput,
-  DisputeDecisionInput,
-  DisputeReplyInput,
-  DisputeUploadInput,
-  OpenDisputeIssueInput,
-  ReturnCarrierStatusInput,
-  ReturnLabelInput,
-} from './schemas/dispute.schema';
 import {
+  type DisputeAppealInput,
   disputeAppealInputSchema,
   disputeAppealViewSchema,
   disputeCaseDetailSchema,
-  disputeCaseViewSchema,
+  disputeCaseListSchema,
+  type DisputeDecisionInput,
   disputeDecisionInputSchema,
   disputeDecisionViewSchema,
   disputeDownloadSchema,
@@ -43,10 +34,15 @@ import {
   disputeIssueViewSchema,
   disputeListSchema,
   disputeMessageViewSchema,
+  type DisputeReplyInput,
   disputeReplySchema,
+  type DisputeUploadInput,
   disputeUploadSchema,
+  type OpenDisputeIssueInput,
   openDisputeIssueSchema,
+  type ReturnCarrierStatusInput,
   returnCarrierStatusSchema,
+  type ReturnLabelInput,
   returnLabelInputSchema,
   returnViewSchema,
 } from './schemas/dispute.schema';
@@ -127,7 +123,7 @@ export class DisputeController {
   }
 
   @Get('disputes/mine')
-  @Serialize(z.array(disputeCaseViewSchema))
+  @Serialize(disputeCaseListSchema)
   mine(
     @CurrentUser() user: User,
     @Query({ schema: disputeListSchema }) input: { offset: number },
@@ -136,7 +132,7 @@ export class DisputeController {
   }
 
   @Get('shops/:shopId/disputes')
-  @Serialize(z.array(disputeCaseViewSchema))
+  @Serialize(disputeCaseListSchema)
   shop(
     @CurrentUser() user: User,
     @Param('shopId', { schema: uuidSchema }) shopId: string,
@@ -147,7 +143,7 @@ export class DisputeController {
 
   @Get('admin/disputes')
   @Roles(UserRole.ADMIN)
-  @Serialize(z.array(disputeCaseViewSchema))
+  @Serialize(disputeCaseListSchema)
   adminList(@Query({ schema: disputeListSchema }) input: { offset: number }) {
     return this.disputeService.adminList(input.offset);
   }
