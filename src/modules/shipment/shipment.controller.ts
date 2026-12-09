@@ -7,7 +7,7 @@ import {
   Param,
   Post,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
@@ -19,14 +19,18 @@ import { acceptOrderSchema } from '@/modules/order/schemas/order.schema';
 import { User } from '@/modules/user/entities';
 
 import {
-  type GhnWebhookInput,
   ghnWebhookSchema,
   labelViewSchema,
-  type ShipmentCreateInput,
   shipmentCreateSchema,
   shipmentViewSchema,
 } from './schemas/shipment.schema';
+import type {
+  GhnWebhookInput,
+  ShipmentCreateInput,
+} from './schemas/shipment.schema';
 import { ShipmentService } from './shipment.service';
+
+const GHN_WEBHOOK_SECRET_HEADER = 'x-ghn-webhook-secret';
 
 @ApiTags('Shipments')
 @Controller()
@@ -98,11 +102,17 @@ export class ShipmentController {
   }
 
   @PublicAccess()
+  @ApiHeader({
+    name: GHN_WEBHOOK_SECRET_HEADER,
+    required: false,
+    description:
+      'Required when the backend has a GHN webhook secret configured.',
+  })
   @Post('shipments/ghn/webhook')
   @HttpCode(200)
   webhook(
     @Body({ schema: ghnWebhookSchema }) input: GhnWebhookInput,
-    @Headers('x-ghn-webhook-secret') secret?: string,
+    @Headers(GHN_WEBHOOK_SECRET_HEADER) secret?: string,
   ) {
     return this.shipmentService.webhook(input, secret);
   }

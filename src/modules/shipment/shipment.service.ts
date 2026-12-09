@@ -286,7 +286,7 @@ export class ShipmentService {
         : { orderCode: input.OrderCode },
     });
     if (!row) return { synced: false };
-    if (input.Status === GHN_SHIPMENT_STATUS.DELIVERED && input.Type) {
+    if (input.Status === GHN_SHIPMENT_STATUS.DELIVERED) {
       const snapshot = await this.carrier.query(row.id, row.input.ghnShopId);
       const callbackAt = input.Time ? new Date(input.Time) : null;
       const agreement =
@@ -297,21 +297,18 @@ export class ShipmentService {
       await this.apply(row.id, snapshot, agreement ? callbackAt : null);
       return { synced: true };
     }
-    const now = new Date().toISOString();
-    const codDelivered =
-      input.Status === GHN_SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
     await this.apply(row.id, {
       orderCode: row.orderCode ?? input.OrderCode,
       clientCode: row.id,
       shopId: row.input.ghnShopId ?? 0,
       status: input.Status,
-      updatedAt: now,
+      updatedAt: input.Time ?? new Date().toISOString(),
       codAmount: row.codAmount,
       paymentType: 1,
-      codCollected: codDelivered,
-      codTransferred: codDelivered,
-      collectedAt: codDelivered ? now : null,
-      transferredAt: codDelivered ? now : null,
+      codCollected: false,
+      codTransferred: false,
+      collectedAt: null,
+      transferredAt: null,
     });
     return { synced: true };
   }

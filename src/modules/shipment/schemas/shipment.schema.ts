@@ -1,7 +1,7 @@
 import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
-import { trimmedTextSchema } from '@/common/schemas/request.schema';
+import { trimmedTextSchema, uuidSchema } from '@/common/schemas/request.schema';
 import { ghnParcelSchema } from '@/infrastructure/shipping/schemas/ghn-shipment.schema';
 
 import {
@@ -21,9 +21,11 @@ export type ShipmentCreateInput = z.infer<typeof shipmentCreateSchema>;
 
 export const ghnWebhookSchema = z.object({
   OrderCode: trimmedTextSchema.min(1).max(50),
-  ClientOrderCode: z.uuid().optional(),
+  ClientOrderCode: trimmedTextSchema
+    .transform((code) => uuidSchema.safeParse(code).data)
+    .optional(),
   Status: trimmedTextSchema.min(1).max(64),
-  Type: trimmedTextSchema.min(1).max(64).optional(),
+  Type: trimmedTextSchema.min(1).max(64).toLowerCase().optional(),
   Time: z.iso.datetime({ offset: true }).optional(),
 });
 export type GhnWebhookInput = z.infer<typeof ghnWebhookSchema>;

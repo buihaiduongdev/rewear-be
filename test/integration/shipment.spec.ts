@@ -243,6 +243,15 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
     await expect(shipments.webhook(callback)).rejects.toThrow(
       'Invalid GHN webhook credential',
     );
+    await expect(
+      shipments.webhook(
+        { OrderCode: carrierCode, Status: 'delivered' },
+        secret,
+      ),
+    ).resolves.toEqual({ synced: true });
+    expect(
+      await f.db.getRepository(Shipment).findOneByOrFail({ id: shipment.id }),
+    ).toMatchObject({ codCollectedAt: null, carrierTransferredAt: null });
     await shipments.webhook(
       { ...callback, Time: new Date(deliveredAt.getTime() - 1).toISOString() },
       secret,
