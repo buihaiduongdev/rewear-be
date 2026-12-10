@@ -1594,4 +1594,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định rút gọn trạng thái checkout còn 4 trạng thái (`HELD`, `COMPLETED`, `CANCELLED`, `EXPIRED`), thống nhất trạng thái báo giá ship (`AVAILABLE`/`UNAVAILABLE`), bỏ trường nội bộ thừa (`environment`, `parcelMethod`, `walletPaymentSelected`, `walletSelectedAt`), đổi `Checkout.status` sang enum DB và kiểm tra từng phần diff.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test) và `pnpm test:unit` (66 suite, 400 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện việc để hàm dựng payload vận chuyển ở service checkout gây phụ thuộc chéo với shipment và phát hiện 2 cột trạng thái ví bị rò sang entity checkout; đã tách sạch và bỏ dư thừa theo review.
-- **Minh chứng:** PR #TBD, branch `refactor/review-checkout`, commit `48bcdf7`.
+- **Minh chứng:** PR #106, branch `refactor/review-checkout`, commit `48bcdf7`.
