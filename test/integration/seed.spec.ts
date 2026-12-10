@@ -113,7 +113,7 @@ describe('Seed data (PostgreSQL)', () => {
       const checkoutOrder = await db
         .getRepository(CheckoutOrder)
         .findOneByOrFail({ id: orders[0].checkoutOrderId });
-      expect(checkout.status).toBe(CHECKOUT_STATUS.COD_PLACED);
+      expect(checkout.status).toBe(CHECKOUT_STATUS.COMPLETED);
       expect(checkoutOrder.checkoutId).toBe(checkout.id);
       expect(checkoutOrder.shopId).toBe(shop.id);
       expect(orders[0].sellerConfirmBy.getTime()).toBeGreaterThan(Date.now());

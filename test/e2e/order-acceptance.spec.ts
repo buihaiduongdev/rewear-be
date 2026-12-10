@@ -87,7 +87,7 @@ describe('order acceptance HTTP contract (real JWT and PostgreSQL)', () => {
       addressId: randomUUID(),
       requestedProductIds: [],
       address,
-      status: 'PAID',
+      status: 'COMPLETED',
       expiresAt: new Date(),
       removedItems: [],
     });

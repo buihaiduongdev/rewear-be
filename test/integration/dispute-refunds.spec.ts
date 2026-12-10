@@ -303,7 +303,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       addressId: randomUUID(),
       requestedProductIds: f.order.items.map((i) => i.productId),
       address: {},
-      status: 'PAID',
+      status: 'COMPLETED',
     });
     const payment = await f.db.getRepository(PaymentAttempt).save({
       checkoutId: checkout.id,

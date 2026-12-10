@@ -95,7 +95,7 @@ export async function verifiedWalletCapture(
       ) &&
     (!order.deliveryObservedAt || hold.capturedAt <= order.deliveryObservedAt);
   const checkoutMatches =
-    checkout?.status === CHECKOUT_STATUS.PAID &&
+    checkout?.status === CHECKOUT_STATUS.COMPLETED &&
     checkout.buyerId === order.buyerId &&
     debit.buyerId === order.buyerId &&
     debit.checkoutId === order.checkoutId &&
@@ -215,9 +215,6 @@ export class WalletCheckoutService {
       account.balance -= amount;
       account.heldBalance += amount;
       await manager.save(account);
-      checkout.walletPaymentSelected = true;
-      checkout.walletSelectedAt = now;
-      await manager.save(checkout);
       return manager.save(
         WalletCheckoutHold,
         manager.create(WalletCheckoutHold, {
@@ -296,7 +293,7 @@ export class WalletCheckoutService {
         createdOrders,
         stockCheckedAt,
       );
-      checkout.status = CHECKOUT_STATUS.PAID;
+      checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);
       const cart = await manager.findOneBy(Cart, { userId: buyerId });
       if (cart)

@@ -95,7 +95,7 @@ export const ghnWardSchema = z.object({
   WardCode: z.string().min(1),
   WardName: z.string().min(1),
 });
-export const ghnShopRecordSchema = z.object({
+const ghnShopRecordSchema = z.object({
   _id: z.number().int().positive(),
   name: z.string(),
   phone: z.string(),

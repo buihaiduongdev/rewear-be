@@ -34,7 +34,7 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       addressId: randomUUID(),
       requestedProductIds: f.order.items.map((row) => row.productId),
       address: f.order.address,
-      status: 'PAID',
+      status: 'COMPLETED',
       expiresAt: new Date(),
       removedItems: [],
     });

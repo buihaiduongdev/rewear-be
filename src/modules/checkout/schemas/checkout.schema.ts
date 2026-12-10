@@ -12,7 +12,7 @@ import {
 import type { CheckoutOrder } from '../entities/checkout-order.entity';
 import type { Checkout } from '../entities/checkout.entity';
 
-export type CheckoutState =
+export type CheckoutStatus =
   (typeof CHECKOUT_STATUS)[keyof typeof CHECKOUT_STATUS];
 
 export const createCheckoutSchema = z.strictObject({

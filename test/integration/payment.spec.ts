@@ -210,7 +210,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     expect(
       (await db.getRepository(Checkout).findOneByOrFail({ id: checkout.id }))
         .status,
-    ).toBe('PAID');
+    ).toBe('COMPLETED');
     const savedOrder = await db
       .getRepository(Order)
       .findOneByOrFail({ paymentId: payment.id });

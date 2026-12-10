@@ -242,7 +242,7 @@ test('duplicate settlement is monotonic, creates one pending order, and reserves
     status: 'CANCELLED',
   });
   assert.equal(f.rows(Order).length, 1);
-  assert.equal(f.checkout.status, 'PAID');
+  assert.equal(f.checkout.status, 'COMPLETED');
   assert.equal(f.rows(Product)[0].status, 'SOLD');
   assert.equal(f.rows(Order)[0].sellerConfirmBy.getTime(), 86401000);
 });

@@ -45,7 +45,7 @@ function freeze<T>(value: T): T {
   return value;
 }
 
-export function matchesGhnShop(
+function matchesGhnShop(
   shop: Pick<
     GhnShopRecord,
     'name' | 'phone' | 'address' | 'district_id' | 'ward_code'

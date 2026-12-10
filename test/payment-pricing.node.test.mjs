@@ -54,7 +54,7 @@ const source = (
   .replace(/^import[\s\S]*?from ['"][^'"]+['"];\s*/gm, '')
   .replace(/@Injectable\(\)/g, '');
 const { PaymentPricing } = await import(
-  `data:text/javascript;base64,${Buffer.from(`const { isDeepStrictEqual, allocateCoins, ConflictException, CheckoutOrder, SHIPPING_QUOTE_STATUS, SHIPPING_QUOTE_ORDER_STATUS, SHIPPING_QUOTE_MAX_AGE_MS } = globalThis.__paymentPricingDependencies;\n${stripTypeScriptTypes(source, { mode: 'transform' })}\n//# sourceURL=payment-pricing-under-test.js`).toString('base64')}`
+  `data:text/javascript;base64,${Buffer.from(`const { isDeepStrictEqual, allocateCoins, ConflictException, CheckoutOrder, SHIPPING_QUOTE_STATUS, SHIPPING_QUOTE_MAX_AGE_MS } = globalThis.__paymentPricingDependencies;\n${stripTypeScriptTypes(source, { mode: 'transform' })}\n//# sourceURL=payment-pricing-under-test.js`).toString('base64')}`
 );
 
 test('pricing requires a current complete server quote and snapshots Shop money, address and items', async () => {
@@ -70,11 +70,11 @@ test('pricing requires a current complete server quote and snapshots Shop money,
   const pricing = new PaymentPricing();
   quote = {
     quotedAddress: order.address,
-    status: 'READY',
+    status: 'AVAILABLE',
     grandTotal: 230000,
     quotedAt: new Date().toISOString(),
     orders: [
-      { orderId: 'order', shopId: 'shop', status: 'QUOTED', fee: 30000 },
+      { orderId: 'order', shopId: 'shop', status: 'AVAILABLE', fee: 30000 },
     ],
   };
   const prepared = () => ({ checkoutId: 'checkout', quote });
@@ -109,7 +109,7 @@ test('pricing requires a current complete server quote and snapshots Shop money,
   await assert.rejects(
     pricing.snapshot(manager, { id: 'checkout' }, prepared()),
   );
-  quote.status = 'READY';
+  quote.status = 'AVAILABLE';
   quote.grandTotal = 1;
   await assert.rejects(
     pricing.snapshot(manager, { id: 'checkout' }, prepared()),

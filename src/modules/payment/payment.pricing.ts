@@ -12,7 +12,6 @@ import { allocateCoins } from '@/modules/coins/coin.service';
 
 import {
   SHIPPING_QUOTE_MAX_AGE_MS,
-  SHIPPING_QUOTE_ORDER_STATUS,
   SHIPPING_QUOTE_STATUS,
 } from '../checkout/constants/shipping-quote.constant';
 import type { PaymentOrderSnapshot } from './schemas/payment.schema';
@@ -47,7 +46,7 @@ export class PaymentPricing {
       !orders.length ||
       prepared.checkoutId !== checkout.id ||
       !isDeepStrictEqual(quote.quotedAddress, checkout.address) ||
-      quote.status !== SHIPPING_QUOTE_STATUS.READY ||
+      quote.status !== SHIPPING_QUOTE_STATUS.AVAILABLE ||
       !Number.isFinite(age) ||
       age < 0 ||
       age > SHIPPING_QUOTE_MAX_AGE_MS ||
@@ -65,7 +64,7 @@ export class PaymentPricing {
         !row ||
         row.shopId !== order.shopId ||
         !order.shop ||
-        row.status !== SHIPPING_QUOTE_ORDER_STATUS.QUOTED ||
+        row.status !== SHIPPING_QUOTE_STATUS.AVAILABLE ||
         !Number.isSafeInteger(row.fee) ||
         row.fee! < 0
       )

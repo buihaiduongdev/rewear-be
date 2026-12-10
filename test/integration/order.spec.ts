@@ -105,7 +105,7 @@ describe('paid order acceptance with PostgreSQL', () => {
       addressId: randomUUID(),
       requestedProductIds: [product.id],
       address,
-      status: 'PAID',
+      status: 'COMPLETED',
       expiresAt: new Date(),
       removedItems: [],
     });

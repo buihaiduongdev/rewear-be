@@ -155,7 +155,7 @@ export class CodService {
         now,
       );
       await this.coinService.commitCodCoins(manager, checkout.id, orders, now);
-      checkout.status = CHECKOUT_STATUS.COD_PLACED;
+      checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);
       const cart = await manager.findOneBy(Cart, { userId: buyerId });
       if (cart)

@@ -2,13 +2,14 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { EntityManager, In, LessThanOrEqual, Repository } from 'typeorm';
+import { EntityManager, In, LessThanOrEqual, Not, Repository } from 'typeorm';
 
 import { resolveShippingPackage } from '@/common/schemas/shipping-package.schema';
 import { CartService } from '@/modules/cart';
 import { Cart, CartItem } from '@/modules/cart/entities';
 import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
 import { CoinService } from '@/modules/coins/coin.service';
+import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
@@ -24,7 +25,6 @@ import {
   CHECKOUT_HOLD_SECONDS,
   CHECKOUT_REMOVAL_REASON,
   CHECKOUT_STATUS,
-  UNRESOLVED_PAYMENT_STATES,
 } from './constants/checkout.constant';
 import { CheckoutOrder } from './entities/checkout-order.entity';
 import { Checkout } from './entities/checkout.entity';
@@ -105,8 +105,8 @@ export class CheckoutService {
         addressId: input.addressId,
         requestedProductIds: productIds,
         address: snapshot,
-        status: CHECKOUT_STATUS.EMPTY,
-        expiresAt: null,
+        status: CHECKOUT_STATUS.HELD,
+        expiresAt: new Date(Date.now() + CHECKOUT_HOLD_SECONDS * 1000),
         holdSeconds: CHECKOUT_HOLD_SECONDS,
         removedItems: [],
       });
@@ -117,33 +117,30 @@ export class CheckoutService {
         cartView,
         snapshot,
       );
-      if (orderList.length) {
-        checkout.status = CHECKOUT_STATUS.HELD;
-        checkout.expiresAt = new Date(Date.now() + checkout.holdSeconds * 1000);
+      if (!orderList.length) {
+        throw new ConflictException('No available items to checkout');
       }
       await manager.save(checkout);
       for (const order of orderList) {
         order.checkoutId = checkout.id;
       }
-      if (orderList.length > 0) {
-        await manager.save(orderList);
-        const allProductIds = orderList.flatMap((o) =>
-          o.items.map((i) => i.productId),
+      await manager.save(orderList);
+      const allProductIds = orderList.flatMap((o) =>
+        o.items.map((i) => i.productId),
+      );
+      if (allProductIds.length > 0) {
+        await manager.update(
+          Product,
+          {
+            id: In(allProductIds),
+            status: ProductStatus.ACTIVE,
+          },
+          {
+            status: ProductStatus.HELD,
+            reservationId: checkout.id,
+            heldUntil: checkout.expiresAt,
+          },
         );
-        if (allProductIds.length > 0) {
-          await manager.update(
-            Product,
-            {
-              id: In(allProductIds),
-              status: ProductStatus.ACTIVE,
-            },
-            {
-              status: ProductStatus.HELD,
-              reservationId: checkout.id,
-              heldUntil: checkout.expiresAt,
-            },
-          );
-        }
       }
       const cart = await manager.findOneBy(Cart, { userId: buyerId });
       if (cart && checkout.removedItems.length) {
@@ -256,19 +253,19 @@ export class CheckoutService {
     checkoutId: string,
     message: string,
   ) {
-    const paymentInProgress = await manager.existsBy(PaymentAttempt, {
+    const hasActiveAttempt = await manager.existsBy(PaymentAttempt, {
       checkoutId,
-      state: In([...UNRESOLVED_PAYMENT_STATES]),
+      state: Not(
+        In([PAYMENT_ATTEMPT_STATE.FAILED, PAYMENT_ATTEMPT_STATE.REFUNDED]),
+      ),
     });
-    const walletHeld =
-      !paymentInProgress &&
-      (await manager.existsBy(WalletCheckoutHold, {
-        checkoutId,
-        state: WALLET_HOLD_STATE.HELD,
-      }));
-    if (paymentInProgress || walletHeld) {
-      throw new ConflictException(message);
-    }
+    if (hasActiveAttempt) throw new ConflictException(message);
+
+    const hasWalletHold = await manager.existsBy(WalletCheckoutHold, {
+      checkoutId,
+      state: WALLET_HOLD_STATE.HELD,
+    });
+    if (hasWalletHold) throw new ConflictException(message);
   }
 
   async changeAddress(buyerId: string, id: string, addressId: string) {

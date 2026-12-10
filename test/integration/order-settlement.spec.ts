@@ -248,7 +248,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       addressId: randomUUID(),
       requestedProductIds: f.order.items.map((item) => item.productId),
       address: {},
-      status: 'PAID',
+      status: 'COMPLETED',
     });
     const payment = await f.db.getRepository(PaymentAttempt).save({
       checkoutId: checkout.id,

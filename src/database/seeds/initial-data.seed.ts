@@ -495,7 +495,7 @@ export async function seedBuyerOrders(
       addressId: buyerAddress.id,
       address,
       requestedProductIds: [product.id],
-      status: CHECKOUT_STATUS.COD_PLACED,
+      status: CHECKOUT_STATUS.COMPLETED,
       expiresAt: null,
       removedItems: [],
     });
