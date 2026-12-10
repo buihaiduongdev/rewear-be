@@ -345,7 +345,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     });
     await expect(
       service.create(buyer.id, checkout.id, { requestId: randomUUID() }),
-    ).rejects.toThrow('An active reservation is required');
+    ).rejects.toThrow('An active checkout is required');
     expect(
       await db
         .getRepository(PaymentAttempt)

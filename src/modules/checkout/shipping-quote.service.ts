@@ -11,6 +11,7 @@ import { buildCarrierQuoteInput } from '@/modules/shipment/schemas/shipment.sche
 import { CHECKOUT_STATUS } from './constants/checkout.constant';
 import {
   SHIPPING_QUOTE_CARRIER,
+  SHIPPING_QUOTE_MAX_AGE_MS,
   SHIPPING_QUOTE_REASON,
   SHIPPING_QUOTE_STATUS,
 } from './constants/shipping-quote.constant';
@@ -26,18 +27,38 @@ type CheckoutOrderWithPickup = CheckoutOrder & {
   pickup?: PickupLocation | null;
 };
 
+type CachedQuote = {
+  expiresAt: number;
+  value: ShippingQuoteResult & { quotedAddress: Checkout['address'] };
+};
+
 @Injectable()
 export class ShippingQuoteService {
+  private readonly quoteCache = new Map<string, CachedQuote>();
+
   constructor(
     @InjectRepository(Checkout)
     private readonly checkoutRepository: Repository<Checkout>,
     private readonly carrier: ShippingService,
   ) {}
 
+  clearCache(checkoutId?: string) {
+    if (!checkoutId) {
+      this.quoteCache.clear();
+      return;
+    }
+    for (const key of this.quoteCache.keys()) {
+      if (key.startsWith(`${checkoutId}:`)) {
+        this.quoteCache.delete(key);
+      }
+    }
+  }
+
   async refresh(
     buyerId: string,
     checkoutId: string,
   ): Promise<ShippingQuoteResult & { quotedAddress: Checkout['address'] }> {
+    const now = new Date();
     const checkout = (await this.checkoutRepository
       .createQueryBuilder('checkout')
       .leftJoinAndMapMany(
@@ -58,19 +79,19 @@ export class ShippingQuoteService {
       })
       .orderBy('checkoutOrder.id', 'ASC')
       .getOneOrFail()) as Checkout & { orders: CheckoutOrderWithPickup[] };
-    this.assertActive(checkout, new Date());
+    this.assertActive(checkout, now);
+
+    const cacheKey = this.buildCacheKey(checkout);
+    const cached = this.quoteCache.get(cacheKey);
+    if (cached && cached.expiresAt > now.getTime()) {
+      return cached.value;
+    }
 
     const orders = checkout.orders ?? [];
     const signal = AbortSignal.timeout(8000);
     const results = await Promise.all(
       orders.map((order) => this.quoteOrder(order, signal)),
     );
-
-    const latest = await this.checkoutRepository.findOneByOrFail({
-      id: checkoutId,
-      buyerId,
-    });
-    this.assertActive(latest, new Date());
 
     const allAvailable = results.every(
       (order) => order.status === SHIPPING_QUOTE_STATUS.AVAILABLE,
@@ -79,7 +100,7 @@ export class ShippingQuoteService {
       ? results.reduce((sum, order) => sum + order.fee!, 0)
       : null;
 
-    return {
+    const quote = {
       quotedAddress: checkout.address,
       status: allAvailable
         ? SHIPPING_QUOTE_STATUS.AVAILABLE
@@ -95,6 +116,20 @@ export class ShippingQuoteService {
             totalShippingFee,
       currency: MONEY_CURRENCY.VND,
     };
+
+    if (allAvailable) {
+      this.quoteCache.set(cacheKey, {
+        expiresAt: Date.now() + SHIPPING_QUOTE_MAX_AGE_MS,
+        value: quote,
+      });
+    }
+
+    return quote;
+  }
+
+  private buildCacheKey(checkout: Checkout) {
+    const { provinceId, districtId, wardCode, addressLine1 } = checkout.address;
+    return `${checkout.id}:${provinceId}:${districtId}:${wardCode}:${addressLine1}`;
   }
 
   private async quoteOrder(
