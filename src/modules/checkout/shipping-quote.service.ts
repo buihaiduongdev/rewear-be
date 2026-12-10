@@ -66,6 +66,12 @@ export class ShippingQuoteService {
       orders.map((order) => this.quoteOrder(order, signal)),
     );
 
+    const latest = await this.checkoutRepository.findOneByOrFail({
+      id: checkoutId,
+      buyerId,
+    });
+    this.assertActive(latest, new Date());
+
     const allAvailable = results.every(
       (order) => order.status === SHIPPING_QUOTE_STATUS.AVAILABLE,
     );
