@@ -1630,4 +1630,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ hẳn 2 cờ bật tắt thừa, chuẩn hóa tên biến môi trường GHN dùng chung cho cả staging lẫn production và kiểm tra kết quả quét quy tắc `no-process-env-outside-config`.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test), `pnpm test:unit` (65 suite, 392 test), `knip` (0 issue) và `slop-lint` (0 lỗi đọc env ngoài config) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu vẫn giữ lại 2 cờ `GHN_SANDBOX_ENABLED` và `GHN_BOOKING_ENABLED` cùng tên biến cũ; đã lược bỏ và chuẩn hóa lại gọn theo review.
-- **Minh chứng:** Branch `refactor/shipping-config`.
+- **Minh chứng:** PR #109, branch `refactor/shipping-config`, commit `15bcf70`.
