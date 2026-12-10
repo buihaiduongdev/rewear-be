@@ -11,6 +11,7 @@ import {
   mailConfig,
   paymentConfig,
   redisConfig,
+  shippingConfig,
   storageConfig,
 } from './configs';
 
@@ -30,6 +31,7 @@ import {
         mailConfig,
         paymentConfig,
         redisConfig,
+        shippingConfig,
         storageConfig,
       ],
     }),

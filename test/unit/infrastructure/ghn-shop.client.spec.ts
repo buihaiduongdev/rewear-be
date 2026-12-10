@@ -1,11 +1,15 @@
 import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
+import type { ConfigService } from '@/modules/config';
 
-const keys = [
-  'GHN_SANDBOX_ENABLED',
-  'GHN_SANDBOX_TOKEN',
-  'GHN_SANDBOX_SHOP_ID',
-];
-const original = keys.map((key) => process.env[key]);
+const configService = {
+  shipping: {
+    ghn: {
+      baseUrl: 'https://dev-online-gateway.ghn.vn',
+      token: 'test-token',
+    },
+  },
+} as ConfigService;
+
 const input = {
   name: 'Example shop',
   phone: '0912345678',
@@ -40,7 +44,7 @@ it('finds an existing registration even if its warehouse is inactive', async () 
     ]),
   );
   await expect(
-    new GhnShippingService().findMatchingShop(input),
+    new GhnShippingService(configService).findMatchingShop(input),
   ).resolves.toMatchObject({ shopId: 321, active: false });
 });
 
@@ -57,7 +61,7 @@ it('does not claim absence if the provider listing is incomplete', async () => {
     ),
   );
   await expect(
-    new GhnShippingService().findMatchingShop(input),
+    new GhnShippingService(configService).findMatchingShop(input),
   ).rejects.toThrow('GHN_SHOP_LIST_INCOMPLETE');
   expect(fetchMock).not.toHaveBeenCalledWith(
     expect.stringContaining('/register'),
@@ -65,30 +69,19 @@ it('does not claim absence if the provider listing is incomplete', async () => {
   );
 });
 
-it('rejects an inactive configured registration shop without submitting a create request', async () => {
+it('rejects when only inactive shops exist without submitting a create request', async () => {
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(shopList([{ ...platformShop, status: 0 }]));
-  await expect(new GhnShippingService().createShop(input)).rejects.toThrow(
-    'GHN_REGISTRATION_SHOP_UNAVAILABLE',
-  );
+  await expect(
+    new GhnShippingService(configService).createShop(input),
+  ).rejects.toThrow('GHN_NO_ACTIVE_REGISTRATION_SHOP');
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock.mock.calls[0][1]?.method).not.toBe('POST');
 });
 
-beforeEach(() => {
-  Object.assign(process.env, {
-    GHN_SANDBOX_ENABLED: 'true',
-    GHN_SANDBOX_TOKEN: 'test-token',
-    GHN_SANDBOX_SHOP_ID: '321',
-  });
-});
 afterEach(() => {
   jest.restoreAllMocks();
-  keys.forEach((key, index) => {
-    if (original[index] === undefined) delete process.env[key];
-    else process.env[key] = original[index];
-  });
 });
 
 it('uses the platform account and returns the new GHN shop ID', async () => {
@@ -100,7 +93,9 @@ it('uses the platform account and returns the new GHN shop ID', async () => {
         status: 200,
       }),
     );
-  await expect(new GhnShippingService().createShop(input)).resolves.toEqual({
+  await expect(
+    new GhnShippingService(configService).createShop(input),
+  ).resolves.toEqual({
     status: 'CREATED',
     shopId: 456,
   });
@@ -113,7 +108,9 @@ it('keeps uncertain results unknown without issuing another creation request', a
     .spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(shopList([platformShop]))
     .mockRejectedValue(new Error('timeout'));
-  await expect(new GhnShippingService().createShop(input)).resolves.toEqual({
+  await expect(
+    new GhnShippingService(configService).createShop(input),
+  ).resolves.toEqual({
     status: 'UNKNOWN',
   });
   expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -125,11 +122,12 @@ it('returns an empty list for an unavailable GHN district catalogue', async () =
     .mockResolvedValue(
       new Response(JSON.stringify({ code: 200, data: null }), { status: 200 }),
     );
-  await expect(new GhnShippingService().districts(1)).resolves.toEqual([]);
+  await expect(
+    new GhnShippingService(configService).districts(1),
+  ).resolves.toEqual([]);
 });
 
 it('discovers an active registration header and returns a distinct seller warehouse ID with token only', async () => {
-  delete process.env.GHN_SANDBOX_SHOP_ID;
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(
@@ -159,7 +157,9 @@ it('discovers an active registration header and returns a distinct seller wareho
         status: 200,
       }),
     );
-  await expect(new GhnShippingService().createShop(input)).resolves.toEqual({
+  await expect(
+    new GhnShippingService(configService).createShop(input),
+  ).resolves.toEqual({
     status: 'CREATED',
     shopId: 456,
   });
@@ -173,7 +173,6 @@ it('discovers an active registration header and returns a distinct seller wareho
 });
 
 it('reads a terminal null shop page without requiring a global Shop ID', async () => {
-  delete process.env.GHN_SANDBOX_SHOP_ID;
   jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(
@@ -182,11 +181,12 @@ it('reads a terminal null shop page without requiring a global Shop ID', async (
         { status: 200 },
       ),
     );
-  await expect(new GhnShippingService().findOwnedShop(456)).resolves.toBeNull();
+  await expect(
+    new GhnShippingService(configService).findOwnedShop(456),
+  ).resolves.toBeNull();
 });
 
 it('does not register blindly when the platform has no active GHN shop', async () => {
-  delete process.env.GHN_SANDBOX_SHOP_ID;
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(
@@ -195,9 +195,9 @@ it('does not register blindly when the platform has no active GHN shop', async (
         { status: 200 },
       ),
     );
-  await expect(new GhnShippingService().createShop(input)).rejects.toThrow(
-    'GHN_NO_ACTIVE_REGISTRATION_SHOP',
-  );
+  await expect(
+    new GhnShippingService(configService).createShop(input),
+  ).rejects.toThrow('GHN_NO_ACTIVE_REGISTRATION_SHOP');
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock.mock.calls[0][1]?.method).not.toBe('POST');
 });

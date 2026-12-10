@@ -1619,3 +1619,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test), `pnpm test:unit` (65 suite, 394 test) và `knip` (0 issue) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu còn giữ hàm đọc `process.env` riêng và kiểm tra cấu hình trùng lặp trong constructor provider; đã đưa hết về ConfigModule và schema validation theo review.
 - **Minh chứng:** PR #108, branch `refactor/payment-infra`, commit `b8616cf`.
+
+### 2026-12-10 — Đưa cấu hình GHN về ConfigModule và tinh gọn hàm hạ tầng
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Tập trung hóa cấu hình đơn vị vận chuyển GHN vào ConfigModule, bỏ các cờ bật tắt dư thừa, gỡ kiểm tra env trùng lặp trong luồng trả hàng tranh chấp và giảm độ phức tạp các hàm gọi API hạ tầng PayOS/GHN.
+- **Prompt chính:** Chuyển toàn bộ cấu hình GHN về ConfigModule với 3 biến gọn (`GHN_BASE_URL`, `GHN_TOKEN`, `GHN_SHOP_ID`), bỏ 2 cờ `GHN_SANDBOX_ENABLED` và `GHN_BOOKING_ENABLED`, xóa đoạn đọc `process.env` trực tiếp ở ngoài module cấu hình, tách nhỏ 2 hàm hạ tầng có độ phức tạp cao và cập nhật kiểm thử liên quan rồi tạo PR riêng.
+- **Đầu ra AI được sử dụng:** Thêm schema và config vận chuyển vào ConfigModule, chuyển dịch vụ GHN sang inject ConfigService, gỡ đoạn kiểm tra env lặp ở luồng trả hàng tranh chấp, tách helper giảm độ phức tạp ở hạ tầng PayOS và GHN cùng cập nhật các unit test liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ hẳn 2 cờ bật tắt thừa, chuẩn hóa tên biến môi trường GHN dùng chung cho cả staging lẫn production và kiểm tra kết quả quét quy tắc `no-process-env-outside-config`.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test), `pnpm test:unit` (65 suite, 392 test), `knip` (0 issue) và `slop-lint` (0 lỗi đọc env ngoài config) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu vẫn giữ lại 2 cờ `GHN_SANDBOX_ENABLED` và `GHN_BOOKING_ENABLED` cùng tên biến cũ; đã lược bỏ và chuẩn hóa lại gọn theo review.
+- **Minh chứng:** PR #109, branch `refactor/shipping-config`, commit `15bcf70`.

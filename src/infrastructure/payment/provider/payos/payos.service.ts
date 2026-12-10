@@ -78,29 +78,8 @@ export class PayosService implements IPaymentGatewayProvider {
     this.assertOrderCode(orderCode);
     try {
       const info = await this.sdk.paymentRequests.get(orderCode);
-      if (
-        info.orderCode !== orderCode ||
-        !Number.isSafeInteger(info.amount) ||
-        info.amount < 0 ||
-        !Number.isSafeInteger(info.amountPaid) ||
-        info.amountPaid < 0
-      ) {
-        throw new PayosTransportError();
-      }
-      const transactions: PaymentTransaction[] = [];
-      const refs: string[] = [];
-      for (const tx of info.transactions ?? []) {
-        const ref = typeof tx.reference === 'string' ? tx.reference.trim() : '';
-        if (!ref) continue;
-        refs.push(ref);
-        if (Number.isSafeInteger(tx.amount) && tx.amount > 0) {
-          transactions.push({ providerTransId: ref, amount: tx.amount });
-        }
-      }
-      const providerTransId =
-        refs.length > 1
-          ? `plink:${refs.join('+')}`.slice(0, 64)
-          : refs[0] || (info.id ? String(info.id) : null);
+      this.assertPaymentLinkInfo(info, orderCode);
+      const { transactions, providerTransId } = this.extractTransactions(info);
       return {
         orderCode: info.orderCode,
         status: info.status,
@@ -112,6 +91,44 @@ export class PayosService implements IPaymentGatewayProvider {
     } catch {
       throw new PayosTransportError();
     }
+  }
+
+  private assertPaymentLinkInfo(
+    info: { orderCode: number; amount: number; amountPaid: number },
+    expectedOrderCode: number,
+  ) {
+    const valid =
+      info.orderCode === expectedOrderCode &&
+      Number.isSafeInteger(info.amount) &&
+      info.amount >= 0 &&
+      Number.isSafeInteger(info.amountPaid) &&
+      info.amountPaid >= 0;
+    if (!valid) throw new PayosTransportError();
+  }
+
+  private extractTransactions(info: {
+    id?: string | null;
+    transactions?: Array<{ reference?: unknown; amount?: unknown }> | null;
+  }) {
+    const transactions: PaymentTransaction[] = [];
+    const refs: string[] = [];
+    for (const tx of info.transactions ?? []) {
+      const ref = typeof tx.reference === 'string' ? tx.reference.trim() : '';
+      if (!ref) continue;
+      refs.push(ref);
+      if (
+        typeof tx.amount === 'number' &&
+        Number.isSafeInteger(tx.amount) &&
+        tx.amount > 0
+      ) {
+        transactions.push({ providerTransId: ref, amount: tx.amount });
+      }
+    }
+    const providerTransId =
+      refs.length > 1
+        ? `plink:${refs.join('+')}`.slice(0, 64)
+        : refs[0] || (info.id ? String(info.id) : null);
+    return { transactions, providerTransId };
   }
 
   async verifyWebhook(body: unknown): Promise<PaymentWebhookResult> {

@@ -22,6 +22,7 @@ process.env.PAYOS_API_KEY ??= 'rewear-test-payos-api-key';
 process.env.PAYOS_CHECKSUM_KEY ??= 'rewear-test-payos-checksum-key';
 process.env.PAYOS_RETURN_URL ??= 'http://localhost:5000/payment-result';
 process.env.PAYOS_CANCEL_URL ??= 'http://localhost:5000/payment-cancel';
+process.env.GHN_TOKEN ??= 'rewear-test-ghn-token';
 
 const databaseName = process.env.DB_NAME;
 const databaseHost = process.env.DB_HOST ?? 'localhost';

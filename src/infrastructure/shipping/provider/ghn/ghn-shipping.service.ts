@@ -1,5 +1,7 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 
+import { ConfigService } from '@/modules/config';
+
 import type {
   CarrierQuoteInput,
   CarrierQuoteResult,
@@ -28,9 +30,6 @@ import {
   printSchema,
   shipmentPayloadSchema,
 } from './schemas/ghn-shipping.schema';
-
-const GHN_HOST = 'https://dev-online-gateway.ghn.vn';
-const GHN_API_BASE = `${GHN_HOST}/shiip/public-api`;
 
 const bookingFailure = () =>
   new ServiceUnavailableException('GHN_BOOKING_UNAVAILABLE');
@@ -65,31 +64,48 @@ function matchesGhnShop(
 
 @Injectable()
 export class GhnShippingService implements IShippingProvider {
-  private sandboxToken(): string {
-    const token = process.env.GHN_SANDBOX_TOKEN;
-    if (process.env.GHN_SANDBOX_ENABLED !== 'true' || !token?.trim()) {
-      throw new Error('CARRIER_NOT_CONFIGURED');
-    }
-    return token;
+  constructor(private readonly configService: ConfigService) {}
+
+  private get ghn() {
+    return this.configService.shipping.ghn;
+  }
+
+  private get apiBase() {
+    return `${this.ghn.baseUrl}/shiip/public-api`;
   }
 
   private resolveShopId(carrierShopId?: number): number {
-    const shop = carrierShopId ?? Number(process.env.GHN_SANDBOX_SHOP_ID);
-    if (!Number.isSafeInteger(shop) || shop <= 0) {
+    if (
+      !Number.isSafeInteger(carrierShopId) ||
+      !carrierShopId ||
+      carrierShopId <= 0
+    ) {
       throw new Error('CARRIER_NOT_CONFIGURED');
     }
-    return shop;
+    return carrierShopId;
   }
 
   private assertBookingEnabled(carrierShopId?: number) {
-    if (process.env.GHN_BOOKING_ENABLED !== 'true') throw bookingFailure();
     try {
-      const token = this.sandboxToken();
       const shop = this.resolveShopId(carrierShopId);
-      return { token, shop };
+      return { token: this.ghn.token, shop };
     } catch {
       throw bookingFailure();
     }
+  }
+
+  private buildRequestInit(
+    headers: Record<string, string>,
+    body: unknown,
+    signal: AbortSignal,
+  ): RequestInit {
+    return {
+      method: body === undefined ? 'GET' : 'POST',
+      headers,
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      redirect: 'error',
+      signal,
+    };
   }
 
   private async request(
@@ -104,9 +120,8 @@ export class GhnShippingService implements IShippingProvider {
       rejectedError?: string;
     } = {},
   ): Promise<{ code: number; data: unknown }> {
-    const token = this.sandboxToken();
     const headers: Record<string, string> = {
-      Token: token,
+      Token: this.ghn.token,
       'Content-Type': 'application/json',
     };
     if (options.includeShopId !== false) {
@@ -122,37 +137,36 @@ export class GhnShippingService implements IShippingProvider {
     const rejected = options.rejectedError ?? 'CARRIER_REJECTED';
     const unavailable = options.unavailableError ?? 'CARRIER_UNAVAILABLE';
     try {
-      const response = await fetch(`${GHN_API_BASE}${path}`, {
-        method: options.body === undefined ? 'GET' : 'POST',
-        headers,
-        ...(options.body === undefined
-          ? {}
-          : { body: JSON.stringify(options.body) }),
-        redirect: 'error',
-        signal,
-      });
-      if (!response.ok) throw new Error(rejected);
-      const json: unknown = await response.json();
-      if (
-        !json ||
-        typeof json !== 'object' ||
-        !('code' in json) ||
-        json.code !== 200
-      ) {
-        throw new Error(rejected);
-      }
-      return json as { code: number; data: unknown };
+      const response = await fetch(
+        `${this.apiBase}${path}`,
+        this.buildRequestInit(headers, options.body, signal),
+      );
+      return await this.parseGhnJson(response, rejected);
     } catch (error) {
       if (error instanceof Error && error.message === rejected) throw error;
       throw new Error(unavailable);
     }
   }
 
+  private async parseGhnJson(
+    response: Response,
+    rejected: string,
+  ): Promise<{ code: number; data: unknown }> {
+    if (!response.ok) throw new Error(rejected);
+    const json: unknown = await response.json();
+    const isOk =
+      Boolean(json) &&
+      typeof json === 'object' &&
+      'code' in (json as object) &&
+      (json as { code: unknown }).code === 200;
+    if (!isOk) throw new Error(rejected);
+    return json as { code: number; data: unknown };
+  }
+
   async buildPayload(
     input: CarrierQuoteInput,
     _signal: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    this.sandboxToken();
     this.resolveShopId(input.carrierShopId);
     if (
       !Number.isSafeInteger(input.value) ||
@@ -396,7 +410,7 @@ export class GhnShippingService implements IShippingProvider {
         ),
       );
       return {
-        url: `${GHN_HOST}/a5/public-api/printA5?token=${encodeURIComponent(row.token)}`,
+        url: `${this.ghn.baseUrl}/a5/public-api/printA5?token=${encodeURIComponent(row.token)}`,
       };
     } catch {
       throw bookingFailure();
@@ -511,25 +525,9 @@ export class GhnShippingService implements IShippingProvider {
   }
 
   async prepareRegistration(): Promise<CarrierRegistrationContext> {
-    let token: string;
-    try {
-      token = this.sandboxToken();
-    } catch {
-      throw new Error('GHN_NOT_CONFIGURED');
-    }
-    const configured = process.env.GHN_SANDBOX_SHOP_ID?.trim();
-    if (configured) {
-      const shopId = Number(configured);
-      if (!Number.isSafeInteger(shopId) || shopId <= 0)
-        throw new Error('GHN_INVALID_REGISTRATION_SHOP_ID');
-      const shop = await this.findOwnedShop(shopId);
-      if (!shop || !shop.active)
-        throw new Error('GHN_REGISTRATION_SHOP_UNAVAILABLE');
-      return { token, shopId };
-    }
     const shop = await this.findShop((item) => item.status === 1);
     if (!shop) throw new Error('GHN_NO_ACTIVE_REGISTRATION_SHOP');
-    return { token, shopId: shop.shopId };
+    return { token: this.ghn.token, shopId: shop.shopId };
   }
 
   async createShop(
@@ -538,7 +536,7 @@ export class GhnShippingService implements IShippingProvider {
   ): Promise<CarrierShopCreationResult> {
     const registration = context ?? (await this.prepareRegistration());
     try {
-      const response = await fetch(`${GHN_API_BASE}/v2/shop/register`, {
+      const response = await fetch(`${this.apiBase}/v2/shop/register`, {
         method: 'POST',
         headers: {
           Token: registration.token,

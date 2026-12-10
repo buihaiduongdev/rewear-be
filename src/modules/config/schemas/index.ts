@@ -6,3 +6,4 @@ export * from './redis.schema';
 export * from './storage.schema';
 export * from './cors.schema';
 export * from './payment.schema';
+export * from './shipping.schema';

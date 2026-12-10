@@ -1,5 +1,15 @@
 import type { CarrierQuoteInput } from '@/infrastructure/shipping';
 import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
+import type { ConfigService } from '@/modules/config';
+
+const configService = {
+  shipping: {
+    ghn: {
+      baseUrl: 'https://dev-online-gateway.ghn.vn',
+      token: 'unit-test-token',
+    },
+  },
+} as ConfigService;
 
 const source = {
   name: 'Sender',
@@ -27,22 +37,12 @@ const input: CarrierQuoteInput = {
   },
   parcel: { weightGrams: 800, lengthCm: 30, widthCm: 20, heightCm: 25 },
   value: 500000,
+  carrierShopId: 123,
 };
-const keys = [
-  'GHN_SANDBOX_ENABLED',
-  'GHN_SANDBOX_TOKEN',
-  'GHN_SANDBOX_SHOP_ID',
-];
-const original = keys.map((k) => process.env[k]);
 let requests: Array<{ url: string; body: Record<string, unknown> }>;
 let badFee = false;
 
 beforeEach(() => {
-  Object.assign(process.env, {
-    GHN_SANDBOX_ENABLED: 'true',
-    GHN_SANDBOX_TOKEN: 'unit-test-token',
-    GHN_SANDBOX_SHOP_ID: '123',
-  });
   requests = [];
   badFee = false;
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
@@ -59,17 +59,12 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.restoreAllMocks();
-  keys.forEach((k, i) => {
-    if (original[i] === undefined) delete process.env[k];
-    else process.env[k] = original[i];
-  });
 });
 
 describe('GHN staging preview boundary', () => {
-  it('quotes using the connected seller warehouse without a global Shop ID', async () => {
-    delete process.env.GHN_SANDBOX_SHOP_ID;
+  it('quotes using the connected seller warehouse', async () => {
     await expect(
-      new GhnShippingService().quote(
+      new GhnShippingService(configService).quote(
         { ...input, carrierShopId: 456 },
         AbortSignal.timeout(2000),
       ),
@@ -79,7 +74,10 @@ describe('GHN staging preview boundary', () => {
   });
   it('quotes one parcel using district and ward codes directly without creating an order', async () => {
     expect(
-      await new GhnShippingService().quote(input, AbortSignal.timeout(2000)),
+      await new GhnShippingService(configService).quote(
+        input,
+        AbortSignal.timeout(2000),
+      ),
     ).toEqual({ fee: 20900, estimatedDeliveryAt: '2026-11-01T16:59:59.000Z' });
     const sent = requests.find((r) => r.url.endsWith('/preview'))!;
     expect(sent.url).toBe(
@@ -114,20 +112,25 @@ describe('GHN staging preview boundary', () => {
   it('rejects malformed provider fees rather than inventing a free delivery', async () => {
     badFee = true;
     await expect(
-      new GhnShippingService().quote(input, AbortSignal.timeout(2000)),
+      new GhnShippingService(configService).quote(
+        input,
+        AbortSignal.timeout(2000),
+      ),
     ).rejects.toThrow('CARRIER_UNAVAILABLE');
   });
 
-  it('does not contact a carrier when disabled', async () => {
-    process.env.GHN_SANDBOX_ENABLED = 'false';
+  it('does not contact a carrier when seller carrierShopId is missing', async () => {
     await expect(
-      new GhnShippingService().quote(input, AbortSignal.timeout(2000)),
+      new GhnShippingService(configService).quote(
+        { ...input, carrierShopId: undefined },
+        AbortSignal.timeout(2000),
+      ),
     ).rejects.toThrow('CARRIER_NOT_CONFIGURED');
     expect(requests).toHaveLength(0);
   });
 
   it('uses one heavy parcel and rejects unsupported declared values instead of silently capping', async () => {
-    await new GhnShippingService().quote(
+    await new GhnShippingService(configService).quote(
       { ...input, parcel: { ...input.parcel, weightGrams: 20000 } },
       AbortSignal.timeout(2000),
     );
@@ -135,7 +138,7 @@ describe('GHN staging preview boundary', () => {
     expect(body.service_type_id).toBe(5);
     expect(body.items).toHaveLength(1);
     await expect(
-      new GhnShippingService().quote(
+      new GhnShippingService(configService).quote(
         { ...input, value: 5000001 },
         AbortSignal.timeout(2000),
       ),
