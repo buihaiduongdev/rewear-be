@@ -54,7 +54,7 @@ const source = (
   .replace(/^import[\s\S]*?from ['"][^'"]+['"];\s*/gm, '')
   .replace(/@Injectable\(\)/g, '');
 const { PaymentPricing } = await import(
-  `data:text/javascript;base64,${Buffer.from(`const { isDeepStrictEqual, allocateCoins, ConflictException, CheckoutOrder, SHIPPING_QUOTE_STATUS, SHIPPING_QUOTE_MAX_AGE_MS } = globalThis.__paymentPricingDependencies;\n${stripTypeScriptTypes(source, { mode: 'transform' })}\n//# sourceURL=payment-pricing-under-test.js`).toString('base64')}`
+  `data:text/javascript;base64,${Buffer.from(`const { isDeepStrictEqual, allocateCoins, ConflictException, CheckoutOrder, SHIPPING_QUOTE_STATUS } = globalThis.__paymentPricingDependencies;\n${stripTypeScriptTypes(source, { mode: 'transform' })}\n//# sourceURL=payment-pricing-under-test.js`).toString('base64')}`
 );
 
 test('pricing requires a current complete server quote and snapshots Shop money, address and items', async () => {
@@ -116,11 +116,6 @@ test('pricing requires a current complete server quote and snapshots Shop money,
   );
   quote.grandTotal = 230000;
   quote.orders[0].shopId = 'different-shop';
-  await assert.rejects(
-    pricing.snapshot(manager, { id: 'checkout' }, prepared()),
-  );
-  quote.orders[0].shopId = 'shop';
-  quote.quotedAt = new Date(Date.now() - 60000).toISOString();
   await assert.rejects(
     pricing.snapshot(manager, { id: 'checkout' }, prepared()),
   );

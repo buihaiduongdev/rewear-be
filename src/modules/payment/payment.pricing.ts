@@ -10,10 +10,7 @@ import type { ShippingQuoteResult } from '@/modules/checkout/schemas/shipping-qu
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
 import { allocateCoins } from '@/modules/coins/coin.service';
 
-import {
-  SHIPPING_QUOTE_MAX_AGE_MS,
-  SHIPPING_QUOTE_STATUS,
-} from '../checkout/constants/shipping-quote.constant';
+import { SHIPPING_QUOTE_STATUS } from '../checkout/constants/shipping-quote.constant';
 import type { PaymentOrderSnapshot } from './schemas/payment.schema';
 
 @Injectable()
@@ -41,15 +38,11 @@ export class PaymentPricing {
       relations: { shop: true },
     });
     const { quote } = prepared;
-    const age = Date.now() - Date.parse(quote.quotedAt);
     if (
       !orders.length ||
       prepared.checkoutId !== checkout.id ||
       !isDeepStrictEqual(quote.quotedAddress, checkout.address) ||
       quote.status !== SHIPPING_QUOTE_STATUS.AVAILABLE ||
-      !Number.isFinite(age) ||
-      age < 0 ||
-      age > SHIPPING_QUOTE_MAX_AGE_MS ||
       quote.orders.length !== orders.length ||
       new Set(quote.orders.map((row) => row.orderId)).size !== orders.length
     )

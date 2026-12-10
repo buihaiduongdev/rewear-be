@@ -10,8 +10,8 @@ import { buildCarrierQuoteInput } from '@/modules/shipment/schemas/shipment.sche
 
 import { CHECKOUT_STATUS } from './constants/checkout.constant';
 import {
+  SHIPPING_QUOTE_CACHE_TTL_MS,
   SHIPPING_QUOTE_CARRIER,
-  SHIPPING_QUOTE_MAX_AGE_MS,
   SHIPPING_QUOTE_REASON,
   SHIPPING_QUOTE_STATUS,
 } from './constants/shipping-quote.constant';
@@ -119,7 +119,7 @@ export class ShippingQuoteService {
 
     if (allAvailable) {
       this.quoteCache.set(cacheKey, {
-        expiresAt: Date.now() + SHIPPING_QUOTE_MAX_AGE_MS,
+        expiresAt: Date.now() + SHIPPING_QUOTE_CACHE_TTL_MS,
         value: quote,
       });
     }

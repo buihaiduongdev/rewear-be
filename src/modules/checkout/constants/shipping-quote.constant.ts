@@ -17,4 +17,4 @@ export const SHIPPING_QUOTE_CARRIER = {
   GHN: 'GHN',
 } as const;
 
-export const SHIPPING_QUOTE_MAX_AGE_MS = 30000;
+export const SHIPPING_QUOTE_CACHE_TTL_MS = 3 * 60 * 1000;
