@@ -8,11 +8,11 @@ import {
 
 import { DataSource, EntityManager, In, IsNull } from 'typeorm';
 
+import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { StorageService } from '@/infrastructure/storage';
 import { Media } from '@/modules/media/entities';
 import { MediaType } from '@/modules/media/enums';
 import { MediaService } from '@/modules/media/media.service';
-import { businessDeadline } from '@/modules/shipment/utils/business-calendar';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole, ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';

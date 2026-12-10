@@ -2,16 +2,15 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
 import { DataSource, EntityManager, In, Not } from 'typeorm';
 
+import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
-import { Order } from '@/modules/order/entities';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import {
-  businessDeadline,
   DISPUTE_CASE_STATE,
   DISPUTE_DECISION_OUTCOME,
   DISPUTE_ISSUE_STATE,
@@ -20,6 +19,7 @@ import {
   DISPUTE_POLICY,
   DISPUTE_RESPONSIBILITY,
 } from './constants/dispute.constant';
+import { lockDecisionEntities, lockOrderAndIssue } from './dispute-lock.helper';
 import { DisputeRefundService } from './dispute-refund.service';
 import { DisputeReturnService } from './dispute-return.service';
 import {
@@ -93,72 +93,15 @@ export class DisputeAdjudicationService {
     private readonly outboxService: OutboxService,
   ) {}
 
-  private async lockOrderAndIssue(manager: EntityManager, issueId: string) {
-    const row = await manager
-      .createQueryBuilder(DisputeCase, 'c')
-      .innerJoin(DisputeIssue, 'i', 'i.caseId = c.id AND i.id = :issueId', {
-        issueId,
-      })
-      .getOneOrFail();
-    const order = await manager.findOneOrFail(Order, {
-      where: { id: row.orderId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const issue = await manager.findOneOrFail(DisputeIssue, {
-      where: { id: issueId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    return { row, order, issue };
-  }
-
   private async lockOrderIssueAndDecision(
     manager: EntityManager,
     decisionId: string,
   ) {
-    const meta = await manager
-      .createQueryBuilder(DisputeCase, 'c')
-      .innerJoin(DisputeIssue, 'i', 'i.caseId = c.id')
-      .innerJoin(
-        DisputeDecision,
-        'd',
-        'd.issueId = i.id AND d.id = :decisionId',
-        { decisionId },
-      )
-      .select('c.id', 'caseId')
-      .addSelect('c.orderId', 'orderId')
-      .addSelect('c.buyerId', 'buyerId')
-      .addSelect('c.shopId', 'shopId')
-      .addSelect('i.id', 'issueId')
-      .getRawOne<{
-        caseId: string;
-        orderId: string;
-        buyerId: string;
-        shopId: string;
-        issueId: string;
-      }>();
-    if (!meta) {
-      await manager.findOneByOrFail(DisputeDecision, { id: decisionId });
+    const locked = await lockDecisionEntities(manager, decisionId);
+    if (!locked) {
       throw new ConflictException('Dispute case missing for decision');
     }
-    const order = await manager.findOneOrFail(Order, {
-      where: { id: meta.orderId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const issue = await manager.findOneOrFail(DisputeIssue, {
-      where: { id: meta.issueId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const decision = await manager.findOneOrFail(DisputeDecision, {
-      where: { id: decisionId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const row = manager.create(DisputeCase, {
-      id: meta.caseId,
-      orderId: meta.orderId,
-      buyerId: meta.buyerId,
-      shopId: meta.shopId,
-    });
-    return { row, order, issue, decision };
+    return locked;
   }
 
   async extend(_adminId: string, issueId: string, data: { reason: string }) {
@@ -167,7 +110,7 @@ export class DisputeAdjudicationService {
         'SELECT clock_timestamp() AS now',
       );
       const now = new Date(clock);
-      const { issue } = await this.lockOrderAndIssue(manager, issueId);
+      const { issue } = await lockOrderAndIssue(manager, issueId);
       if (issue.extendedAt) {
         if (issue.extensionReason !== data.reason) {
           throw new ConflictException('Review was already extended');
@@ -193,10 +136,7 @@ export class DisputeAdjudicationService {
         'SELECT clock_timestamp() AS now',
       );
       const now = new Date(clock);
-      const { row, order, issue } = await this.lockOrderAndIssue(
-        manager,
-        issueId,
-      );
+      const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
       if (await manager.existsBy(DisputeDecision, { issueId })) {
         throw new ConflictException(
           'Initial decision already recorded; use the appeal workflow',
@@ -432,7 +372,7 @@ export class DisputeAdjudicationService {
         'SELECT clock_timestamp() AS now',
       );
       const now = new Date(clock);
-      const { row, issue } = await this.lockOrderAndIssue(manager, issueId);
+      const { row, issue } = await lockOrderAndIssue(manager, issueId);
 
       if (
         issue.status === DISPUTE_ISSUE_STATE.ACTIVE &&

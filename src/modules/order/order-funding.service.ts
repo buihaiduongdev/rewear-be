@@ -118,31 +118,12 @@ async function resolveCodCredit(
   if (!(await verifiedOrderCoinDebit(manager, order))) {
     return null;
   }
-  let credit = await manager.findOneBy(ShopLedgerEntry, {
-    orderId: order.id,
-    type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
-  });
-  if (!credit) {
-    credit = await manager.save(
-      ShopLedgerEntry,
-      manager.create(ShopLedgerEntry, {
-        orderId: order.id,
-        shopId: order.shopId,
-        collectionId: null,
-        type: SHOP_LEDGER_TYPE.COD_FUNDED_HELD,
-        amount: sellerNet,
-        actorId: null,
-      }),
-    );
-  }
-  const creditMatches =
-    credit.type === SHOP_LEDGER_TYPE.COD_FUNDED_HELD &&
-    credit.collectionId === null &&
-    credit.shopId === order.shopId &&
-    credit.amount === sellerNet;
-  if (!creditMatches)
-    throw new ConflictException('Shop funding requires reconciliation');
-  return credit;
+  return ensureOrderLedgerCredit(
+    manager,
+    order,
+    SHOP_LEDGER_TYPE.COD_FUNDED_HELD,
+    sellerNet,
+  );
 }
 
 async function resolvePayosCredit(
@@ -155,6 +136,22 @@ async function resolvePayosCredit(
   if (!payment || !payment.paidAt || payment.paidAt > order.deliveryObservedAt)
     return null;
   if (!(await verifiedOrderCoinDebit(manager, order))) return null;
+  return ensureOrderLedgerCredit(
+    manager,
+    order,
+    SHOP_LEDGER_TYPE.PAYOS_FUNDED_HELD,
+    sellerNet,
+  );
+}
+
+async function ensureOrderLedgerCredit(
+  manager: EntityManager,
+  order: Order,
+  type:
+    | typeof SHOP_LEDGER_TYPE.COD_FUNDED_HELD
+    | typeof SHOP_LEDGER_TYPE.PAYOS_FUNDED_HELD,
+  sellerNet: number,
+) {
   let credit = await manager.findOneBy(ShopLedgerEntry, {
     orderId: order.id,
     type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
@@ -166,18 +163,18 @@ async function resolvePayosCredit(
         orderId: order.id,
         shopId: order.shopId,
         collectionId: null,
-        type: SHOP_LEDGER_TYPE.PAYOS_FUNDED_HELD,
+        type,
         amount: sellerNet,
         actorId: null,
       }),
     );
   }
-  const matchesCredit =
-    credit.type === SHOP_LEDGER_TYPE.PAYOS_FUNDED_HELD &&
-    credit.shopId === order.shopId &&
+  const creditMatches =
+    credit.type === type &&
     credit.collectionId === null &&
+    credit.shopId === order.shopId &&
     credit.amount === sellerNet;
-  if (!matchesCredit)
+  if (!creditMatches)
     throw new ConflictException('Shop funding requires reconciliation');
   return credit;
 }

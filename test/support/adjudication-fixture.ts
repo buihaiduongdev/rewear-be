@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import ms from 'ms';
 import type { DataSource } from 'typeorm';
 
+import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { AuthProvider } from '@/modules/auth/enums';
-import { businessDeadline } from '@/modules/dispute/constants/dispute.constant';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';

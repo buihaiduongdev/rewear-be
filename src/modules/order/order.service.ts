@@ -12,7 +12,6 @@ import { DataSource, EntityManager, In } from 'typeorm';
 import { Category } from '@/modules/category/entities';
 import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
-import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
@@ -35,6 +34,7 @@ import {
   ORDER_STATUS,
 } from './constants/order.constant';
 import { Order, OrderEvent } from './entities';
+import { recordOrderEvent } from './order-event.helper';
 import type { OrderListInput, RejectOrderInput } from './schemas/order.schema';
 
 export async function assertShopOrderManager(
@@ -133,26 +133,12 @@ export class OrderService {
           now.getTime() + ORDER_POLICY.HANDOVER_WINDOW_MS,
         );
       await manager.save(order);
-      const event = await manager.save(
-        OrderEvent,
-        manager.create(OrderEvent, {
-          orderId: id,
-          action: ORDER_EVENT_ACTION.ACCEPTED,
-          actorId: userId,
-          reason: null,
-          createdAt: now,
-        }),
-      );
-      await this.outboxService.record(manager, {
-        eventType: EVENT_TYPES.ORDER_UPDATED,
-        resourceId: order.id,
-        payload: {
-          orderId: order.id,
-          orderEventId: event.id,
-          buyerId: order.buyerId,
-          shopId: order.shopId,
-          action: event.action,
-        },
+      await recordOrderEvent(manager, this.outboxService, {
+        orderId: id,
+        order,
+        action: ORDER_EVENT_ACTION.ACCEPTED,
+        actorId: userId,
+        now,
       });
       return { order, expired: false };
     });
@@ -296,26 +282,13 @@ export class OrderService {
       shipment.nextQueryAt = now;
       await manager.save(order);
       await manager.save(shipment);
-      const event = await manager.save(
-        OrderEvent,
-        manager.create(OrderEvent, {
-          orderId: order.id,
-          action: ORDER_EVENT_ACTION.CANCEL_REQUESTED,
-          actorId: buyerId,
-          reason: 'Buyer requested pre-handover cancellation',
-          createdAt: now,
-        }),
-      );
-      await this.outboxService.record(manager, {
-        eventType: EVENT_TYPES.ORDER_UPDATED,
-        resourceId: order.id,
-        payload: {
-          orderId: order.id,
-          orderEventId: event.id,
-          buyerId: order.buyerId,
-          shopId: order.shopId,
-          action: event.action,
-        },
+      await recordOrderEvent(manager, this.outboxService, {
+        orderId: order.id,
+        order,
+        action: ORDER_EVENT_ACTION.CANCEL_REQUESTED,
+        actorId: buyerId,
+        reason: 'Buyer requested pre-handover cancellation',
+        now,
       });
       await this.codPolicy.recordBuyerCancellation(manager, order, now);
       return order;
@@ -381,26 +354,13 @@ export class OrderService {
     shipment.nextQueryAt = null;
     await manager.save(shipment);
     await manager.save(order);
-    const event = await manager.save(
-      OrderEvent,
-      manager.create(OrderEvent, {
-        orderId: order.id,
-        action: ORDER_EVENT_ACTION.CANCEL_APPROVED,
-        actorId,
-        reason: order.cancellationNote ?? 'Returned by carrier',
-        createdAt: now,
-      }),
-    );
-    await this.outboxService.record(manager, {
-      eventType: EVENT_TYPES.ORDER_UPDATED,
-      resourceId: order.id,
-      payload: {
-        orderId: order.id,
-        orderEventId: event.id,
-        buyerId: order.buyerId,
-        shopId: order.shopId,
-        action: event.action,
-      },
+    await recordOrderEvent(manager, this.outboxService, {
+      orderId: order.id,
+      order,
+      action: ORDER_EVENT_ACTION.CANCEL_APPROVED,
+      actorId,
+      reason: order.cancellationNote ?? 'Returned by carrier',
+      now,
     });
   }
 
@@ -436,33 +396,20 @@ export class OrderService {
     order.cancellationReason = reason;
     order.cancellationNote = note;
     await manager.save(order);
-    const event = await manager.save(
-      OrderEvent,
-      manager.create(OrderEvent, {
-        orderId: order.id,
-        action:
-          reason === ORDER_CANCELLATION_REASON.SELLER_REJECTED
-            ? ORDER_EVENT_ACTION.REJECTED
-            : reason === ORDER_CANCELLATION_REASON.BUYER_CANCELLED
-              ? ORDER_EVENT_ACTION.BUYER_CANCELLED
-              : reason === ORDER_CANCELLATION_REASON.BUYER_CANCEL_APPROVED
-                ? ORDER_EVENT_ACTION.CANCEL_APPROVED
-                : ORDER_EVENT_ACTION.EXPIRED,
-        actorId,
-        reason: note,
-        createdAt: now,
-      }),
-    );
-    await this.outboxService.record(manager, {
-      eventType: EVENT_TYPES.ORDER_UPDATED,
-      resourceId: order.id,
-      payload: {
-        orderId: order.id,
-        orderEventId: event.id,
-        buyerId: order.buyerId,
-        shopId: order.shopId,
-        action: event.action,
-      },
+    await recordOrderEvent(manager, this.outboxService, {
+      orderId: order.id,
+      order,
+      action:
+        reason === ORDER_CANCELLATION_REASON.SELLER_REJECTED
+          ? ORDER_EVENT_ACTION.REJECTED
+          : reason === ORDER_CANCELLATION_REASON.BUYER_CANCELLED
+            ? ORDER_EVENT_ACTION.BUYER_CANCELLED
+            : reason === ORDER_CANCELLATION_REASON.BUYER_CANCEL_APPROVED
+              ? ORDER_EVENT_ACTION.CANCEL_APPROVED
+              : ORDER_EVENT_ACTION.EXPIRED,
+      actorId,
+      reason: note,
+      now,
     });
   }
 

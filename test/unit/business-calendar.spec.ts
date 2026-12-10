@@ -1,4 +1,4 @@
-import { businessDeadline } from '../../src/modules/shipment/utils/business-calendar';
+import { businessDeadline } from '@/common/utils/business-calendar.util';
 
 describe('businessDeadline', () => {
   it.each([

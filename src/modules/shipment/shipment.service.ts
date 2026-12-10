@@ -14,7 +14,6 @@ import {
   RETURN_SHIPMENT_STATUSES,
   SHIPMENT_STATUS,
 } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
-import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
   ORDER_CANCEL_STATE,
@@ -23,6 +22,7 @@ import {
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
 import { Order, OrderEvent } from '@/modules/order/entities';
+import { recordOrderEvent } from '@/modules/order/order-event.helper';
 import { OrderService } from '@/modules/order/order.service';
 import type {
   OrderCancelState,
@@ -516,33 +516,12 @@ export class ShipmentService {
     now: Date,
   ) {
     if (!(await manager.existsBy(OrderEvent, { orderId, action }))) {
-      const event = await manager.save(
-        OrderEvent,
-        manager.create(OrderEvent, {
-          orderId,
-          action,
-          actorId: null,
-          reason: null,
-          createdAt: now,
-        }),
-      );
-      const order = await manager.findOne(Order, {
-        where: { id: orderId },
-        select: { id: true, buyerId: true, shopId: true },
+      await recordOrderEvent(manager, this.outboxService, {
+        orderId,
+        action,
+        actorId: null,
+        now,
       });
-      if (order) {
-        await this.outboxService.record(manager, {
-          eventType: EVENT_TYPES.ORDER_UPDATED,
-          resourceId: order.id,
-          payload: {
-            orderId: order.id,
-            orderEventId: event.id,
-            buyerId: order.buyerId,
-            shopId: order.shopId,
-            action: event.action,
-          },
-        });
-      }
     }
   }
 
