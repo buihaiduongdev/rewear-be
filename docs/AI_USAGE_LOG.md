@@ -1618,4 +1618,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ cờ bật/tắt `PAYOS_ENABLED`, chuyển toàn bộ đọc env về ConfigModule, rút gọn tên service provider cho đồng bộ và bỏ các kiểm tra cấu hình trùng lặp trong constructor.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test), `pnpm test:unit` (65 suite, 394 test) và `knip` (0 issue) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu còn giữ hàm đọc `process.env` riêng và kiểm tra cấu hình trùng lặp trong constructor provider; đã đưa hết về ConfigModule và schema validation theo review.
-- **Minh chứng:** Branch `refactor/payment-infra`.
+- **Minh chứng:** PR #108, branch `refactor/payment-infra`, commit `b8616cf`.
