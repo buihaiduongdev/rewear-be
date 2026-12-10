@@ -1642,4 +1642,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Rà soát diff, yêu cầu bỏ lớp wrapper trung gian thừa khi gọi hàm khóa bản ghi tranh chấp và xác nhận phạm vi thay đổi không ảnh hưởng nghiệp vụ.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:unit` (65 suite, 391 test), `knip` (0 issue) và `slop-lint` (giảm `jscpd` từ 17 xuống 8, tổng còn 22 issue) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện giữ lại một method wrapper thừa chỉ gọi lại helper trong service xử lý tranh chấp; đã xóa và gọi trực tiếp helper theo review.
-- **Minh chứng:** Branch `refactor/dedup-order-utils`.
+- **Minh chứng:** PR #110, branch `refactor/dedup-order-utils`, commit `a85a15c`.
