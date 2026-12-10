@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { DataSource, Repository } from 'typeorm';
 
+import { PaymentGatewayService } from '@/infrastructure/payment';
 import type { CartService } from '@/modules/cart/cart.service';
 import { CheckoutService } from '@/modules/checkout/checkout.service';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
@@ -120,7 +121,7 @@ describe('coin checkout payment routes', () => {
     };
     const service = new PaymentService(
       {} as DataSource,
-      null,
+      new PaymentGatewayService({} as never),
       pricing as unknown as PaymentPricing,
       { record: jest.fn() } as unknown as OutboxService,
       new CoinService({} as DataSource),

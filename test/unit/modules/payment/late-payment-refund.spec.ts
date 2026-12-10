@@ -1,3 +1,4 @@
+import { PaymentGatewayService } from '@/infrastructure/payment';
 import {
   PAYMENT_ATTEMPT_STATE,
   PAYMENT_PROVIDER,
@@ -99,7 +100,6 @@ describe('Late-payment refund worker & admin resolution', () => {
     const payosWorker = new PaymentWorker(
       payos.db as never,
       {} as never,
-      {} as never,
       { creditLatePaymentRefund: payosWallet } as never,
     );
 
@@ -127,7 +127,6 @@ describe('Late-payment refund worker & admin resolution', () => {
     const worker = new PaymentWorker(
       f.db as never,
       {} as never,
-      {} as never,
       {
         creditLatePaymentRefund: jest
           .fn()
@@ -149,7 +148,7 @@ describe('Late-payment refund worker & admin resolution', () => {
     const creditLatePaymentRefund = jest.fn().mockResolvedValue({ id: 'c1' });
     const service = new PaymentService(
       fWallet.db as never,
-      null,
+      new PaymentGatewayService({} as never),
       {} as never,
       {} as never,
       {} as never,
@@ -174,7 +173,7 @@ describe('Late-payment refund worker & admin resolution', () => {
     });
     const manualService = new PaymentService(
       fManual.db as never,
-      null,
+      new PaymentGatewayService({} as never),
       {} as never,
       {} as never,
       {} as never,

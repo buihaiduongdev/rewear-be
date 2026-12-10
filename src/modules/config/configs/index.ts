@@ -6,3 +6,4 @@ export * from './redis.config';
 export * from './storage.config';
 export * from './cors.config';
 export * from './ai.config';
+export * from './payment.config';

@@ -3,24 +3,21 @@ import {
   Controller,
   Get,
   HttpCode,
-  Inject,
   Param,
   Post,
   Query,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
-import { PayosClient } from '@/infrastructure/payment/payos.client';
+import { PaymentGatewayService } from '@/infrastructure/payment';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { PublicAccess } from '@/modules/authorization/decorators/public-access.decorator';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
-import { PAYOS_CLIENT } from './payment.config';
 import { PaymentService } from './payment.service';
 import {
   adminPaymentRefundItemSchema,
@@ -40,7 +37,7 @@ import {
 @Controller()
 export class PaymentController {
   constructor(
-    @Inject(PAYOS_CLIENT) private readonly payosClient: PayosClient | null,
+    private readonly paymentGateway: PaymentGatewayService,
     private readonly paymentService: PaymentService,
   ) {}
 
@@ -86,12 +83,9 @@ export class PaymentController {
   @HttpCode(200)
   @ApiOperation({ summary: 'Receive verified PayOS payment webhook' })
   async webhook(@Body({ schema: payosWebhookSchema }) input: PayosWebhookBody) {
-    if (!this.payosClient) {
-      throw new ServiceUnavailableException('PayOS gateway is disabled');
-    }
     let verified;
     try {
-      verified = await this.payosClient.verifyWebhook(input);
+      verified = await this.paymentGateway.verifyWebhook(input);
     } catch {
       throw new UnauthorizedException('Invalid PayOS webhook');
     }

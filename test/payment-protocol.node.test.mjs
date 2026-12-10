@@ -6,15 +6,48 @@ import { pathToFileURL } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const payosUrl = pathToFileURL(require.resolve('@payos/node')).href;
-const source = (
+const interfaceSource = (
   await readFile(
-    new URL('../src/infrastructure/payment/payos.client.ts', import.meta.url),
+    new URL(
+      '../src/infrastructure/payment/payment-gateway.interface.ts',
+      import.meta.url,
+    ),
     'utf8',
   )
-).replace("from '@payos/node'", `from '${payosUrl}'`);
-const api = await import(
-  `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(source)).toString('base64')}`
+).replace(/import type[\s\S]*?from '@payos\/node';\s*/g, '');
+const gatewayInterface = await import(
+  `data:text/javascript;base64,${Buffer.from(stripTypeScriptTypes(interfaceSource, { mode: 'transform' })).toString('base64')}`
 );
+globalThis.__payosClientDeps = {
+  PayosTransportError: gatewayInterface.PayosTransportError,
+};
+const source = (
+  await readFile(
+    new URL(
+      '../src/infrastructure/payment/provider/payos/payos.service.ts',
+      import.meta.url,
+    ),
+    'utf8',
+  )
+)
+  .replace("from '@payos/node'", `from '${payosUrl}'`)
+  .replace(/import[\s\S]*?from '@nestjs\/common';\s*/g, '')
+  .replace(/import[\s\S]*?from '@\/modules\/config';\s*/g, '')
+  .replace(/import type[\s\S]*?from '@\/modules\/config\/schemas';\s*/g, '')
+  .replace(/import[\s\S]*?from '\.\.\/\.\.\/payment-gateway\.interface';\s*/g, '')
+  .replace(/@Injectable\(\)\s*/g, '')
+  .replace(/@Optional\(\)\s*/g, '');
+const clientMod = await import(
+  `data:text/javascript;base64,${Buffer.from(`const { PayosTransportError } = globalThis.__payosClientDeps;\n${stripTypeScriptTypes(source, { mode: 'transform' })}`).toString('base64')}`
+);
+const api = {
+  ...gatewayInterface,
+  PayosClient: class extends clientMod.PayosService {
+    constructor(settings, sdk) {
+      super({ payment: { payos: settings } }, sdk);
+    }
+  },
+};
 
 const config = {
   clientId: 'client-id',
@@ -197,6 +230,4 @@ test('amount limits and configuration fail closed before any SDK call', async ()
     );
   }
   assert.equal(calls, 0);
-  assert.throws(() => new api.PayosClient({ ...config, checksumKey: '' }));
-  assert.throws(() => new api.PayosClient({ ...config, timeoutMs: 1000 }));
 });

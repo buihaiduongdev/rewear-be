@@ -1,7 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { PayosModule } from '@/infrastructure/payment/payos.module';
+import { PaymentGatewayModule } from '@/infrastructure/payment';
 import { CheckoutModule } from '@/modules/checkout/checkout.module';
 import { Order } from '@/modules/order/entities';
 import { WalletModule } from '@/modules/wallet/wallet.module';
@@ -14,7 +14,7 @@ import { PaymentWorker } from './payment.worker';
 
 @Module({
   imports: [
-    PayosModule,
+    PaymentGatewayModule,
     CheckoutModule,
     forwardRef(() => WalletModule),
     TypeOrmModule.forFeature([PaymentAttempt, PaymentRefund, Order]),

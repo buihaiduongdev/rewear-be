@@ -77,7 +77,7 @@ function fixture() {
     },
   };
   return {
-    worker: new PaymentWorker(db, {}, {}, walletService),
+    worker: new PaymentWorker(db, {}, walletService),
     refund,
     advance: () => {
       now += 3600001;

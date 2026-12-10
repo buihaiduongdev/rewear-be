@@ -4,7 +4,10 @@ import { CategoryFactory } from '@/database/factories/category.factory';
 import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { PayosClient } from '@/infrastructure/payment/payos.client';
+import {
+  type IPaymentGatewayProvider,
+  PaymentGatewayService,
+} from '@/infrastructure/payment';
 import { ShippingService } from '@/infrastructure/shipping';
 import { CartService } from '@/modules/cart/cart.service';
 import { Category } from '@/modules/category/entities';
@@ -262,7 +265,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     );
     const payos = new PaymentService(
       db,
-      client as unknown as PayosClient,
+      new PaymentGatewayService(client as unknown as IPaymentGatewayProvider),
       pricing,
       new OutboxService(),
       new CoinService(database.dataSource),
@@ -431,7 +434,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     );
     const payos = new PaymentService(
       first.db,
-      client as unknown as PayosClient,
+      new PaymentGatewayService(client as unknown as IPaymentGatewayProvider),
       pricing,
       new OutboxService(),
       new CoinService(database.dataSource),
@@ -486,7 +489,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     );
     const payos = new PaymentService(
       f.db,
-      client as unknown as PayosClient,
+      new PaymentGatewayService(client as unknown as IPaymentGatewayProvider),
       pricing,
       new OutboxService(),
       new CoinService(database.dataSource),
@@ -547,7 +550,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     await expect(
       new PaymentService(
         db,
-        client as unknown as PayosClient,
+        new PaymentGatewayService(client as unknown as IPaymentGatewayProvider),
         pricing,
         new OutboxService(),
         new CoinService(db),
@@ -698,7 +701,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     await fund(buyer.id);
     const payos = new PaymentService(
       db,
-      client as unknown as PayosClient,
+      new PaymentGatewayService(client as unknown as IPaymentGatewayProvider),
       new PaymentPricing(
         new ShippingQuoteService(
           db.getRepository(Checkout),

@@ -1,15 +1,26 @@
-import {
-  paymentToggleSchema,
-  payosSettingsSchema,
-} from './schemas/payment-config.schema';
+import ms from 'ms';
+import z from 'zod';
 
-export const PAYOS_CLIENT = Symbol('PAYOS_CLIENT');
+const payosSettingsSchema = z.object({
+  clientId: z.string().min(1),
+  apiKey: z.string().min(1),
+  checksumKey: z.string().min(1),
+  returnUrl: z.url({ protocol: /^https?$/ }),
+  cancelUrl: z.url({ protocol: /^https?$/ }),
+  timeoutMs: z.coerce
+    .number()
+    .int()
+    .min(ms('5s'))
+    .max(ms('1m'))
+    .default(ms('30s')),
+});
 
-export function readPayosSettings(
+export type TPayosConfig = z.output<typeof payosSettingsSchema>;
+export type TPaymentConfig = { payos: TPayosConfig };
+
+export function parsePayosConfig(
   environment: NodeJS.ProcessEnv = process.env,
-) {
-  const enabled = paymentToggleSchema.parse(environment.PAYOS_ENABLED);
-  if (enabled === 'false') return null;
+): TPayosConfig {
   const result = payosSettingsSchema.safeParse({
     clientId: environment.PAYOS_CLIENT_ID,
     apiKey: environment.PAYOS_API_KEY,
