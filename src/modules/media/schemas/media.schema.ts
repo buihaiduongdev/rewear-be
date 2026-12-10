@@ -13,13 +13,7 @@ export const createMediaUploadTicketSchema = z.strictObject({
   visibility: z.enum(['public', 'private']).default('public'),
 });
 
-export const mediaAngleSchema = z.enum([
-  'FRONT',
-  'BACK',
-  'LABEL',
-  'DETAIL',
-  'DEFECT',
-]);
+const mediaAngleSchema = z.enum(['FRONT', 'BACK', 'LABEL', 'DETAIL', 'DEFECT']);
 
 export const updateMediaAngleSchema = z.strictObject({
   angle: mediaAngleSchema.nullable(),

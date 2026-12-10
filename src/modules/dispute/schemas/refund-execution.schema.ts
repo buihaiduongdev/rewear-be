@@ -23,6 +23,3 @@ export const refundDetailViewSchema = z.object({
   returnCase: returnViewSchema.nullable(),
   credit: refundCreditViewSchema.nullable(),
 });
-
-export type RefundCreditView = z.infer<typeof refundCreditViewSchema>;
-export type RefundDetailView = z.infer<typeof refundDetailViewSchema>;

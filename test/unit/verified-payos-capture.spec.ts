@@ -1,5 +1,4 @@
-import type { DataSource } from 'typeorm';
-import type { EntityManager } from 'typeorm';
+import type { DataSource, EntityManager } from 'typeorm';
 
 import type { Order } from '@/modules/order/entities/order.entity';
 import { PaymentAttempt } from '@/modules/payment/entities';

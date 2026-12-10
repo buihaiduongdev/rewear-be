@@ -16,3 +16,8 @@ Danh sách các thay đổi API từ `rewear-be` cần tạo issue cho `rewear-f
 - `Checkout.status` rút từ 6 trạng thái (`HELD`, `EMPTY`, `PAID`, `COD_PLACED`, `CANCELLED`, `EXPIRED`) xuống 4 trạng thái: **`HELD`**, **`COMPLETED`**, **`CANCELLED`**, **`EXPIRED`**.
 - `POST /api/checkouts` khi không còn sản phẩm nào khả dụng sẽ trả **409 Conflict** (`No available items to checkout`) thay vì tạo checkout `EMPTY`.
 - Generate lại Orval và đổi fallback `data?.status ?? 'EMPTY'` trong `src/features/checkout/hooks/use-checkout-page.ts` (dòng 203).
+
+## Sau khi merge `refactor/cleanup-lint-patterns` — gỡ cổng thanh toán MoMo (chỉ giữ PayOS)
+
+- Backend đã bỏ route `POST /checkouts/:id/payments/momo`, `POST /payments/momo/ipn`, enum `PAYMENT_PROVIDER.MOMO`, `ORDER_PAYMENT_METHOD.MOMO`, và `PAYMENT_REFUND_RESOLUTION.MOMO_REFUND`.
+- Generate lại Orval và gỡ lựa chọn/UI thanh toán MoMo trong `CheckoutPage.tsx`, `checkout-payment.api.ts`, `use-online-checkout-payment.ts`, `payment-session.ts`, `payment-rejection.ts`, `admin-refunds-api.ts`.

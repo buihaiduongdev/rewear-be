@@ -12,7 +12,7 @@ import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
 function createDbFixture(options: {
-  provider: 'MOMO' | 'PAYOS';
+  provider: 'PAYOS';
   refundState?: 'QUEUED' | 'REVIEW_REQUIRED' | 'COMPLETED';
   providerTransId?: string;
 }) {
@@ -90,68 +90,7 @@ function createDbFixture(options: {
 }
 
 describe('Late-payment refund worker & admin resolution', () => {
-  it('completes MoMo late-payment refund directly when MoMo refund succeeds', async () => {
-    const f = createDbFixture({ provider: PAYMENT_PROVIDER.MOMO });
-    const momoClient = {
-      refund: jest.fn().mockResolvedValue({
-        succeeded: true,
-        resultCode: 0,
-        message: 'Refunded by MoMo',
-      }),
-    };
-    const walletService = { creditLatePaymentRefund: jest.fn() };
-    const worker = new PaymentWorker(
-      f.db as never,
-      {} as never,
-      null,
-      momoClient as never,
-      walletService as never,
-    );
-
-    await worker.refund(f.refund.id!);
-
-    expect(momoClient.refund).toHaveBeenCalledTimes(1);
-    expect(walletService.creditLatePaymentRefund).not.toHaveBeenCalled();
-    expect(f.refund.state).toBe(PAYMENT_REFUND_STATE.COMPLETED);
-    expect(f.refund.resolutionMethod).toBe(
-      PAYMENT_REFUND_RESOLUTION.MOMO_REFUND,
-    );
-    expect(f.attempt.state).toBe(PAYMENT_ATTEMPT_STATE.REFUNDED);
-  });
-
-  it('auto-credits buyer refund wallet when MoMo refund fails or payment is PayOS', async () => {
-    const momoFail = createDbFixture({ provider: PAYMENT_PROVIDER.MOMO });
-    const failingMomo = {
-      refund: jest.fn().mockResolvedValue({
-        succeeded: false,
-        resultCode: 1080,
-        message: 'Refund failed',
-      }),
-    };
-    const walletCredit = jest.fn().mockResolvedValue({ id: 'credit-1' });
-    const momoWorker = new PaymentWorker(
-      momoFail.db as never,
-      {} as never,
-      null,
-      failingMomo as never,
-      { creditLatePaymentRefund: walletCredit } as never,
-    );
-
-    await momoWorker.refund(momoFail.refund.id!);
-    expect(walletCredit).toHaveBeenCalledWith(
-      momoFail.manager,
-      expect.objectContaining({
-        userId: momoFail.attempt.buyerId,
-        paymentRefundId: momoFail.refund.id,
-        amount: 230000,
-      }),
-    );
-    expect(momoFail.refund.state).toBe(PAYMENT_REFUND_STATE.COMPLETED);
-    expect(momoFail.refund.resolutionMethod).toBe(
-      PAYMENT_REFUND_RESOLUTION.WALLET_CREDIT,
-    );
-    expect(momoFail.attempt.state).toBe(PAYMENT_ATTEMPT_STATE.REFUNDED);
-
+  it('auto-credits buyer refund wallet for PayOS late payments', async () => {
     const payos = createDbFixture({
       provider: PAYMENT_PROVIDER.PAYOS,
       providerTransId: 'FT24001',
@@ -161,16 +100,23 @@ describe('Late-payment refund worker & admin resolution', () => {
       payos.db as never,
       {} as never,
       {} as never,
-      null,
       { creditLatePaymentRefund: payosWallet } as never,
     );
 
     await payosWorker.refund(payos.refund.id!);
-    expect(payosWallet).toHaveBeenCalledTimes(1);
+    expect(payosWallet).toHaveBeenCalledWith(
+      payos.manager,
+      expect.objectContaining({
+        userId: payos.attempt.buyerId,
+        paymentRefundId: payos.refund.id,
+        amount: 230000,
+      }),
+    );
     expect(payos.refund.state).toBe(PAYMENT_REFUND_STATE.COMPLETED);
     expect(payos.refund.resolutionMethod).toBe(
       PAYMENT_REFUND_RESOLUTION.WALLET_CREDIT,
     );
+    expect(payos.attempt.state).toBe(PAYMENT_ATTEMPT_STATE.REFUNDED);
   });
 
   it('escalates to REVIEW_REQUIRED when auto wallet credit throws', async () => {
@@ -182,7 +128,6 @@ describe('Late-payment refund worker & admin resolution', () => {
       f.db as never,
       {} as never,
       {} as never,
-      null,
       {
         creditLatePaymentRefund: jest
           .fn()
@@ -208,7 +153,6 @@ describe('Late-payment refund worker & admin resolution', () => {
       {} as never,
       {} as never,
       {} as never,
-      null,
       { creditLatePaymentRefund } as never,
     );
 
@@ -234,7 +178,6 @@ describe('Late-payment refund worker & admin resolution', () => {
       {} as never,
       {} as never,
       {} as never,
-      null,
       { creditLatePaymentRefund: jest.fn() } as never,
     );
     const resolvedManual = await manualService.resolveRefund(

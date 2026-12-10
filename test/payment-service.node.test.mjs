@@ -198,7 +198,6 @@ function setup() {
     },
     { record: async () => undefined },
     new CoinService(),
-    null,
     { creditLatePaymentRefund: async () => undefined },
   );
   return { service, rows, checkout, client, calls: () => createCalls };

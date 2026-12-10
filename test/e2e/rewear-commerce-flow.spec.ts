@@ -34,8 +34,7 @@ import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
-import { UserRole } from '@/modules/user/enums';
-import { UserStatus } from '@/modules/user/enums';
+import { UserRole, UserStatus } from '@/modules/user/enums';
 
 import type { TestDatabase } from '../support/database';
 import { createTestDatabase } from '../support/database';

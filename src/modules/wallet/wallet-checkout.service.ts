@@ -37,8 +37,6 @@ import {
 } from './schemas/wallet.schema';
 import { releaseWalletHold } from './wallet-hold.helper';
 
-export { releaseWalletHold };
-
 export function walletCheckoutTotal(
   orders: { subtotal: number; shippingFee: number; coinDiscount?: number }[],
   expected: number,

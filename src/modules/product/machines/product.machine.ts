@@ -4,7 +4,7 @@ import { setup, transition } from 'xstate';
 
 import { ProductEvent, ProductStatus } from '../enums';
 
-export const productLifecycleMachine = setup({
+const productLifecycleMachine = setup({
   types: { events: {} as { type: ProductEvent } },
 }).createMachine({
   initial: ProductStatus.DRAFT,

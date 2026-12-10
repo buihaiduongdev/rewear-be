@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 
 import { QueryFailedError } from 'typeorm';
 
-export interface DatabaseConstraintViolation {
+interface DatabaseConstraintViolation {
   constraint?: string;
   code?: string;
   detail?: string;

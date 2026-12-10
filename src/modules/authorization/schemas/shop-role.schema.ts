@@ -36,7 +36,7 @@ export const shopRoleSchema = z.object({
   updatedAt: dateTimeSchema,
 });
 export const shopRoleListSchema = z.array(shopRoleSchema);
-export const shopRoleItemSchema = z.object({
+const shopRoleItemSchema = z.object({
   id: z.uuid(),
   name: z.string(),
 });

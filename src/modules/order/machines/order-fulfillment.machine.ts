@@ -32,7 +32,7 @@ export interface OrderFulfillmentContext {
  * Kiểm soát luồng thanh toán, duyệt đơn của shop, bàn giao vận chuyển,
  * đếm ngược 72h khiếu nại và tự động giải ngân hoàn tất đơn.
  */
-export const orderFulfillmentMachine = setup({
+const orderFulfillmentMachine = setup({
   types: {
     input: {} as Partial<OrderFulfillmentContext>,
     context: {} as OrderFulfillmentContext,

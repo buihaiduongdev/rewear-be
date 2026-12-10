@@ -17,13 +17,13 @@ import {
   RETURN_STATE,
 } from '../constants/dispute.constant';
 
-export const disputeCaseStateSchema = z.enum(DISPUTE_CASE_STATE);
-export const disputeIssueStateSchema = z.enum(DISPUTE_ISSUE_STATE);
-export const disputeKindSchema = z.enum(DISPUTE_KIND);
-export const disputePartySchema = z.enum(DISPUTE_PARTY);
-export const disputeDecisionOutcomeSchema = z.enum(DISPUTE_DECISION_OUTCOME);
-export const disputeResponsibilitySchema = z.enum(DISPUTE_RESPONSIBILITY);
-export const returnStateSchema = z.enum(RETURN_STATE);
+const disputeCaseStateSchema = z.enum(DISPUTE_CASE_STATE);
+const disputeIssueStateSchema = z.enum(DISPUTE_ISSUE_STATE);
+const disputeKindSchema = z.enum(DISPUTE_KIND);
+const disputePartySchema = z.enum(DISPUTE_PARTY);
+const disputeDecisionOutcomeSchema = z.enum(DISPUTE_DECISION_OUTCOME);
+const disputeResponsibilitySchema = z.enum(DISPUTE_RESPONSIBILITY);
+const returnStateSchema = z.enum(RETURN_STATE);
 
 const evidenceIdsSchema = z
   .array(z.uuid())
@@ -95,7 +95,7 @@ export const disputeAppealInputSchema = z.strictObject({
   evidenceIds: evidenceIdsSchema.default([]),
 });
 
-export const returnParcelSchema = z.strictObject({
+const returnParcelSchema = z.strictObject({
   weightGrams: z.number().int().min(1).max(50_000),
   lengthCm: z.number().int().min(1).max(200),
   widthCm: z.number().int().min(1).max(200),
@@ -195,7 +195,7 @@ export const returnViewSchema = z.object({
   readyAt: dateTimeSchema.nullable(),
 });
 
-export const disputeCaseViewSchema = z.object({
+const disputeCaseViewSchema = z.object({
   id: z.uuid(),
   orderId: z.uuid(),
   buyerId: z.uuid(),

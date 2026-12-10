@@ -6,7 +6,7 @@ import { ProductCondition } from '@/modules/product/enums';
 
 export const addWishlistItemSchema = z.strictObject({}).default({});
 
-export const wishlistItemProductSchema = z.object({
+const wishlistItemProductSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   price: z.number().int().positive(),
@@ -17,7 +17,7 @@ export const wishlistItemProductSchema = z.object({
   shop: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 });
 
-export const wishlistItemSchema = z.object({
+const wishlistItemSchema = z.object({
   id: z.uuid(),
   productId: z.uuid(),
   addedAt: dateTimeSchema,
