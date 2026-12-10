@@ -1599,7 +1599,7 @@
 ### 2026-12-10 — Dọn dead code theo slop-lint và gỡ cổng thanh toán MoMo
 
 - **Người thực hiện:** Bùi Hải Dương
-- **Công cụ:** Antigravity (Gemini 3.8 Flash)
+- **Công cụ:** Antigravity
 - **Mục đích và phạm vi:** Dọn toàn bộ mã thừa (unused files, exports, types, devDependencies), xử lý các vi phạm ranh giới schema/service theo `slop-lint` và gỡ bỏ cổng thanh toán MoMo để tập trung vào luồng thanh toán PayOS + COD.
 - **Prompt chính:** Dọn các nhóm cảnh báo an toàn từ công cụ quét kiến trúc (`knip`, `no-service-mapper`, `no-inline-zod`, `import/no-duplicates`), gỡ bỏ toàn bộ tích hợp MoMo khỏi backend để chỉ giữ PayOS, cập nhật kiểm thử và backlog liên quan rồi tạo PR riêng.
 - **Đầu ra AI được sử dụng:** Xóa các file/export/type không dùng, gỡ package thừa, tách mapper và schema cấu hình thanh toán về đúng thư mục `schemas/`, gỡ bỏ toàn bộ client, route, enum và nhánh xử lý MoMo cùng kiểm thử liên quan, đồng thời cập nhật backlog frontend/backend.
