@@ -1606,4 +1606,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Quyết định ưu tiên dọn nhóm cảnh báo không đổi nghiệp vụ trước, chủ động chốt gỡ bỏ MoMo vì thiết kế cũ gọi thẳng từ service không qua hạ tầng chung, và trực tiếp kiểm tra kết quả quét `knip`/`slop-lint`.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `knip` (0 issues), payment node tests (10/10 pass) và `pnpm test:unit` (65 suite, 394 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện còn sót một export thừa trên state machine đơn hàng và một devDependency không dùng sau lượt dọn đầu; đã kiểm tra lại bằng `knip` và xử lý sạch về 0 issue.
-- **Minh chứng:** Branch `refactor/cleanup-lint-patterns`.
+- **Minh chứng:** PR #107, branch `refactor/cleanup-lint-patterns`, commit `e7fa37f`.
