@@ -74,27 +74,21 @@ export class GhnShippingService implements IShippingProvider {
     return `${this.ghn.baseUrl}/shiip/public-api`;
   }
 
-  private requireToken(): string {
-    const token = this.ghn.token?.trim();
-    if (!token) {
-      throw new Error('CARRIER_NOT_CONFIGURED');
-    }
-    return token;
-  }
-
   private resolveShopId(carrierShopId?: number): number {
-    const shop = carrierShopId ?? Number(this.ghn.shopId);
-    if (!Number.isSafeInteger(shop) || shop <= 0) {
+    if (
+      !Number.isSafeInteger(carrierShopId) ||
+      !carrierShopId ||
+      carrierShopId <= 0
+    ) {
       throw new Error('CARRIER_NOT_CONFIGURED');
     }
-    return shop;
+    return carrierShopId;
   }
 
   private assertBookingEnabled(carrierShopId?: number) {
     try {
-      const token = this.requireToken();
       const shop = this.resolveShopId(carrierShopId);
-      return { token, shop };
+      return { token: this.ghn.token, shop };
     } catch {
       throw bookingFailure();
     }
@@ -127,7 +121,7 @@ export class GhnShippingService implements IShippingProvider {
     } = {},
   ): Promise<{ code: number; data: unknown }> {
     const headers: Record<string, string> = {
-      Token: this.requireToken(),
+      Token: this.ghn.token,
       'Content-Type': 'application/json',
     };
     if (options.includeShopId !== false) {
@@ -173,7 +167,6 @@ export class GhnShippingService implements IShippingProvider {
     input: CarrierQuoteInput,
     _signal: AbortSignal,
   ): Promise<Record<string, unknown>> {
-    this.requireToken();
     this.resolveShopId(input.carrierShopId);
     if (
       !Number.isSafeInteger(input.value) ||
@@ -532,25 +525,9 @@ export class GhnShippingService implements IShippingProvider {
   }
 
   async prepareRegistration(): Promise<CarrierRegistrationContext> {
-    let token: string;
-    try {
-      token = this.requireToken();
-    } catch {
-      throw new Error('GHN_NOT_CONFIGURED');
-    }
-    const configured = this.ghn.shopId?.trim();
-    if (configured) {
-      const shopId = Number(configured);
-      if (!Number.isSafeInteger(shopId) || shopId <= 0)
-        throw new Error('GHN_INVALID_REGISTRATION_SHOP_ID');
-      const shop = await this.findOwnedShop(shopId);
-      if (!shop || !shop.active)
-        throw new Error('GHN_REGISTRATION_SHOP_UNAVAILABLE');
-      return { token, shopId };
-    }
     const shop = await this.findShop((item) => item.status === 1);
     if (!shop) throw new Error('GHN_NO_ACTIVE_REGISTRATION_SHOP');
-    return { token, shopId: shop.shopId };
+    return { token: this.ghn.token, shopId: shop.shopId };
   }
 
   async createShop(

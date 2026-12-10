@@ -1,17 +1,13 @@
 import type { CarrierQuoteInput } from '@/infrastructure/shipping';
 import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
 import type { ConfigService } from '@/modules/config';
-import { shippingSchema } from '@/modules/config/schemas';
 
 const configService = {
-  get shipping() {
-    return shippingSchema.parse({
-      ghn: {
-        baseUrl: process.env.GHN_BASE_URL || undefined,
-        token: process.env.GHN_TOKEN || undefined,
-        shopId: process.env.GHN_SHOP_ID || undefined,
-      },
-    });
+  shipping: {
+    ghn: {
+      baseUrl: 'https://dev-online-gateway.ghn.vn',
+      token: 'unit-test-token',
+    },
   },
 } as ConfigService;
 
@@ -41,17 +37,12 @@ const input: CarrierQuoteInput = {
   },
   parcel: { weightGrams: 800, lengthCm: 30, widthCm: 20, heightCm: 25 },
   value: 500000,
+  carrierShopId: 123,
 };
-const keys = ['GHN_TOKEN', 'GHN_SHOP_ID'];
-const original = keys.map((k) => process.env[k]);
 let requests: Array<{ url: string; body: Record<string, unknown> }>;
 let badFee = false;
 
 beforeEach(() => {
-  Object.assign(process.env, {
-    GHN_TOKEN: 'unit-test-token',
-    GHN_SHOP_ID: '123',
-  });
   requests = [];
   badFee = false;
   jest.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
@@ -68,15 +59,10 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.restoreAllMocks();
-  keys.forEach((k, i) => {
-    if (original[i] === undefined) delete process.env[k];
-    else process.env[k] = original[i];
-  });
 });
 
 describe('GHN staging preview boundary', () => {
-  it('quotes using the connected seller warehouse without a global Shop ID', async () => {
-    delete process.env.GHN_SHOP_ID;
+  it('quotes using the connected seller warehouse', async () => {
     await expect(
       new GhnShippingService(configService).quote(
         { ...input, carrierShopId: 456 },
@@ -133,11 +119,10 @@ describe('GHN staging preview boundary', () => {
     ).rejects.toThrow('CARRIER_UNAVAILABLE');
   });
 
-  it('does not contact a carrier when token is missing', async () => {
-    delete process.env.GHN_TOKEN;
+  it('does not contact a carrier when seller carrierShopId is missing', async () => {
     await expect(
       new GhnShippingService(configService).quote(
-        input,
+        { ...input, carrierShopId: undefined },
         AbortSignal.timeout(2000),
       ),
     ).rejects.toThrow('CARRIER_NOT_CONFIGURED');

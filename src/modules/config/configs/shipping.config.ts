@@ -6,8 +6,7 @@ export const shippingConfig = registerAs('shipping', (): TShippingConfig =>
   shippingSchema.parse({
     ghn: {
       baseUrl: process.env.GHN_BASE_URL || undefined,
-      token: process.env.GHN_TOKEN || undefined,
-      shopId: process.env.GHN_SHOP_ID || undefined,
+      token: process.env.GHN_TOKEN,
     },
   }),
 );

@@ -8,8 +8,7 @@ export const shippingSchema = z.object({
       .url({ protocol: /^https?$/ })
       .default(DEFAULT_GHN_BASE_URL)
       .transform((value) => value.replace(/\/+$/, '')),
-    token: z.string().trim().optional(),
-    shopId: z.string().trim().optional(),
+    token: z.string().trim().min(1),
   }),
 });
 

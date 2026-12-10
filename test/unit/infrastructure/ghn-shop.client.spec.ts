@@ -1,21 +1,15 @@
 import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
 import type { ConfigService } from '@/modules/config';
-import { shippingSchema } from '@/modules/config/schemas';
 
 const configService = {
-  get shipping() {
-    return shippingSchema.parse({
-      ghn: {
-        baseUrl: process.env.GHN_BASE_URL || undefined,
-        token: process.env.GHN_TOKEN || undefined,
-        shopId: process.env.GHN_SHOP_ID || undefined,
-      },
-    });
+  shipping: {
+    ghn: {
+      baseUrl: 'https://dev-online-gateway.ghn.vn',
+      token: 'test-token',
+    },
   },
 } as ConfigService;
 
-const keys = ['GHN_TOKEN', 'GHN_SHOP_ID'];
-const original = keys.map((key) => process.env[key]);
 const input = {
   name: 'Example shop',
   phone: '0912345678',
@@ -75,29 +69,19 @@ it('does not claim absence if the provider listing is incomplete', async () => {
   );
 });
 
-it('rejects an inactive configured registration shop without submitting a create request', async () => {
+it('rejects when only inactive shops exist without submitting a create request', async () => {
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(shopList([{ ...platformShop, status: 0 }]));
   await expect(
     new GhnShippingService(configService).createShop(input),
-  ).rejects.toThrow('GHN_REGISTRATION_SHOP_UNAVAILABLE');
+  ).rejects.toThrow('GHN_NO_ACTIVE_REGISTRATION_SHOP');
   expect(fetchMock).toHaveBeenCalledTimes(1);
   expect(fetchMock.mock.calls[0][1]?.method).not.toBe('POST');
 });
 
-beforeEach(() => {
-  Object.assign(process.env, {
-    GHN_TOKEN: 'test-token',
-    GHN_SHOP_ID: '321',
-  });
-});
 afterEach(() => {
   jest.restoreAllMocks();
-  keys.forEach((key, index) => {
-    if (original[index] === undefined) delete process.env[key];
-    else process.env[key] = original[index];
-  });
 });
 
 it('uses the platform account and returns the new GHN shop ID', async () => {
@@ -144,7 +128,6 @@ it('returns an empty list for an unavailable GHN district catalogue', async () =
 });
 
 it('discovers an active registration header and returns a distinct seller warehouse ID with token only', async () => {
-  delete process.env.GHN_SHOP_ID;
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce(
@@ -190,7 +173,6 @@ it('discovers an active registration header and returns a distinct seller wareho
 });
 
 it('reads a terminal null shop page without requiring a global Shop ID', async () => {
-  delete process.env.GHN_SHOP_ID;
   jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(
@@ -205,7 +187,6 @@ it('reads a terminal null shop page without requiring a global Shop ID', async (
 });
 
 it('does not register blindly when the platform has no active GHN shop', async () => {
-  delete process.env.GHN_SHOP_ID;
   const fetchMock = jest
     .spyOn(globalThis, 'fetch')
     .mockResolvedValue(

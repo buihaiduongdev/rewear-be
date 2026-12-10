@@ -1,17 +1,13 @@
 import type { CarrierQuoteInput } from '@/infrastructure/shipping';
 import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
 import type { ConfigService } from '@/modules/config';
-import { shippingSchema } from '@/modules/config/schemas';
 
 const configService = {
-  get shipping() {
-    return shippingSchema.parse({
-      ghn: {
-        baseUrl: process.env.GHN_BASE_URL || undefined,
-        token: process.env.GHN_TOKEN || undefined,
-        shopId: process.env.GHN_SHOP_ID || undefined,
-      },
-    });
+  shipping: {
+    ghn: {
+      baseUrl: 'https://dev-online-gateway.ghn.vn',
+      token: 'secret-token',
+    },
   },
 } as ConfigService;
 
@@ -33,18 +29,13 @@ const input: CarrierQuoteInput = {
   to: address,
   parcel: { weightGrams: 800, lengthCm: 30, widthCm: 20, heightCm: 25 },
   value: 500000,
+  carrierShopId: 123,
 };
-const keys = ['GHN_TOKEN', 'GHN_SHOP_ID'];
-const original = keys.map((k) => process.env[k]);
 let data: unknown;
 let status: number;
 let requests: Array<{ url: string; options: RequestInit | undefined }>;
 let client: GhnShippingService;
 beforeEach(() => {
-  Object.assign(process.env, {
-    GHN_TOKEN: 'secret-token',
-    GHN_SHOP_ID: '123',
-  });
   requests = [];
   status = 200;
   data = {
@@ -81,10 +72,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   jest.restoreAllMocks();
-  keys.forEach((k, i) => {
-    if (original[i] === undefined) delete process.env[k];
-    else process.env[k] = original[i];
-  });
 });
 it('prepares immutable sender-paid COD payload from canonical address mapping', async () => {
   const payload = await client.prepare(input, 530000, id);
@@ -115,13 +102,12 @@ it('rejects parcel limits before address lookup', async () => {
   ).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
   expect(requests).toHaveLength(0);
 });
-it('requires configured GHN token', async () => {
-  delete process.env.GHN_TOKEN;
+it('requires valid carrierShopId before querying', async () => {
   await expect(client.query(id)).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
   expect(requests).toHaveLength(0);
 });
 it('queries exact client reference and keeps delivery independent of COD collection', async () => {
-  expect(await client.query(id)).toEqual({
+  expect(await client.query(id, 123)).toEqual({
     orderCode: 'GHN123',
     clientCode: id,
     shopId: 123,
@@ -152,11 +138,15 @@ it.each([
   { is_cod_collected: 'true' },
 ])('rejects untrusted carrier snapshot %j', async (patch) => {
   data = { ...(data as object), ...patch };
-  await expect(client.query(id)).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
+  await expect(client.query(id, 123)).rejects.toThrow(
+    'GHN_BOOKING_UNAVAILABLE',
+  );
 });
 it('sanitizes HTTP failures', async () => {
   status = 500;
-  await expect(client.query(id)).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
+  await expect(client.query(id, 123)).rejects.toThrow(
+    'GHN_BOOKING_UNAVAILABLE',
+  );
 });
 it('creates prepared payload and returns sanitized result', async () => {
   const payload = await client.prepare(input, 530000, id);
@@ -165,7 +155,7 @@ it('creates prepared payload and returns sanitized result', async () => {
     total_fee: 22000,
     expected_delivery_time: '2026-11-02T01:00:00Z',
   };
-  expect(await client.create(payload)).toEqual({
+  expect(await client.create(payload, 123)).toEqual({
     orderCode: 'GHN123',
     fee: 22000,
     estimatedDeliveryAt: '2026-11-02T01:00:00.000Z',
@@ -174,15 +164,15 @@ it('creates prepared payload and returns sanitized result', async () => {
 });
 it('matches cancellation result to requested order', async () => {
   data = [{ order_code: 'other', result: true }];
-  await expect(client.cancel('GHN123')).rejects.toThrow(
+  await expect(client.cancel('GHN123', 123)).rejects.toThrow(
     'GHN_BOOKING_UNAVAILABLE',
   );
   data = [{ order_code: 'GHN123', result: false }];
-  expect(await client.cancel('GHN123')).toBe(false);
+  expect(await client.cancel('GHN123', 123)).toBe(false);
 });
 it('generates staging A5 print URL from an encoded token', async () => {
   data = { token: 'print-token' };
-  expect(await client.print('GHN123')).toEqual({
+  expect(await client.print('GHN123', 123)).toEqual({
     url: 'https://dev-online-gateway.ghn.vn/a5/public-api/printA5?token=print-token',
   });
   expect(requests[0].url).toMatch(/v2\/a5\/gen-token$/);
@@ -193,7 +183,7 @@ describe('return requests', () => {
     'returns per-order acknowledgement %s from the sandbox endpoint',
     async (acknowledged) => {
       data = [{ order_code: 'GHN123', result: acknowledged, message: 'OK' }];
-      expect(await client.requestReturn('GHN123')).toBe(acknowledged);
+      expect(await client.requestReturn('GHN123', 123)).toBe(acknowledged);
       expect(requests).toHaveLength(1);
       expect(requests[0]).toMatchObject({
         url: 'https://dev-online-gateway.ghn.vn/shiip/public-api/v2/switch-status/return',
@@ -223,32 +213,28 @@ describe('return requests', () => {
     ].map((response) => [response]),
   )('rejects an untrusted return acknowledgement %j', async (response) => {
     data = response;
-    await expect(client.requestReturn('GHN123')).rejects.toThrow(
+    await expect(client.requestReturn('GHN123', 123)).rejects.toThrow(
       'GHN_BOOKING_UNAVAILABLE',
     );
   });
   it.each(['', 'GHN/123', 'x'.repeat(51)])(
     'rejects invalid return order code %s before HTTP',
     async (code) => {
-      await expect(client.requestReturn(code)).rejects.toThrow(
+      await expect(client.requestReturn(code, 123)).rejects.toThrow(
         'GHN_BOOKING_UNAVAILABLE',
       );
       expect(requests).toHaveLength(0);
     },
   );
-  it.each(keys)(
-    'requires valid configuration for %s before HTTP',
-    async (key) => {
-      delete process.env[key];
-      await expect(client.requestReturn('GHN123')).rejects.toThrow(
-        'GHN_BOOKING_UNAVAILABLE',
-      );
-      expect(requests).toHaveLength(0);
-    },
-  );
+  it('requires valid carrierShopId before HTTP', async () => {
+    await expect(client.requestReturn('GHN123')).rejects.toThrow(
+      'GHN_BOOKING_UNAVAILABLE',
+    );
+    expect(requests).toHaveLength(0);
+  });
   it('sanitizes carrier HTTP failures without exposing response data', async () => {
     status = 500;
-    await expect(client.requestReturn('GHN123')).rejects.toMatchObject({
+    await expect(client.requestReturn('GHN123', 123)).rejects.toMatchObject({
       message: 'GHN_BOOKING_UNAVAILABLE',
     });
   });
@@ -256,7 +242,7 @@ describe('return requests', () => {
     jest
       .mocked(fetch)
       .mockRejectedValueOnce(new Error('secret-token private-address'));
-    await expect(client.requestReturn('GHN123')).rejects.toMatchObject({
+    await expect(client.requestReturn('GHN123', 123)).rejects.toMatchObject({
       message: 'GHN_BOOKING_UNAVAILABLE',
     });
   });
@@ -268,7 +254,6 @@ describe('connected pickup without a global GHN Shop ID', () => {
     async (operation) => {
       const payload = await client.prepare(input, 530000, id);
       requests = [];
-      delete process.env.GHN_SHOP_ID;
       const preparedExpected = expect.objectContaining({
         client_order_code: id,
         cod_amount: 530000,
