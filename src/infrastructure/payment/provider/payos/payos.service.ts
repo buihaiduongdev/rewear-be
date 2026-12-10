@@ -1,101 +1,29 @@
-import { randomInt } from 'node:crypto';
+import { Injectable, Optional } from '@nestjs/common';
+
+import { PayOS, type Webhook, type WebhookData } from '@payos/node';
+
+import { ConfigService } from '@/modules/config';
+import type { TPayosConfig } from '@/modules/config/schemas';
 
 import {
-  type PaymentLinkStatus,
-  PayOS,
-  type Webhook,
-  type WebhookData,
-} from '@payos/node';
-
-export interface PayosSettings {
-  clientId: string;
-  apiKey: string;
-  checksumKey: string;
-  returnUrl: string;
-  cancelUrl: string;
-  timeoutMs: number;
-}
-
-export type PayosPaymentStatus = PaymentLinkStatus;
-
-export interface PayosCreateResult {
-  orderCode: number;
-  paymentLinkId: string;
-  status: PayosPaymentStatus;
-  checkoutUrl: string;
-  qrCode: string;
-}
-
-export interface PayosPaymentTransaction {
-  providerTransId: string;
-  amount: number;
-}
-
-export interface PayosPaymentResult {
-  orderCode: number;
-  status: PayosPaymentStatus;
-  amount: number;
-  amountPaid: number;
-  providerTransId: string | null;
-  transactions?: PayosPaymentTransaction[];
-}
-
-export function isIncludedInAggregateTransId(
-  aggregateId: string | null | undefined,
-  providerTransId: string,
-): boolean {
-  if (!aggregateId || !providerTransId || !aggregateId.startsWith('plink:')) {
-    return false;
-  }
-  return aggregateId
-    .slice('plink:'.length)
-    .split('+')
-    .includes(providerTransId);
-}
-
-export interface PayosWebhookResult {
-  orderCode: number;
-  amount: number;
-  code: string;
-  desc: string;
-  reference: string;
-  paymentLinkId: string;
-  description: string;
-  isTestPing: boolean;
-}
-
-export class PayosTransportError extends Error {
-  constructor() {
-    super('PayOS result is unknown; reconcile before retrying');
-  }
-}
-
-export function generatePayosOrderCode(): number {
-  return Date.now() * 1000 + randomInt(1000);
-}
+  type IPaymentGatewayProvider,
+  type PaymentLinkCreateInput,
+  type PaymentLinkCreateResult,
+  type PaymentLinkResult,
+  type PaymentTransaction,
+  type PaymentWebhookResult,
+  PayosTransportError,
+} from '../../payment-gateway.interface';
 
 type PayosSdkLike = Pick<PayOS, 'paymentRequests' | 'webhooks'>;
 
-export class PayosClient {
-  private readonly settings: PayosSettings;
+@Injectable()
+export class PayosService implements IPaymentGatewayProvider {
+  private readonly settings: TPayosConfig;
   private readonly sdk: PayosSdkLike;
 
-  constructor(settings: PayosSettings, sdk?: PayosSdkLike) {
-    if (
-      !settings.clientId ||
-      !settings.apiKey ||
-      !settings.checksumKey ||
-      !Number.isInteger(settings.timeoutMs) ||
-      settings.timeoutMs < 5000
-    ) {
-      throw new Error('Invalid PayOS configuration');
-    }
-    for (const value of [settings.returnUrl, settings.cancelUrl]) {
-      const url = new URL(value);
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-        throw new Error('PayOS redirect URLs must use HTTP or HTTPS');
-      }
-    }
+  constructor(configService: ConfigService, @Optional() sdk?: PayosSdkLike) {
+    const settings = configService.payment.payos;
     this.settings = settings;
     this.sdk =
       sdk ??
@@ -107,12 +35,9 @@ export class PayosClient {
       });
   }
 
-  async createPaymentLink(input: {
-    orderCode: number;
-    amount: number;
-    description: string;
-    expiredAt?: number;
-  }): Promise<PayosCreateResult> {
+  async createPaymentLink(
+    input: PaymentLinkCreateInput,
+  ): Promise<PaymentLinkCreateResult> {
     this.assertOrderCode(input.orderCode);
     this.assertAmount(input.amount);
     const description = input.description.trim().slice(0, 25);
@@ -149,7 +74,7 @@ export class PayosClient {
     }
   }
 
-  async getPaymentLink(orderCode: number): Promise<PayosPaymentResult> {
+  async getPaymentLink(orderCode: number): Promise<PaymentLinkResult> {
     this.assertOrderCode(orderCode);
     try {
       const info = await this.sdk.paymentRequests.get(orderCode);
@@ -162,7 +87,7 @@ export class PayosClient {
       ) {
         throw new PayosTransportError();
       }
-      const transactions: PayosPaymentTransaction[] = [];
+      const transactions: PaymentTransaction[] = [];
       const refs: string[] = [];
       for (const tx of info.transactions ?? []) {
         const ref = typeof tx.reference === 'string' ? tx.reference.trim() : '';
@@ -189,7 +114,7 @@ export class PayosClient {
     }
   }
 
-  async verifyWebhook(body: unknown): Promise<PayosWebhookResult> {
+  async verifyWebhook(body: unknown): Promise<PaymentWebhookResult> {
     if (!body || typeof body !== 'object' || Array.isArray(body)) {
       throw new Error('Invalid PayOS webhook');
     }

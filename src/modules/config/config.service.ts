@@ -8,6 +8,7 @@ import {
   TCorsConfig,
   TDatabaseConfig,
   TMailConfig,
+  TPaymentConfig,
   TRedisConfig,
   TStorageConfig,
 } from './schemas';
@@ -23,6 +24,7 @@ export class ConfigService {
         cors: TCorsConfig;
         database: TDatabaseConfig;
         mail: TMailConfig;
+        payment: TPaymentConfig;
         redis: TRedisConfig;
         storage: TStorageConfig;
       },
@@ -52,6 +54,10 @@ export class ConfigService {
 
   get mail(): TMailConfig {
     return this.configService.get('mail', { infer: true });
+  }
+
+  get payment(): TPaymentConfig {
+    return this.configService.get('payment', { infer: true });
   }
 
   get redis(): TRedisConfig {

@@ -5,7 +5,10 @@ import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { PayosClient } from '@/infrastructure/payment/payos.client';
+import {
+  type IPaymentGatewayProvider,
+  PaymentGatewayService,
+} from '@/infrastructure/payment';
 import { ShippingService } from '@/infrastructure/shipping';
 import { CartService } from '@/modules/cart/cart.service';
 import { Category } from '@/modules/category/entities';
@@ -428,10 +431,10 @@ describe('COD placement and reservations (PostgreSQL)', () => {
         checkoutUrl: 'https://pay.payos.vn/web/plink-1',
         qrCode: 'qr',
       }),
-    } as unknown as PayosClient;
+    } as unknown as IPaymentGatewayProvider;
     const payments = new PaymentService(
       f.db,
-      gateway,
+      new PaymentGatewayService(gateway),
       pricing,
       new OutboxService(),
       new CoinService(f.db),

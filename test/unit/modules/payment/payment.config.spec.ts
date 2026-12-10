@@ -1,21 +1,50 @@
-import { readPayosSettings } from '@/modules/payment/payment.config';
+import { parsePayosConfig } from '@/modules/config/schemas';
 import {
   createPaymentSchema,
   payosWebhookSchema,
 } from '@/modules/payment/schemas/payment.schema';
 
 describe('PayOS gateway configuration and request validation', () => {
-  it('is disabled without credentials and rejects partially enabled configuration without leaking secrets', () => {
-    expect(readPayosSettings({})).toBeNull();
+  it('parses valid PayOS credentials and rejects incomplete configuration without leaking secrets', () => {
+    const parsed = parsePayosConfig({
+      PAYOS_CLIENT_ID: 'client-id',
+      PAYOS_API_KEY: 'api-key',
+      PAYOS_CHECKSUM_KEY: 'checksum-key',
+      PAYOS_RETURN_URL: 'https://frontend.example/payment-result',
+      PAYOS_CANCEL_URL: 'https://frontend.example/payment-cancel',
+    });
+    expect(parsed).toEqual({
+      clientId: 'client-id',
+      apiKey: 'api-key',
+      checksumKey: 'checksum-key',
+      returnUrl: 'https://frontend.example/payment-result',
+      cancelUrl: 'https://frontend.example/payment-cancel',
+      timeoutMs: 30000,
+    });
     expect(() =>
-      readPayosSettings({
-        PAYOS_ENABLED: 'true',
+      parsePayosConfig({
         PAYOS_CHECKSUM_KEY: 'not-for-logs',
       }),
     ).toThrow('Invalid PayOS environment configuration');
-    expect(() => readPayosSettings({ PAYOS_ENABLED: 'invalid' })).toThrow(
-      'Invalid option',
-    );
+    expect(() =>
+      parsePayosConfig({
+        PAYOS_CLIENT_ID: 'client-id',
+        PAYOS_API_KEY: 'api-key',
+        PAYOS_CHECKSUM_KEY: 'checksum-key',
+        PAYOS_RETURN_URL: 'javascript:alert(1)',
+        PAYOS_CANCEL_URL: 'https://frontend.example/payment-cancel',
+      }),
+    ).toThrow('Invalid PayOS environment configuration');
+    expect(() =>
+      parsePayosConfig({
+        PAYOS_CLIENT_ID: 'client-id',
+        PAYOS_API_KEY: 'api-key',
+        PAYOS_CHECKSUM_KEY: 'checksum-key',
+        PAYOS_RETURN_URL: 'https://frontend.example/payment-result',
+        PAYOS_CANCEL_URL: 'https://frontend.example/payment-cancel',
+        PAYOS_TIMEOUT_MS: '1000',
+      }),
+    ).toThrow('Invalid PayOS environment configuration');
   });
 
   it('requires a server idempotency key and rejects client prices or malformed webhook payloads', () => {

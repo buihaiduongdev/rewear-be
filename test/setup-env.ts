@@ -17,6 +17,11 @@ process.env.MAIL_FROM ??= 'test@example.test';
 process.env.FRONTEND_URL ??= 'http://localhost:5000';
 process.env.REDIS_HOST ??= '127.0.0.1';
 process.env.REDIS_PORT ??= '6379';
+process.env.PAYOS_CLIENT_ID ??= 'rewear-test-payos-client';
+process.env.PAYOS_API_KEY ??= 'rewear-test-payos-api-key';
+process.env.PAYOS_CHECKSUM_KEY ??= 'rewear-test-payos-checksum-key';
+process.env.PAYOS_RETURN_URL ??= 'http://localhost:5000/payment-result';
+process.env.PAYOS_CANCEL_URL ??= 'http://localhost:5000/payment-cancel';
 
 const databaseName = process.env.DB_NAME;
 const databaseHost = process.env.DB_HOST ?? 'localhost';

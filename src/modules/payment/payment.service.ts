@@ -6,7 +6,6 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -17,10 +16,10 @@ import { MAX_VND_AMOUNT } from '@/common/constants/money.constant';
 import {
   generatePayosOrderCode,
   isIncludedInAggregateTransId,
-  PayosClient,
-  type PayosPaymentResult,
-  type PayosWebhookResult,
-} from '@/infrastructure/payment/payos.client';
+  PaymentGatewayService,
+  type PaymentLinkResult,
+  type PaymentWebhookResult,
+} from '@/infrastructure/payment';
 import { Cart, CartItem } from '@/modules/cart/entities';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
@@ -56,7 +55,6 @@ import {
   PAYOS_STATUS,
 } from './constants/payment.constant';
 import { PaymentAttempt, PaymentRefund } from './entities';
-import { PAYOS_CLIENT } from './payment.config';
 import { PaymentPricing } from './payment.pricing';
 import {
   canStartAttempt,
@@ -130,19 +128,13 @@ export async function verifiedPayosCapture(
 export class PaymentService {
   constructor(
     private readonly db: DataSource,
-    @Inject(PAYOS_CLIENT) private readonly payosClient: PayosClient | null,
+    private readonly paymentGateway: PaymentGatewayService,
     private readonly paymentPricing: PaymentPricing,
     private readonly outboxService: OutboxService,
     private readonly coinService: CoinService,
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
   ) {}
-
-  private payosGateway() {
-    if (!this.payosClient)
-      throw new ServiceUnavailableException('PayOS gateway is disabled');
-    return this.payosClient;
-  }
 
   private async now(manager: EntityManager): Promise<Date> {
     const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
@@ -155,8 +147,6 @@ export class PaymentService {
     { requestId }: CreatePaymentInput,
     provider: PaymentProvider = PAYMENT_PROVIDER.PAYOS,
   ) {
-    this.payosGateway();
-
     const existing = await this.db.getRepository(PaymentAttempt).findOneBy({
       checkoutId,
       buyerId,
@@ -221,7 +211,7 @@ export class PaymentService {
     orderCode: number,
     expiredAt: number,
   ) {
-    const result = await this.payosGateway().createPaymentLink({
+    const result = await this.paymentGateway.createPaymentLink({
       orderCode,
       amount: attempt.amount,
       description: `RW ${attempt.id.slice(0, 8).toUpperCase()}`,
@@ -383,9 +373,9 @@ export class PaymentService {
   }
 
   async webhook(body: unknown) {
-    let verified: PayosWebhookResult;
+    let verified: PaymentWebhookResult;
     try {
-      verified = await this.payosGateway().verifyWebhook(body);
+      verified = await this.paymentGateway.verifyWebhook(body);
     } catch {
       throw new UnauthorizedException('Invalid PayOS webhook');
     }
@@ -393,7 +383,7 @@ export class PaymentService {
     await this.applyWebhook(verified);
   }
 
-  async applyWebhook(verified: PayosWebhookResult) {
+  async applyWebhook(verified: PaymentWebhookResult) {
     if (verified.isTestPing) return;
     const attempt = await this.db.getRepository(PaymentAttempt).findOneBy({
       providerOrderCode: String(verified.orderCode),
@@ -454,16 +444,15 @@ export class PaymentService {
   }
 
   private async queryPayosAttempt(orderCode: number) {
-    const gateway = this.payosGateway();
     try {
-      return await gateway.getPaymentLink(orderCode);
+      return await this.paymentGateway.getPaymentLink(orderCode);
     } catch {
       /* Keep durable unknown state and lease. */
       return null;
     }
   }
 
-  async applyResult(id: string, result: PayosPaymentResult) {
+  async applyResult(id: string, result: PaymentLinkResult) {
     await this.db.transaction(async (manager) => {
       const now = await this.now(manager);
       const attempt = await manager.findOneOrFail(PaymentAttempt, {
@@ -576,7 +565,7 @@ export class PaymentService {
     attempt: PaymentAttempt,
     checkout: Checkout,
     products: Product[],
-    result: PayosPaymentResult,
+    result: PaymentLinkResult,
     now: Date,
   ) {
     const shopIds = [
@@ -730,7 +719,7 @@ export class PaymentService {
   private async queueResultRefunds(
     manager: EntityManager,
     paymentId: string,
-    result: PayosPaymentResult,
+    result: PaymentLinkResult,
     now: Date,
   ) {
     const parts =
@@ -753,7 +742,7 @@ export class PaymentService {
   private async queueRefund(
     manager: EntityManager,
     paymentId: string,
-    result: PayosPaymentResult,
+    result: PaymentLinkResult,
     now: Date,
   ) {
     const providerTransId = result.providerTransId?.trim() || '';

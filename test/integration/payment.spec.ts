@@ -6,7 +6,10 @@ import { CategoryFactory } from '@/database/factories/category.factory';
 import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { PayosClient } from '@/infrastructure/payment/payos.client';
+import {
+  type IPaymentGatewayProvider,
+  PaymentGatewayService,
+} from '@/infrastructure/payment';
 import { ShippingService } from '@/infrastructure/shipping';
 import { Category } from '@/modules/category/entities';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
@@ -46,7 +49,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     database = await createTestDatabase();
     service = new PaymentService(
       database.dataSource,
-      client as unknown as PayosClient,
+      new PaymentGatewayService(client as unknown as IPaymentGatewayProvider),
       new PaymentPricing(
         new ShippingQuoteService(
           database.dataSource.getRepository(Checkout),

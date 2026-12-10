@@ -1607,3 +1607,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `knip` (0 issues), payment node tests (10/10 pass) và `pnpm test:unit` (65 suite, 394 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện còn sót một export thừa trên state machine đơn hàng và một devDependency không dùng sau lượt dọn đầu; đã kiểm tra lại bằng `knip` và xử lý sạch về 0 issue.
 - **Minh chứng:** PR #107, branch `refactor/cleanup-lint-patterns`, commit `e7fa37f`.
+
+### 2026-12-10 — Chuẩn hóa hạ tầng cổng thanh toán PayOS và đưa cấu hình về ConfigModule
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Tổ chức lại tầng hạ tầng thanh toán theo cùng cấu trúc provider/facade với storage, shipping và AI, đồng thời chuyển toàn bộ cấu hình PayOS về ConfigModule.
+- **Prompt chính:** Chuẩn hóa hạ tầng thanh toán theo pattern của storage/shipping (tách interface, facade service, module và provider PayOS), đưa cấu hình env PayOS vào ConfigModule, bỏ cờ `PAYOS_ENABLED` và các kiểm tra lặp lại ở tầng service, cập nhật kiểm thử liên quan và tạo PR riêng.
+- **Đầu ra AI được sử dụng:** Xây dựng tầng facade và provider PayOS trong hạ tầng thanh toán, thêm schema/config thanh toán vào ConfigModule, cập nhật controller/service/worker của module payment sang dùng facade chung và đồng bộ các bộ kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định bỏ cờ bật/tắt `PAYOS_ENABLED`, chuyển toàn bộ đọc env về ConfigModule, rút gọn tên service provider cho đồng bộ và bỏ các kiểm tra cấu hình trùng lặp trong constructor.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test), `pnpm test:unit` (65 suite, 394 test) và `knip` (0 issue) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu còn giữ hàm đọc `process.env` riêng và kiểm tra cấu hình trùng lặp trong constructor provider; đã đưa hết về ConfigModule và schema validation theo review.
+- **Minh chứng:** PR #108, branch `refactor/payment-infra`, commit `b8616cf`.

@@ -3,7 +3,6 @@ import { Interval } from '@nestjs/schedule';
 
 import { DataSource, EntityManager, In, LessThanOrEqual } from 'typeorm';
 
-import { PayosClient } from '@/infrastructure/payment/payos.client';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
@@ -16,7 +15,6 @@ import {
   PAYMENT_WORKER_INTERVAL_MS,
 } from './constants/payment.constant';
 import { PaymentAttempt, PaymentRefund } from './entities';
-import { PAYOS_CLIENT } from './payment.config';
 import { PaymentService } from './payment.service';
 
 @Injectable()
@@ -27,14 +25,13 @@ export class PaymentWorker {
   constructor(
     private readonly db: DataSource,
     private readonly paymentService: PaymentService,
-    @Inject(PAYOS_CLIENT) private readonly payosClient: PayosClient | null,
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
   ) {}
 
   @Interval(PAYMENT_WORKER_INTERVAL_MS)
   async run() {
-    if (!this.payosClient || this.running) return;
+    if (this.running) return;
     this.running = true;
     try {
       const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
@@ -95,8 +92,6 @@ export class PaymentWorker {
   }
 
   async refund(id: string) {
-    if (!this.payosClient) return;
-
     const claimed = await this.claimRefundForProcessing(id);
     if (!claimed) return;
 

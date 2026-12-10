@@ -9,6 +9,7 @@ import {
   corsConfig,
   databaseConfig,
   mailConfig,
+  paymentConfig,
   redisConfig,
   storageConfig,
 } from './configs';
@@ -27,6 +28,7 @@ import {
         corsConfig,
         databaseConfig,
         mailConfig,
+        paymentConfig,
         redisConfig,
         storageConfig,
       ],
