@@ -1,15 +1,14 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
+import { InjectRepository } from '@nestjs/typeorm';
 
-import { DataSource, EntityManager, In, LessThanOrEqual } from 'typeorm';
+import { EntityManager, In, LessThanOrEqual, Not, Repository } from 'typeorm';
 
-import { MONEY_CURRENCY } from '@/common/constants/money.constant';
 import { resolveShippingPackage } from '@/common/schemas/shipping-package.schema';
 import { CartService } from '@/modules/cart';
 import { Cart, CartItem } from '@/modules/cart/entities';
 import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
-import { Category } from '@/modules/category/entities';
-import { allocateCoins, CoinService } from '@/modules/coins/coin.service';
+import { CoinService } from '@/modules/coins/coin.service';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { Product } from '@/modules/product/entities';
@@ -22,26 +21,19 @@ import { WalletCheckoutHold } from '@/modules/wallet/entities';
 import { releaseWalletHold } from '@/modules/wallet/wallet-hold.helper';
 
 import {
+  CHECKOUT_EXPIRE_BATCH_SIZE,
   CHECKOUT_HOLD_SECONDS,
   CHECKOUT_REMOVAL_REASON,
   CHECKOUT_STATUS,
 } from './constants/checkout.constant';
 import { CheckoutOrder } from './entities/checkout-order.entity';
 import { Checkout } from './entities/checkout.entity';
-import type {
-  CheckoutAddress,
-  CreateCheckoutInput,
-  SelectCheckoutCoinsInput,
+import {
+  type CheckoutAddress,
+  type CreateCheckoutInput,
+  type SelectCheckoutCoinsInput,
+  toCheckoutResponse,
 } from './schemas/checkout.schema';
-
-const EXPIRE_BATCH_SIZE = 100;
-const UNRESOLVED_PAYMENT_STATES = [
-  PAYMENT_ATTEMPT_STATE.CREATING,
-  PAYMENT_ATTEMPT_STATE.PENDING,
-  PAYMENT_ATTEMPT_STATE.UNKNOWN,
-  PAYMENT_ATTEMPT_STATE.PAID,
-  PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED,
-];
 
 @Injectable()
 export class CheckoutService {
@@ -49,7 +41,8 @@ export class CheckoutService {
   private running = false;
 
   constructor(
-    private readonly db: DataSource,
+    @InjectRepository(Checkout)
+    private readonly checkoutRepository: Repository<Checkout>,
     private readonly cartService: CartService,
     private readonly coinService: CoinService,
   ) {}
@@ -68,7 +61,7 @@ export class CheckoutService {
   }
 
   async create(buyerId: string, input: CreateCheckoutInput) {
-    return this.db.transaction(async (manager) => {
+    return this.checkoutRepository.manager.transaction(async (manager) => {
       await manager.findOne(User, {
         where: { id: buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -89,7 +82,10 @@ export class CheckoutService {
             'Request ID was already used with a different selection or address',
           );
         }
-        return this.view(previous, await this.loadOrders(manager, previous.id));
+        return toCheckoutResponse(
+          previous,
+          await this.loadOrders(manager, previous.id),
+        );
       }
 
       const snapshot = await this.snapshotAddress(
@@ -102,7 +98,6 @@ export class CheckoutService {
         order: { id: 'ASC' },
         lock: { mode: 'pessimistic_write' },
       });
-      await this.lockProductEligibility(manager, products);
       const cartView = await this.cartService.findMine(buyerId, manager);
       const checkout = manager.create(Checkout, {
         buyerId,
@@ -110,8 +105,8 @@ export class CheckoutService {
         addressId: input.addressId,
         requestedProductIds: productIds,
         address: snapshot,
-        status: CHECKOUT_STATUS.EMPTY,
-        expiresAt: null,
+        status: CHECKOUT_STATUS.HELD,
+        expiresAt: new Date(Date.now() + CHECKOUT_HOLD_SECONDS * 1000),
         holdSeconds: CHECKOUT_HOLD_SECONDS,
         removedItems: [],
       });
@@ -122,38 +117,30 @@ export class CheckoutService {
         cartView,
         snapshot,
       );
-      if (orderList.length) {
-        checkout.status = CHECKOUT_STATUS.HELD;
-        const [{ now }] = await manager.query(
-          'SELECT clock_timestamp() AS now',
-        );
-        checkout.expiresAt = new Date(
-          new Date(now).getTime() + checkout.holdSeconds * 1000,
-        );
+      if (!orderList.length) {
+        throw new ConflictException('No available items to checkout');
       }
       await manager.save(checkout);
       for (const order of orderList) {
         order.checkoutId = checkout.id;
       }
-      if (orderList.length > 0) {
-        await manager.save(orderList);
-        const allProductIds = orderList.flatMap((o) =>
-          o.items.map((i) => i.productId),
+      await manager.save(orderList);
+      const allProductIds = orderList.flatMap((o) =>
+        o.items.map((i) => i.productId),
+      );
+      if (allProductIds.length > 0) {
+        await manager.update(
+          Product,
+          {
+            id: In(allProductIds),
+            status: ProductStatus.ACTIVE,
+          },
+          {
+            status: ProductStatus.HELD,
+            reservationId: checkout.id,
+            heldUntil: checkout.expiresAt,
+          },
         );
-        if (allProductIds.length > 0) {
-          await manager.update(
-            Product,
-            {
-              id: In(allProductIds),
-              status: ProductStatus.ACTIVE,
-            },
-            {
-              status: ProductStatus.HELD,
-              reservationId: checkout.id,
-              heldUntil: checkout.expiresAt,
-            },
-          );
-        }
       }
       const cart = await manager.findOneBy(Cart, { userId: buyerId });
       if (cart && checkout.removedItems.length) {
@@ -166,38 +153,8 @@ export class CheckoutService {
         order.shop = { name: shopNames.get(order.shopId) ?? '' } as Shop;
       }
       orderList.sort((a, b) => a.id.localeCompare(b.id));
-      return this.view(checkout, orderList);
+      return toCheckoutResponse(checkout, orderList);
     });
-  }
-
-  private async lockProductEligibility(
-    manager: EntityManager,
-    products: Product[],
-  ) {
-    const categoryIds = [
-      ...new Set(
-        products.map((p) => p.categoryId).filter((id): id is string => !!id),
-      ),
-    ];
-    if (categoryIds.length) {
-      await manager.find(Category, {
-        where: { id: In(categoryIds) },
-        order: { id: 'ASC' },
-        lock: { mode: 'pessimistic_read' },
-      });
-    }
-    const shopIds = [
-      ...new Set(
-        products.map((p) => p.shopId).filter((id): id is string => !!id),
-      ),
-    ];
-    if (shopIds.length) {
-      await manager.find(Shop, {
-        where: { id: In(shopIds) },
-        order: { id: 'ASC' },
-        lock: { mode: 'pessimistic_read' },
-      });
-    }
   }
 
   private buildOrderGroups(
@@ -270,9 +227,9 @@ export class CheckoutService {
     buyerId: string,
     addressId: string,
   ): Promise<CheckoutAddress> {
-    const address = await manager.findOneOrFail(UserAddress, {
-      where: { id: addressId, userId: buyerId },
-      lock: { mode: 'pessimistic_read' },
+    const address = await manager.findOneByOrFail(UserAddress, {
+      id: addressId,
+      userId: buyerId,
     });
     return {
       recipientName: address.recipientName,
@@ -291,16 +248,33 @@ export class CheckoutService {
     };
   }
 
+  private async assertNoActivePayment(
+    manager: EntityManager,
+    checkoutId: string,
+    message: string,
+  ) {
+    const hasActiveAttempt = await manager.existsBy(PaymentAttempt, {
+      checkoutId,
+      state: Not(
+        In([PAYMENT_ATTEMPT_STATE.FAILED, PAYMENT_ATTEMPT_STATE.REFUNDED]),
+      ),
+    });
+    if (hasActiveAttempt) throw new ConflictException(message);
+
+    const hasWalletHold = await manager.existsBy(WalletCheckoutHold, {
+      checkoutId,
+      state: WALLET_HOLD_STATE.HELD,
+    });
+    if (hasWalletHold) throw new ConflictException(message);
+  }
+
   async changeAddress(buyerId: string, id: string, addressId: string) {
-    return this.db.transaction(async (manager) => {
+    return this.checkoutRepository.manager.transaction(async (manager) => {
       const checkout = await manager.findOneOrFail(Checkout, {
         where: { id, buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       if (
         checkout.status !== CHECKOUT_STATUS.HELD ||
         !checkout.expiresAt ||
@@ -308,21 +282,11 @@ export class CheckoutService {
       )
         throw new ConflictException('An active checkout is required');
 
-      const paymentInProgress = await manager.existsBy(PaymentAttempt, {
-        checkoutId: id,
-        state: In(UNRESOLVED_PAYMENT_STATES),
-      });
-      const walletHeld =
-        !paymentInProgress &&
-        (await manager.existsBy(WalletCheckoutHold, {
-          checkoutId: id,
-          state: WALLET_HOLD_STATE.HELD,
-        }));
-      if (paymentInProgress || walletHeld) {
-        throw new ConflictException(
-          'Resolve the current payment before changing the delivery address',
-        );
-      }
+      await this.assertNoActivePayment(
+        manager,
+        id,
+        'Resolve the current payment before changing the delivery address',
+      );
 
       const address = await this.snapshotAddress(manager, buyerId, addressId);
       const orders = await this.loadOrders(manager, id);
@@ -334,7 +298,7 @@ export class CheckoutService {
         order.shippingFee = null;
       }
       await manager.save(orders);
-      return this.view(checkout, orders);
+      return toCheckoutResponse(checkout, orders);
     });
   }
 
@@ -343,15 +307,12 @@ export class CheckoutService {
     id: string,
     input: SelectCheckoutCoinsInput,
   ) {
-    return this.db.transaction(async (manager) => {
+    return this.checkoutRepository.manager.transaction(async (manager) => {
       await manager.findOne(User, {
         where: { id: buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const checkout = await manager.findOneOrFail(Checkout, {
         where: { id, buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -361,7 +322,7 @@ export class CheckoutService {
         checkout.expiresAt &&
         checkout.expiresAt <= now
       ) {
-        await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
+        await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED, now);
       }
       if (
         checkout.status !== CHECKOUT_STATUS.HELD ||
@@ -370,24 +331,11 @@ export class CheckoutService {
       ) {
         throw new ConflictException('An active checkout is required');
       }
-      const attempts = await manager.find(PaymentAttempt, {
-        where: { checkoutId: id },
-      });
-      if (
-        attempts.some(
-          (row) =>
-            row.state !== PAYMENT_ATTEMPT_STATE.FAILED &&
-            row.state !== PAYMENT_ATTEMPT_STATE.REFUNDED,
-        ) ||
-        (await manager.existsBy(WalletCheckoutHold, {
-          checkoutId: id,
-          state: WALLET_HOLD_STATE.HELD,
-        }))
-      ) {
-        throw new ConflictException(
-          'Resolve payment reservations before changing coins',
-        );
-      }
+      await this.assertNoActivePayment(
+        manager,
+        id,
+        'Resolve payment reservations before changing coins',
+      );
       const orders = await this.loadOrders(manager, id);
       await this.coinService.reserveCheckoutCoins(
         manager,
@@ -401,41 +349,28 @@ export class CheckoutService {
       );
       checkout.coinDiscount = input.amount;
       await manager.save(checkout);
-      return this.view(checkout, orders);
+      return toCheckoutResponse(checkout, orders);
     });
   }
 
   async findMine(buyerId: string, id: string) {
-    return this.db.transaction(async (manager) => {
-      const checkout = await manager.findOneOrFail(Checkout, {
-        where: { id, buyerId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
-      if (
-        checkout.status === CHECKOUT_STATUS.HELD &&
-        checkout.expiresAt &&
-        checkout.expiresAt <= now
-      ) {
-        await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
-      }
-      return this.view(checkout, await this.loadOrders(manager, checkout.id));
+    const checkout = await this.checkoutRepository.findOneByOrFail({
+      id,
+      buyerId,
     });
+    return toCheckoutResponse(
+      checkout,
+      await this.loadOrders(this.checkoutRepository.manager, checkout.id),
+    );
   }
 
   async cancel(buyerId: string, id: string) {
-    return this.db.transaction(async (manager) => {
+    return this.checkoutRepository.manager.transaction(async (manager) => {
       const checkout = await manager.findOneOrFail(Checkout, {
         where: { id, buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       if (checkout.status === CHECKOUT_STATUS.HELD) {
         await this.release(
           manager,
@@ -443,39 +378,40 @@ export class CheckoutService {
           checkout.expiresAt && checkout.expiresAt <= now
             ? CHECKOUT_STATUS.EXPIRED
             : CHECKOUT_STATUS.CANCELLED,
+          now,
         );
       }
-      return this.view(checkout, await this.loadOrders(manager, checkout.id));
+      return toCheckoutResponse(
+        checkout,
+        await this.loadOrders(manager, checkout.id),
+      );
     });
   }
 
   async expire() {
-    const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
-    const due = await this.db.getRepository(Checkout).find({
+    const due = await this.checkoutRepository.find({
       select: { id: true },
       where: {
         status: CHECKOUT_STATUS.HELD,
-        expiresAt: LessThanOrEqual(new Date(now)),
+        expiresAt: LessThanOrEqual(new Date()),
       },
       order: { expiresAt: 'ASC', id: 'ASC' },
-      take: EXPIRE_BATCH_SIZE,
+      take: CHECKOUT_EXPIRE_BATCH_SIZE,
     });
     for (const item of due) {
       try {
-        await this.db.transaction(async (manager) => {
+        await this.checkoutRepository.manager.transaction(async (manager) => {
           const checkout = await manager.findOne(Checkout, {
             where: { id: item.id },
             lock: { mode: 'pessimistic_write' },
           });
-          const [{ now: current }] = await manager.query(
-            'SELECT clock_timestamp() AS now',
-          );
+          const now = new Date();
           if (
             checkout?.status === CHECKOUT_STATUS.HELD &&
             checkout.expiresAt &&
-            checkout.expiresAt <= new Date(current)
+            checkout.expiresAt <= now
           ) {
-            await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
+            await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED, now);
           }
         });
       } catch {
@@ -492,12 +428,12 @@ export class CheckoutService {
     buyerId: string,
     productIds: string[],
   ) {
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
+    const now = new Date();
     const expired = await manager
       .createQueryBuilder(Checkout, 'checkout')
       .where('checkout.status = :status AND checkout.expiresAt <= :now', {
         status: CHECKOUT_STATUS.HELD,
-        now: new Date(now),
+        now,
       })
       .andWhere(
         productIds.length > 0
@@ -509,7 +445,7 @@ export class CheckoutService {
       .setLock('pessimistic_write')
       .getMany();
     for (const checkout of expired) {
-      await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
+      await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED, now);
     }
   }
 
@@ -517,13 +453,13 @@ export class CheckoutService {
     manager: EntityManager,
     checkout: Checkout,
     status: typeof CHECKOUT_STATUS.EXPIRED | typeof CHECKOUT_STATUS.CANCELLED,
+    now = new Date(),
   ) {
     await manager.update(
       Product,
       { reservationId: checkout.id, status: ProductStatus.HELD },
       { status: ProductStatus.ACTIVE, heldUntil: null, reservationId: null },
     );
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
     const holds = await manager.find(WalletCheckoutHold, {
       where: { checkoutId: checkout.id, state: WALLET_HOLD_STATE.HELD },
       order: { id: 'ASC' },
@@ -533,17 +469,13 @@ export class CheckoutService {
       await releaseWalletHold(
         manager,
         hold,
-        new Date(now),
+        now,
         status === CHECKOUT_STATUS.EXPIRED
           ? WALLET_HOLD_STATE.EXPIRED
           : WALLET_HOLD_STATE.RELEASED,
       );
     }
-    await this.coinService.releaseCheckoutCoins(
-      manager,
-      checkout.id,
-      new Date(now),
-    );
+    await this.coinService.releaseCheckoutCoins(manager, checkout.id, now);
     checkout.status = status;
     await manager.save(checkout);
   }
@@ -554,39 +486,5 @@ export class CheckoutService {
       relations: { shop: true },
       order: { id: 'ASC' },
     });
-  }
-
-  private view(checkout: Checkout, orders: CheckoutOrder[]) {
-    const allocation = allocateCoins(
-      orders.map((order) => ({ id: order.id, amount: order.subtotal })),
-      checkout.coinDiscount ?? 0,
-    );
-    return {
-      ...checkout,
-      deliveryAddressId: checkout.address?.savedAddressId ?? checkout.addressId,
-      orders: orders.map((order) => {
-        const coinDiscount = allocation.get(order.id) ?? 0;
-        const items = allocateCoins(
-          order.items.map((item) => ({
-            id: item.productId,
-            amount: item.price,
-          })),
-          coinDiscount,
-          false,
-        );
-        return {
-          ...order,
-          coinDiscount,
-          items: order.items.map((item) => ({
-            ...item,
-            coinDiscount: items.get(item.productId) ?? 0,
-          })),
-          shopName: order.shop.name,
-        };
-      }),
-      subtotal: orders.reduce((total, order) => total + order.subtotal, 0),
-      currency: MONEY_CURRENCY.VND,
-      paymentReady: false as const,
-    };
   }
 }

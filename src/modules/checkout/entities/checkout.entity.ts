@@ -3,9 +3,10 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from '@/common/entities';
 import { User } from '@/modules/user/entities';
 
+import { CHECKOUT_STATUS } from '../constants/checkout.constant';
 import type {
   CheckoutAddress,
-  CheckoutState,
+  CheckoutStatus,
   RemovedCheckoutItem,
 } from '../schemas/checkout.schema';
 
@@ -15,12 +16,6 @@ import type {
 export class Checkout extends BaseEntity {
   @Column({ type: 'integer', default: 0 })
   coinDiscount: number;
-
-  @Column({ default: false })
-  walletPaymentSelected: boolean;
-
-  @Column({ type: 'timestamptz', nullable: true })
-  walletSelectedAt: Date | null;
 
   @Column('uuid')
   buyerId: string;
@@ -41,8 +36,8 @@ export class Checkout extends BaseEntity {
   @Column('jsonb')
   address: CheckoutAddress & { savedAddressId?: string };
 
-  @Column({ type: 'varchar', length: 20 })
-  status: CheckoutState;
+  @Column({ type: 'enum', enum: CHECKOUT_STATUS })
+  status: CheckoutStatus;
 
   @Column({ type: 'timestamptz', nullable: true })
   expiresAt: Date | null;

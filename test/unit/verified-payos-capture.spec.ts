@@ -50,7 +50,7 @@ describe('verified PayOS capture', () => {
         },
       ],
     };
-    const checkout = { status: 'PAID', buyerId: 'buyer' };
+    const checkout = { status: 'COMPLETED', buyerId: 'buyer' };
     const manager = {
       findOneBy: jest.fn(async (entity) =>
         entity === PaymentAttempt ? payment : checkout,

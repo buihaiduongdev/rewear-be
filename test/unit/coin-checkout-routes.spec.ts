@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import type { DataSource } from 'typeorm';
+import type { DataSource, Repository } from 'typeorm';
 
 import type { CartService } from '@/modules/cart/cart.service';
 import { CheckoutService } from '@/modules/checkout/checkout.service';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
+import type { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CodService } from '@/modules/cod/cod.service';
 import type { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
@@ -46,7 +47,7 @@ describe('coin checkout payment routes', () => {
             ]
           : [],
       ),
-      existsBy: jest.fn(async () => false),
+      existsBy: jest.fn(async (_entity: unknown) => false),
       save: jest.fn(async (...args: unknown[]) => args[args.length - 1]),
       create: jest.fn((_entity: unknown, value: unknown) => value),
       insert: jest.fn(async () => ({})),
@@ -64,7 +65,7 @@ describe('coin checkout payment routes', () => {
       transaction: (fn: (manager: unknown) => unknown) => fn(manager),
     };
     const service = new CheckoutService(
-      db as unknown as DataSource,
+      { manager: db } as unknown as Repository<Checkout>,
       {} as CartService,
       new CoinService(db as unknown as DataSource),
     );
@@ -78,7 +79,7 @@ describe('coin checkout payment routes', () => {
       expect.objectContaining({ subtotal: 10000, expiresAt: expires }),
       500,
       requestId,
-      now,
+      expect.any(Date),
     );
     expect(row.expiresAt).toBe(expires);
     expect(row.coinDiscount).toBe(500);
@@ -88,12 +89,7 @@ describe('coin checkout payment routes', () => {
     async (entity) => {
       const row = checkout();
       const manager = managerFor(row);
-      manager.find.mockImplementation(async (token) =>
-        token === PaymentAttempt && entity === PaymentAttempt
-          ? ([{ state: 'UNKNOWN' }] as never)
-          : [],
-      );
-      manager.existsBy.mockResolvedValue(entity === WalletCheckoutHold);
+      manager.existsBy.mockImplementation(async (token) => token === entity);
       const reserve = jest
         .spyOn(CoinService.prototype, 'reserveCheckoutCoins')
         .mockResolvedValue([]);
@@ -102,7 +98,7 @@ describe('coin checkout payment routes', () => {
       };
       await expect(
         new CheckoutService(
-          db as unknown as DataSource,
+          { manager: db } as unknown as Repository<Checkout>,
           {} as CartService,
           new CoinService(db as unknown as DataSource),
         ).selectCoins(row.buyerId, row.id, {

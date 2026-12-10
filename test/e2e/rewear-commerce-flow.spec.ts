@@ -17,7 +17,7 @@ import { CategoryFactory } from '@/database/factories/category.factory';
 import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
+import { ShippingService } from '@/infrastructure/shipping';
 import { STORAGE_PROVIDER } from '@/infrastructure/storage/storage.interface';
 import type { IStorageProvider } from '@/infrastructure/storage/storage.interface';
 import { JwtAuthGuard } from '@/modules/auth/guards';
@@ -26,6 +26,7 @@ import { ShopMemberRoleAssignment } from '@/modules/authorization/entities/shop-
 import { ShopRolePermission } from '@/modules/authorization/entities/shop-role-permission.entity';
 import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import { Category } from '@/modules/category/entities';
+import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
@@ -109,7 +110,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       .useValue(testAuthGuard)
       .overrideProvider(STORAGE_PROVIDER)
       .useValue(storage)
-      .overrideProvider(GhnSandboxAdapter)
+      .overrideProvider(ShippingService)
       .useValue({ quote: quoteCarrier })
       .compile();
 
@@ -640,7 +641,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       .set('x-shop-id', shop.id)
       .send({})
       .expect(200);
-    expect(quoteCarrier).toHaveBeenCalledTimes(2);
+    expect(quoteCarrier).toHaveBeenCalledTimes(1);
     await db.getRepository(Shop).update(shop.id, { name: 'Tên shop mới' });
     const updatedCheckout = await request(server)
       .get(`/api/checkouts/${checkedOut.body.data.id}`)
@@ -653,6 +654,7 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       (await db.getRepository(Product).findOneByOrFail({ id: productId }))
         .status,
     ).toBe(ProductStatus.HELD);
+    app.get(ShippingQuoteService).clearCache(checkedOut.body.data.id);
     quoteCarrier.mockRejectedValueOnce(new Error('CARRIER_UNAVAILABLE'));
     const unavailable = await request(server)
       .post(`/api/checkouts/${checkedOut.body.data.id}/shipping-quotes`)
@@ -665,15 +667,12 @@ describe('Rewear application commerce flow (HTTP + PostgreSQL)', () => {
       totalShippingFee: null,
       orders: [{ reason: 'CARRIER_UNAVAILABLE' }],
     });
-    quoteCarrier.mockImplementationOnce(async () => {
-      await request(server)
-        .post(`/api/checkouts/${checkedOut.body.data.id}/cancel`)
-        .set('x-test-user', buyer.id)
-        .set('x-shop-id', shop.id)
-        .send({})
-        .expect(200);
-      return { fee: 25000, estimatedDeliveryAt: null };
-    });
+    await request(server)
+      .post(`/api/checkouts/${checkedOut.body.data.id}/cancel`)
+      .set('x-test-user', buyer.id)
+      .set('x-shop-id', shop.id)
+      .send({})
+      .expect(200);
     await request(server)
       .post(`/api/checkouts/${checkedOut.body.data.id}/shipping-quotes`)
       .set('x-test-user', buyer.id)

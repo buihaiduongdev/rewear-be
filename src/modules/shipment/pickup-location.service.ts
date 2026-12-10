@@ -7,7 +7,7 @@ import {
 
 import { DataSource, EntityManager } from 'typeorm';
 
-import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 import { Shop } from '@/modules/shop/entities';
 
@@ -22,7 +22,7 @@ export class PickupLocationService {
   constructor(
     private readonly db: DataSource,
     private readonly administrativeDivisionService: AdministrativeDivisionService,
-    private readonly ghn: GhnShopClient,
+    private readonly ghn: ShippingService,
   ) {}
 
   private lockShop(manager: EntityManager, shopId: string) {
@@ -45,7 +45,7 @@ export class PickupLocationService {
       .findOneBy({ shopId });
     if (!location?.ghnShopId)
       throw new NotFoundException('No GHN shop is linked');
-    let remote: Awaited<ReturnType<GhnShopClient['findOwnedShop']>>;
+    let remote: Awaited<ReturnType<ShippingService['findOwnedShop']>>;
     try {
       remote = await this.ghn.findOwnedShop(location.ghnShopId);
     } catch {
@@ -55,15 +55,7 @@ export class PickupLocationService {
     }
     if (!remote)
       throw new NotFoundException('Linked shop was not found in GHN');
-    return {
-      shopId: remote._id,
-      name: remote.name,
-      phone: remote.phone,
-      address: remote.address,
-      districtId: remote.district_id,
-      wardCode: remote.ward_code,
-      active: remote.status === 1,
-    };
+    return remote;
   }
 
   async save(userId: string, input: SavePickupLocationInput, shopId: string) {
@@ -151,8 +143,10 @@ export class PickupLocationService {
       districtId: input?.districtId ?? location.districtId,
       wardCode: input?.wardCode ?? location.wardCode,
     };
-    let existing: Awaited<ReturnType<GhnShopClient['findMatchingShop']>>;
-    let registration: Awaited<ReturnType<GhnShopClient['prepareRegistration']>>;
+    let existing: Awaited<ReturnType<ShippingService['findMatchingShop']>>;
+    let registration: Awaited<
+      ReturnType<ShippingService['prepareRegistration']>
+    >;
     try {
       registration = await this.ghn.prepareRegistration();
       existing = await this.ghn.findMatchingShop(pickup);
@@ -161,7 +155,7 @@ export class PickupLocationService {
     }
     if (existing)
       throw new ConflictException('A matching GHN shop already exists');
-    const result = await this.ghn.create(pickup, registration);
+    const result = await this.ghn.createShop(pickup, registration);
     if (result.status !== 'CREATED')
       throw new ServiceUnavailableException('GHN connection result is unknown');
     location.ghnShopId = result.shopId;

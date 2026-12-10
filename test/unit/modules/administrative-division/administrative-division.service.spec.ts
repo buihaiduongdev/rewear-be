@@ -1,11 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 
-import type { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import type { ShippingService } from '@/infrastructure/shipping';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 
 describe('AdministrativeDivisionService', () => {
   const mockGhn: jest.Mocked<
-    Pick<GhnShopClient, 'provinces' | 'districts' | 'wards'>
+    Pick<ShippingService, 'provinces' | 'districts' | 'wards'>
   > = {
     provinces: jest.fn().mockResolvedValue([
       { id: 201, name: 'Hà Nội' },
@@ -34,7 +34,7 @@ describe('AdministrativeDivisionService', () => {
   };
 
   const service = new AdministrativeDivisionService(
-    mockGhn as unknown as GhnShopClient,
+    mockGhn as unknown as ShippingService,
   );
 
   beforeEach(() => {

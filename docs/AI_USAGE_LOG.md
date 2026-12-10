@@ -1583,3 +1583,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `slop-lint src --preset nestjs` và `pnpm test:unit` (66 suite, 400 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện xung đột nhẹ khi gộp nhánh với PR #101 ở phần `media` và đã giữ bản chuẩn từ `main`.
 - **Minh chứng:** PR #102, branch `refactor/slop-lint-cleanup`.
+
+### 2026-12-10 — Tinh gọn module checkout và chuẩn hóa hạ tầng vận chuyển
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity (Gemini 4 Neon)
+- **Mục đích và phạm vi:** Thống nhất hạ tầng gọi đơn vị vận chuyển GHN, rà soát sơ và tinh gọn module checkout cùng trạng thái báo giá ship, cắt phụ thuộc chéo giữa checkout và shipment.
+- **Prompt chính:** Rà soát và tinh gọn module checkout cùng hạ tầng shipping: đưa phần dựng payload vận chuyển thuần sang schema của shipment để cắt vòng phụ thuộc, gom truy vấn báo giá ship về 1 query, rút gọn trạng thái checkout và báo giá ship, bỏ các cột rò rỉ từ wallet trên entity checkout, cập nhật kiểm thử và tạo PR riêng.
+- **Đầu ra AI được sử dụng:** Điều chỉnh hạ tầng shipping, service/schema/entity/constant của checkout, cập nhật tham chiếu ở shipment/payment/wallet/cod, bộ test liên quan và ghi chú backlog frontend/backend.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định rút gọn trạng thái checkout còn 4 trạng thái (`HELD`, `COMPLETED`, `CANCELLED`, `EXPIRED`), thống nhất trạng thái báo giá ship (`AVAILABLE`/`UNAVAILABLE`), bỏ trường nội bộ thừa (`environment`, `parcelMethod`, `walletPaymentSelected`, `walletSelectedAt`), đổi `Checkout.status` sang enum DB và kiểm tra từng phần diff.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test) và `pnpm test:unit` (66 suite, 400 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện việc để hàm dựng payload vận chuyển ở service checkout gây phụ thuộc chéo với shipment và phát hiện 2 cột trạng thái ví bị rò sang entity checkout; đã tách sạch và bỏ dư thừa theo review.
+- **Minh chứng:** PR #106, branch `refactor/review-checkout`, commit `48bcdf7`.

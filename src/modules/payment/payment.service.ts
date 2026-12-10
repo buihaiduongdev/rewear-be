@@ -111,7 +111,7 @@ export async function verifiedPayosCapture(
     !refunded &&
     payment.buyerId === order.buyerId &&
     payment.checkoutId === order.checkoutId &&
-    checkout?.status === CHECKOUT_STATUS.PAID &&
+    checkout?.status === CHECKOUT_STATUS.COMPLETED &&
     checkout.buyerId === order.buyerId &&
     (!order.deliveryObservedAt || payment.paidAt <= order.deliveryObservedAt);
   const snapshotMatches =
@@ -306,8 +306,6 @@ export class PaymentService {
       throw new ConflictException(
         `Release wallet reservation before choosing ${gatewayName}`,
       );
-    checkout.walletPaymentSelected = false;
-    await manager.save(checkout);
     const orders = await this.paymentPricing.snapshot(manager, checkout, quote);
     const amount = orders.reduce(
       (sum, order) =>
@@ -667,6 +665,10 @@ export class PaymentService {
     const expectedIds = attempt.orders.flatMap((order) =>
       order.items.map((item) => item.productId),
     );
+    const hasWalletHold = await manager.existsBy(WalletCheckoutHold, {
+      checkoutId: checkout.id,
+      state: In([WALLET_HOLD_STATE.HELD, WALLET_HOLD_STATE.CAPTURED]),
+    });
     return captureDisposition({
       amount: result.amountPaid,
       expectedAmount: attempt.amount,
@@ -684,9 +686,7 @@ export class PaymentService {
           (sum, row) => sum + (row.coinDiscount ?? 0),
           0,
         ) === (checkout.coinDiscount ?? 0) &&
-        !checkout.walletPaymentSelected &&
-        (!checkout.walletSelectedAt ||
-          attempt.createdAt >= checkout.walletSelectedAt) &&
+        !hasWalletHold &&
         shopsActive &&
         this.ownsProducts(checkout, expectedIds, products),
     });
@@ -711,7 +711,7 @@ export class PaymentService {
       createdOrders,
       now,
     );
-    checkout.status = CHECKOUT_STATUS.PAID;
+    checkout.status = CHECKOUT_STATUS.COMPLETED;
     await manager.save(checkout);
     const cart = await manager.findOneBy(Cart, {
       userId: attempt.buyerId,

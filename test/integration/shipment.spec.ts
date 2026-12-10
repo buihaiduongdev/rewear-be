@@ -5,7 +5,7 @@ import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { Category } from '@/modules/category/entities';
 import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
@@ -57,7 +57,7 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
     shipments = new ShipmentService(
       db,
       orders,
-      client as unknown as GhnShipmentClient,
+      client as unknown as ShippingService,
       outbox,
     );
   });

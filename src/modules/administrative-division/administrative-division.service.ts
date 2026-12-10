@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import { ShippingService } from '@/infrastructure/shipping';
 
 import type {
   AdministrativeDistrict,
@@ -15,7 +15,7 @@ import type {
 
 @Injectable()
 export class AdministrativeDivisionService {
-  constructor(private readonly ghn: GhnShopClient) {}
+  constructor(private readonly ghn: ShippingService) {}
 
   async findAllProvinces(): Promise<readonly AdministrativeProvince[]> {
     try {

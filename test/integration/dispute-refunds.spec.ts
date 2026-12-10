@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
@@ -39,7 +39,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     refunds = new DisputeRefundService(database.dataSource, outbox);
     const returns = new DisputeReturnService(
       database.dataSource,
-      {} as GhnShipmentClient,
+      {} as ShippingService,
       refunds,
     );
     adjudication = new DisputeAdjudicationService(
@@ -303,7 +303,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       addressId: randomUUID(),
       requestedProductIds: f.order.items.map((i) => i.productId),
       address: {},
-      status: 'PAID',
+      status: 'COMPLETED',
     });
     const payment = await f.db.getRepository(PaymentAttempt).save({
       checkoutId: checkout.id,

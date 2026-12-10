@@ -22,7 +22,8 @@ Danh sách theo xác nhận của Hải Dương trong cuộc trao đổi. Dùng 
 - `user-address`
 - `wishlist`
 - `infrastructure/storage`
+- `infrastructure/shipping`
 
-## Đang review
+## Đang review trên nhánh
 
-- `checkout`: bắt đầu rà soát và tinh gọn.
+- `checkout` *(mới review sơ, chưa đọc kỹ `checkout.service.ts`)*

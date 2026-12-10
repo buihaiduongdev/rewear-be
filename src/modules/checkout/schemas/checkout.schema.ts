@@ -3,13 +3,16 @@ import z from 'zod';
 import { MONEY_CURRENCY } from '@/common/constants/money.constant';
 import { dateTimeSchema } from '@/common/schemas';
 import { resolvedShippingPackageSchema } from '@/common/schemas/shipping-package.schema';
+import { allocateCoins } from '@/modules/coins/coin.service';
 
 import {
   CHECKOUT_MAX_ITEMS,
   CHECKOUT_STATUS,
 } from '../constants/checkout.constant';
+import type { CheckoutOrder } from '../entities/checkout-order.entity';
+import type { Checkout } from '../entities/checkout.entity';
 
-export type CheckoutState =
+export type CheckoutStatus =
   (typeof CHECKOUT_STATUS)[keyof typeof CHECKOUT_STATUS];
 
 export const createCheckoutSchema = z.strictObject({
@@ -92,7 +95,6 @@ export const checkoutSchema = z.object({
   ),
   subtotal: z.number().int(),
   currency: z.literal(MONEY_CURRENCY.VND),
-  paymentReady: z.literal(false),
 });
 
 export const selectCheckoutCoinsSchema = z.strictObject({
@@ -102,3 +104,39 @@ export const selectCheckoutCoinsSchema = z.strictObject({
 export type SelectCheckoutCoinsInput = z.infer<
   typeof selectCheckoutCoinsSchema
 >;
+
+export function toCheckoutResponse(
+  checkout: Checkout,
+  orders: CheckoutOrder[],
+) {
+  const allocation = allocateCoins(
+    orders.map((order) => ({ id: order.id, amount: order.subtotal })),
+    checkout.coinDiscount ?? 0,
+  );
+  return {
+    ...checkout,
+    deliveryAddressId: checkout.address?.savedAddressId ?? checkout.addressId,
+    orders: orders.map((order) => {
+      const coinDiscount = allocation.get(order.id) ?? 0;
+      const items = allocateCoins(
+        order.items.map((item) => ({
+          id: item.productId,
+          amount: item.price,
+        })),
+        coinDiscount,
+        false,
+      );
+      return {
+        ...order,
+        coinDiscount,
+        items: order.items.map((item) => ({
+          ...item,
+          coinDiscount: items.get(item.productId) ?? 0,
+        })),
+        shopName: order.shop.name,
+      };
+    }),
+    subtotal: orders.reduce((total, order) => total + order.subtotal, 0),
+    currency: MONEY_CURRENCY.VND,
+  };
+}

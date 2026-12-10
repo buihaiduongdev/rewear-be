@@ -1,8 +1,5 @@
-import {
-  type CarrierQuoteInput,
-  GhnSandboxAdapter,
-} from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import type { CarrierQuoteInput } from '@/infrastructure/shipping';
+import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
 
 const id = '55eb1e27-2a90-4b73-8856-47f2485bdc42';
 const address = {
@@ -33,7 +30,7 @@ const original = keys.map((k) => process.env[k]);
 let data: unknown;
 let status: number;
 let requests: Array<{ url: string; options: RequestInit | undefined }>;
-let client: GhnShipmentClient;
+let client: GhnShippingService;
 beforeEach(() => {
   Object.assign(process.env, {
     GHN_BOOKING_ENABLED: 'true',
@@ -73,7 +70,7 @@ beforeEach(() => {
       { status },
     );
   });
-  client = new GhnShipmentClient(new GhnSandboxAdapter());
+  client = new GhnShippingService();
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -272,7 +269,11 @@ describe('connected pickup without a global GHN Shop ID', () => {
       let result: unknown;
       let expected: unknown;
       if (operation === 'prepare') {
-        result = await client.prepare({ ...input, ghnShopId: 456 }, 530000, id);
+        result = await client.prepare(
+          { ...input, carrierShopId: 456 },
+          530000,
+          id,
+        );
         expected = preparedExpected;
       } else if (operation === 'create') {
         data = { order_code: 'GHN123', total_fee: 22000 };

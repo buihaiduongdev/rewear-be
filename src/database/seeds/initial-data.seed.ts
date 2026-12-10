@@ -21,7 +21,7 @@ import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserAddressFactory } from '@/database/factories/user-address.factory';
 import { UserFactory } from '@/database/factories/user.factory';
 import { WishlistItemFactory } from '@/database/factories/wishlist-item.factory';
-import { GHN_SHIPMENT_STATUS } from '@/infrastructure/shipping/constants/ghn-shipment.constant';
+import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { ShopRoleService } from '@/modules/authorization/shop-role.service';
 import { Cart, CartItem } from '@/modules/cart/entities';
 import { Category } from '@/modules/category/entities';
@@ -495,7 +495,7 @@ export async function seedBuyerOrders(
       addressId: buyerAddress.id,
       address,
       requestedProductIds: [product.id],
-      status: CHECKOUT_STATUS.COD_PLACED,
+      status: CHECKOUT_STATUS.COMPLETED,
       expiresAt: null,
       removedItems: [],
     });
@@ -583,8 +583,8 @@ export async function seedBuyerOrders(
         quotedParcel: product.shippingPackage,
         codAmount: order.total,
         providerStatus: delivered
-          ? GHN_SHIPMENT_STATUS.DELIVERED
-          : GHN_SHIPMENT_STATUS.PICKED,
+          ? SHIPMENT_STATUS.DELIVERED
+          : SHIPMENT_STATUS.PICKED,
         providerUpdatedAt: now,
         pickedObservedAt: now,
         nextQueryAt: null,

@@ -8,8 +8,8 @@ import {
 
 import { DataSource, EntityManager } from 'typeorm';
 
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
-import { shipmentPayloadSchema } from '@/infrastructure/shipping/schemas/ghn-shipment.schema';
+import { ShippingService } from '@/infrastructure/shipping';
+import { shipmentPayloadSchema } from '@/infrastructure/shipping/provider/ghn/schemas/ghn-shipping.schema';
 import { Order } from '@/modules/order/entities';
 import { assertShopOrderManager } from '@/modules/order/order.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -120,7 +120,7 @@ export class DisputeReturnService {
 
   constructor(
     private readonly db: DataSource,
-    private readonly ghnShipmentClient: GhnShipmentClient,
+    private readonly ghnShipmentClient: ShippingService,
     private readonly disputeRefundService: DisputeRefundService,
   ) {}
 
@@ -191,7 +191,7 @@ export class DisputeReturnService {
         orderId: target.orderId,
       });
       const accountId =
-        forward.input.ghnShopId ?? Number(process.env.GHN_SANDBOX_SHOP_ID);
+        forward.input.carrierShopId ?? Number(process.env.GHN_SANDBOX_SHOP_ID);
       if (
         !Number.isSafeInteger(accountId) ||
         accountId <= 0 ||

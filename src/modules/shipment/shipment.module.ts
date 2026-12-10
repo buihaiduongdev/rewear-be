@@ -1,9 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
-import { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import { ShippingModule } from '@/infrastructure/shipping';
 import { AdministrativeDivisionModule } from '@/modules/administrative-division';
 import { AuthorizationModule } from '@/modules/authorization/authorization.module';
 import { OrderModule } from '@/modules/order/order.module';
@@ -24,16 +22,10 @@ import { ShippingController } from './shipping.controller';
     AuthorizationModule,
     ProductModule,
     AdministrativeDivisionModule,
+    ShippingModule,
     TypeOrmModule.forFeature([Shipment, PickupLocation]),
   ],
-  providers: [
-    GhnSandboxAdapter,
-    GhnShipmentClient,
-    GhnShopClient,
-    PickupLocationService,
-    ShipmentService,
-    ShipmentWorker,
-  ],
+  providers: [PickupLocationService, ShipmentService, ShipmentWorker],
   controllers: [
     ShipmentController,
     ShippingController,

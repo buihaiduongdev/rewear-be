@@ -3,7 +3,7 @@ import { NotFoundException } from '@nestjs/common';
 import { EntityNotFoundError } from 'typeorm';
 import type { EntityManager, Repository } from 'typeorm';
 
-import type { GhnShopClient } from '@/infrastructure/shipping/clients/ghn-shop.client';
+import type { ShippingService } from '@/infrastructure/shipping';
 import { AdministrativeDivisionService } from '@/modules/administrative-division/administrative-division.service';
 import { UserAddress } from '@/modules/user-address/entities';
 import { UserAddressService } from '@/modules/user-address/user-address.service';
@@ -57,7 +57,7 @@ describe('UserAddressService', () => {
       action(manager as unknown as EntityManager),
   );
   const mockGhn: jest.Mocked<
-    Pick<GhnShopClient, 'provinces' | 'districts' | 'wards'>
+    Pick<ShippingService, 'provinces' | 'districts' | 'wards'>
   > = {
     provinces: jest.fn().mockResolvedValue([
       { id: 201, name: 'Hà Nội' },
@@ -81,7 +81,7 @@ describe('UserAddressService', () => {
       ...repository,
       manager: { transaction },
     } as unknown as Repository<UserAddress>,
-    new AdministrativeDivisionService(mockGhn as unknown as GhnShopClient),
+    new AdministrativeDivisionService(mockGhn as unknown as ShippingService),
   );
 
   beforeEach(() => {

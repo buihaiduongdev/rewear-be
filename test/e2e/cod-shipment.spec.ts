@@ -15,8 +15,7 @@ import { ProductFactory } from '@/database/factories/product.factory';
 import { ShopMemberFactory } from '@/database/factories/shop-member.factory';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingService } from '@/infrastructure/shipping';
 import { Category } from '@/modules/category/entities';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
@@ -85,12 +84,11 @@ describe('COD to carrier and cancellation HTTP flow', () => {
       .useValue({})
       .overrideProvider(ShipmentWorker)
       .useValue({})
-      .overrideProvider(GhnSandboxAdapter)
+      .overrideProvider(ShippingService)
       .useValue({
+        ...carrier,
         quote: async () => ({ fee: 30000, estimatedDeliveryAt: null }),
       })
-      .overrideProvider(GhnShipmentClient)
-      .useValue(carrier)
       .compile();
     app = module.createNestApplication();
     app.setGlobalPrefix('api');

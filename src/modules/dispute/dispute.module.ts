@@ -1,8 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { GhnSandboxAdapter } from '@/infrastructure/shipping/adapters/ghn-sandbox.adapter';
-import { GhnShipmentClient } from '@/infrastructure/shipping/clients/ghn-shipment.client';
+import { ShippingModule } from '@/infrastructure/shipping';
 import { StorageModule } from '@/infrastructure/storage';
 import { MediaModule } from '@/modules/media/media.module';
 import { OrderModule } from '@/modules/order/order.module';
@@ -25,6 +24,7 @@ import { DisputeReturn } from './entities/dispute-return.entity';
 @Module({
   imports: [
     StorageModule,
+    ShippingModule,
     MediaModule,
     OrderModule,
     TypeOrmModule.forFeature([
@@ -45,8 +45,6 @@ import { DisputeReturn } from './entities/dispute-return.entity';
     DisputeRefundService,
     DisputeReturnService,
     DisputeWorker,
-    GhnShipmentClient,
-    GhnSandboxAdapter,
   ],
   exports: [DisputeService],
 })
