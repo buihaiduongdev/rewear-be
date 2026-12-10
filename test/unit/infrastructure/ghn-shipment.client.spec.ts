@@ -1,5 +1,19 @@
 import type { CarrierQuoteInput } from '@/infrastructure/shipping';
 import { GhnShippingService } from '@/infrastructure/shipping/provider/ghn/ghn-shipping.service';
+import type { ConfigService } from '@/modules/config';
+import { shippingSchema } from '@/modules/config/schemas';
+
+const configService = {
+  get shipping() {
+    return shippingSchema.parse({
+      ghn: {
+        baseUrl: process.env.GHN_BASE_URL || undefined,
+        token: process.env.GHN_TOKEN || undefined,
+        shopId: process.env.GHN_SHOP_ID || undefined,
+      },
+    });
+  },
+} as ConfigService;
 
 const id = '55eb1e27-2a90-4b73-8856-47f2485bdc42';
 const address = {
@@ -20,12 +34,7 @@ const input: CarrierQuoteInput = {
   parcel: { weightGrams: 800, lengthCm: 30, widthCm: 20, heightCm: 25 },
   value: 500000,
 };
-const keys = [
-  'GHN_BOOKING_ENABLED',
-  'GHN_SANDBOX_ENABLED',
-  'GHN_SANDBOX_TOKEN',
-  'GHN_SANDBOX_SHOP_ID',
-];
+const keys = ['GHN_TOKEN', 'GHN_SHOP_ID'];
 const original = keys.map((k) => process.env[k]);
 let data: unknown;
 let status: number;
@@ -33,10 +42,8 @@ let requests: Array<{ url: string; options: RequestInit | undefined }>;
 let client: GhnShippingService;
 beforeEach(() => {
   Object.assign(process.env, {
-    GHN_BOOKING_ENABLED: 'true',
-    GHN_SANDBOX_ENABLED: 'true',
-    GHN_SANDBOX_TOKEN: 'secret-token',
-    GHN_SANDBOX_SHOP_ID: '123',
+    GHN_TOKEN: 'secret-token',
+    GHN_SHOP_ID: '123',
   });
   requests = [];
   status = 200;
@@ -70,7 +77,7 @@ beforeEach(() => {
       { status },
     );
   });
-  client = new GhnShippingService();
+  client = new GhnShippingService(configService);
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -108,8 +115,8 @@ it('rejects parcel limits before address lookup', async () => {
   ).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
   expect(requests).toHaveLength(0);
 });
-it('requires explicit booking opt-in', async () => {
-  delete process.env.GHN_BOOKING_ENABLED;
+it('requires configured GHN token', async () => {
+  delete process.env.GHN_TOKEN;
   await expect(client.query(id)).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
   expect(requests).toHaveLength(0);
 });
@@ -261,7 +268,7 @@ describe('connected pickup without a global GHN Shop ID', () => {
     async (operation) => {
       const payload = await client.prepare(input, 530000, id);
       requests = [];
-      delete process.env.GHN_SANDBOX_SHOP_ID;
+      delete process.env.GHN_SHOP_ID;
       const preparedExpected = expect.objectContaining({
         client_order_code: id,
         cod_amount: 530000,

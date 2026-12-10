@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
-  ServiceUnavailableException,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
@@ -190,20 +189,9 @@ export class DisputeReturnService {
       const forward = await this.db.manager.findOneByOrFail(Shipment, {
         orderId: target.orderId,
       });
-      const accountId =
-        forward.input.carrierShopId ?? Number(process.env.GHN_SANDBOX_SHOP_ID);
-      if (
-        !Number.isSafeInteger(accountId) ||
-        accountId <= 0 ||
-        process.env.GHN_BOOKING_ENABLED !== 'true' ||
-        process.env.GHN_SANDBOX_ENABLED !== 'true' ||
-        !process.env.GHN_SANDBOX_TOKEN?.trim()
-      ) {
-        throw new ServiceUnavailableException('GHN_BOOKING_UNAVAILABLE');
-      }
       const created = await this.ghnShipmentClient.create(
         reverseReturnPayload(forward.payload, target.id, data.parcel),
-        accountId,
+        forward.input.carrierShopId,
       );
       bookedCode = created.orderCode;
     }

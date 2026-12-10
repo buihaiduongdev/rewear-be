@@ -10,6 +10,7 @@ import {
   TMailConfig,
   TPaymentConfig,
   TRedisConfig,
+  TShippingConfig,
   TStorageConfig,
 } from './schemas';
 
@@ -26,6 +27,7 @@ export class ConfigService {
         mail: TMailConfig;
         payment: TPaymentConfig;
         redis: TRedisConfig;
+        shipping: TShippingConfig;
         storage: TStorageConfig;
       },
       true
@@ -62,6 +64,10 @@ export class ConfigService {
 
   get redis(): TRedisConfig {
     return this.configService.get('redis', { infer: true });
+  }
+
+  get shipping(): TShippingConfig {
+    return this.configService.get('shipping', { infer: true });
   }
 
   get storage(): TStorageConfig {
