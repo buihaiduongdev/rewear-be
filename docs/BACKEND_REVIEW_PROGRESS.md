@@ -23,6 +23,6 @@ Danh sách theo xác nhận của Hải Dương trong cuộc trao đổi. Dùng 
 - `wishlist`
 - `infrastructure/storage`
 
-## Đang review
+## Đang review trên nhánh
 
-- `checkout`: bắt đầu rà soát và tinh gọn.
+- `checkout & shipping infra (đã refact xong)`: bắt đầu rà soát và tinh gọn.

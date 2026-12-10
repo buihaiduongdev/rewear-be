@@ -1,15 +1,13 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { EntityManager, In, Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 
 import { MONEY_CURRENCY } from '@/common/constants/money.constant';
-import { aggregateParcel } from '@/common/schemas/shipping-package.schema';
 import {
   type CarrierQuoteInput,
   ShippingService,
 } from '@/infrastructure/shipping';
-import { SHIPPING_LIMITS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 
 import { CHECKOUT_STATUS } from './constants/checkout.constant';
@@ -27,98 +25,8 @@ import {
   type QuoteOrder,
   quoteReasonSchema,
   type ShippingQuoteResult,
+  toShippingQuoteInputs,
 } from './schemas/shipping-quote.schema';
-
-export async function quoteInputs(
-  manager: EntityManager,
-  orders: CheckoutOrder[],
-) {
-  const shopIds = [...new Set(orders.map((order) => order.shopId))];
-  const pickups = shopIds.length
-    ? await manager.find(PickupLocation, {
-        where: { shopId: In(shopIds) },
-      })
-    : [];
-  const pickupByShop = new Map(pickups.map((p) => [p.shopId, p]));
-  const inputs: (CarrierQuoteInput | null)[] = [];
-  const results: QuoteOrder[] = [];
-
-  for (const order of orders) {
-    const pickup = pickupByShop.get(order.shopId);
-    const row: QuoteOrder = {
-      orderId: order.id,
-      shopId: order.shopId,
-      parcel: null,
-      parcelCount: 1,
-      itemCount: order.items.length,
-      status: SHIPPING_QUOTE_ORDER_STATUS.UNAVAILABLE,
-      reason: null,
-      fee: null,
-      estimatedDeliveryAt: null,
-    };
-    try {
-      row.parcel = aggregateParcel(
-        order.items.map((item) => item.shippingPackage ?? null),
-      );
-    } catch (error) {
-      const reason = quoteReasonSchema.safeParse(
-        error instanceof Error ? error.message : '',
-      );
-      row.reason = reason.success
-        ? reason.data
-        : SHIPPING_QUOTE_REASON.PACKAGE_REQUIRED;
-    }
-    if (
-      !row.reason &&
-      (!pickup || pickup.ghnSyncStatus !== 'CONNECTED' || !pickup.ghnShopId)
-    ) {
-      row.reason = SHIPPING_QUOTE_REASON.PICKUP_REQUIRED;
-    }
-    if (!row.reason && order.subtotal > SHIPPING_LIMITS.MAX_DECLARED_VALUE) {
-      row.reason = SHIPPING_QUOTE_REASON.DECLARED_VALUE_LIMIT;
-    }
-    inputs.push(
-      pickup && row.parcel
-        ? {
-            carrierShopId: pickup.ghnShopId ?? undefined,
-            from: {
-              name: pickup.contactName,
-              phone: pickup.phone,
-              addressLine1: pickup.addressLine1,
-              countryCode: pickup.countryCode,
-              provinceId: pickup.provinceId,
-              provinceName: pickup.provinceName,
-              districtId: pickup.districtId,
-              districtName: pickup.districtName,
-              wardCode: pickup.wardCode,
-              wardName: pickup.wardName,
-            },
-            to: {
-              name: order.address.recipientName,
-              phone: order.address.phone,
-              addressLine1: [
-                order.address.addressLine1,
-                order.address.addressLine2,
-              ]
-                .filter(Boolean)
-                .join(', '),
-              countryCode: order.address.countryCode,
-              provinceId: order.address.provinceId,
-              provinceName: order.address.provinceName,
-              districtId: order.address.districtId,
-              districtName: order.address.districtName,
-              wardCode: order.address.wardCode,
-              wardName: order.address.wardName,
-            },
-            parcel: row.parcel,
-            value: order.subtotal,
-          }
-        : null,
-    );
-    results.push(row);
-  }
-  return { inputs, results };
-}
 
 @Injectable()
 export class ShippingQuoteService {
@@ -142,10 +50,13 @@ export class ShippingQuoteService {
       where: { checkoutId },
       order: { id: 'ASC' },
     });
-    const { inputs, results } = await quoteInputs(
-      this.checkoutRepository.manager,
-      orders,
-    );
+    const shopIds = [...new Set(orders.map((order) => order.shopId))];
+    const pickups = shopIds.length
+      ? await this.checkoutRepository.manager.find(PickupLocation, {
+          where: { shopId: In(shopIds) },
+        })
+      : [];
+    const { inputs, results } = toShippingQuoteInputs(orders, pickups);
     await this.quoteOrders(inputs, results);
 
     const quoted = results.filter(

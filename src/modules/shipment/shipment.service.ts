@@ -14,8 +14,6 @@ import {
   RETURN_SHIPMENT_STATUSES,
   SHIPMENT_STATUS,
 } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
-import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
-import { quoteInputs } from '@/modules/checkout/shipping-quote.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
@@ -39,10 +37,12 @@ import {
   SHIPMENT_REVIEW_REASON,
   SHIPMENT_STATE,
 } from './constants/shipment.constant';
+import { PickupLocation } from './entities/pickup-location.entity';
 import { Shipment } from './entities/shipment.entity';
-import type {
-  GhnWebhookInput,
-  ShipmentCreateInput,
+import {
+  buildCarrierQuoteInput,
+  type GhnWebhookInput,
+  type ShipmentCreateInput,
 } from './schemas/shipment.schema';
 
 const incidentStatuses = new Set<string>(INCIDENT_SHIPMENT_STATUSES);
@@ -201,17 +201,12 @@ export class ShipmentService {
       const existing = await manager.findOneBy(Shipment, { orderId: id });
       if (existing) return { existing };
       this.assertBookable(order, await this.now(manager));
-      const { inputs, results } = await quoteInputs(manager, [
-        Object.assign(new CheckoutOrder(), {
-          id,
-          shopId,
-          items: order.items,
-          address: order.address,
-          subtotal: order.subtotal,
-        }),
-      ]);
-      const quotedInput = inputs[0];
-      if (!quotedInput || results[0].reason)
+      const pickup = await manager.findOneBy(PickupLocation, { shopId });
+      const { input: quotedInput, reason } = buildCarrierQuoteInput(
+        order,
+        pickup,
+      );
+      if (!quotedInput || reason)
         throw new ConflictException('Valid pickup and parcel are required');
       const original = quotedInput.parcel;
       return {

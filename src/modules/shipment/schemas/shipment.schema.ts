@@ -2,12 +2,19 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas';
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
+import {
+  aggregateParcel,
+  type ResolvedShippingPackage,
+} from '@/common/schemas/shipping-package.schema';
+import type { CarrierQuoteInput } from '@/infrastructure/shipping';
+import { SHIPPING_LIMITS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { shippingParcelSchema } from '@/infrastructure/shipping/provider/ghn/schemas/ghn-shipping.schema';
 
 import {
   SHIPMENT_REVIEW_REASON,
   SHIPMENT_STATE,
 } from '../constants/shipment.constant';
+import type { PickupLocation } from '../entities/pickup-location.entity';
 
 export type ShipmentState =
   (typeof SHIPMENT_STATE)[keyof typeof SHIPMENT_STATE];
@@ -46,3 +53,97 @@ export const shipmentViewSchema = z.object({
 });
 
 export const labelViewSchema = z.object({ url: z.url() });
+
+export type CarrierQuoteReason =
+  | 'PACKAGE_REQUIRED'
+  | 'PARCEL_LIMIT_EXCEEDED'
+  | 'PICKUP_REQUIRED'
+  | 'DECLARED_VALUE_LIMIT';
+
+export type CarrierQuoteOrderSource = {
+  items: Array<{ shippingPackage?: ResolvedShippingPackage | null }>;
+  address: {
+    recipientName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2?: string | null;
+    countryCode: string;
+    provinceId: number;
+    provinceName: string;
+    districtId: number;
+    districtName: string;
+    wardCode: string;
+    wardName: string;
+  };
+  subtotal: number;
+};
+
+export function buildCarrierQuoteInput(
+  order: CarrierQuoteOrderSource,
+  pickup?: PickupLocation | null,
+): {
+  input: CarrierQuoteInput | null;
+  parcel: ResolvedShippingPackage | null;
+  reason: CarrierQuoteReason | null;
+} {
+  let parcel: ResolvedShippingPackage | null = null;
+  let reason: CarrierQuoteReason | null = null;
+  try {
+    parcel = aggregateParcel(
+      order.items.map((item) => item.shippingPackage ?? null),
+    );
+  } catch (error) {
+    reason =
+      error instanceof Error && error.message === 'PARCEL_LIMIT_EXCEEDED'
+        ? 'PARCEL_LIMIT_EXCEEDED'
+        : 'PACKAGE_REQUIRED';
+  }
+  if (
+    !reason &&
+    (!pickup || pickup.ghnSyncStatus !== 'CONNECTED' || !pickup.ghnShopId)
+  ) {
+    reason = 'PICKUP_REQUIRED';
+  }
+  if (!reason && order.subtotal > SHIPPING_LIMITS.MAX_DECLARED_VALUE) {
+    reason = 'DECLARED_VALUE_LIMIT';
+  }
+  const input: CarrierQuoteInput | null =
+    pickup && parcel
+      ? {
+          carrierShopId: pickup.ghnShopId ?? undefined,
+          from: {
+            name: pickup.contactName,
+            phone: pickup.phone,
+            addressLine1: pickup.addressLine1,
+            countryCode: pickup.countryCode,
+            provinceId: pickup.provinceId,
+            provinceName: pickup.provinceName,
+            districtId: pickup.districtId,
+            districtName: pickup.districtName,
+            wardCode: pickup.wardCode,
+            wardName: pickup.wardName,
+          },
+          to: {
+            name: order.address.recipientName,
+            phone: order.address.phone,
+            addressLine1: [
+              order.address.addressLine1,
+              order.address.addressLine2,
+            ]
+              .filter(Boolean)
+              .join(', '),
+            countryCode: order.address.countryCode,
+            provinceId: order.address.provinceId,
+            provinceName: order.address.provinceName,
+            districtId: order.address.districtId,
+            districtName: order.address.districtName,
+            wardCode: order.address.wardCode,
+            wardName: order.address.wardName,
+          },
+          parcel,
+          value: order.subtotal,
+        }
+      : null;
+
+  return { input, parcel, reason };
+}

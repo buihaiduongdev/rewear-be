@@ -2,6 +2,9 @@ import z from 'zod';
 
 import { MONEY_CURRENCY } from '@/common/constants/money.constant';
 import { resolvedShippingPackageSchema } from '@/common/schemas/shipping-package.schema';
+import type { CarrierQuoteInput } from '@/infrastructure/shipping';
+import type { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
+import { buildCarrierQuoteInput } from '@/modules/shipment/schemas/shipment.schema';
 
 import {
   SHIPPING_QUOTE_CARRIER,
@@ -11,6 +14,7 @@ import {
   SHIPPING_QUOTE_REASON,
   SHIPPING_QUOTE_STATUS,
 } from '../constants/shipping-quote.constant';
+import type { CheckoutOrder } from '../entities/checkout-order.entity';
 
 export const quoteReasonSchema = z.enum(SHIPPING_QUOTE_REASON);
 export const quoteOrderSchema = z.object({
@@ -38,3 +42,33 @@ export const shippingQuoteSchema = z.object({
 
 export type ShippingQuoteResult = z.output<typeof shippingQuoteSchema>;
 export type QuoteOrder = z.output<typeof quoteOrderSchema>;
+
+export function toShippingQuoteInputs(
+  orders: CheckoutOrder[],
+  pickups: PickupLocation[],
+): { inputs: (CarrierQuoteInput | null)[]; results: QuoteOrder[] } {
+  const pickupByShop = new Map(pickups.map((p) => [p.shopId, p]));
+  const inputs: (CarrierQuoteInput | null)[] = [];
+  const results: QuoteOrder[] = [];
+
+  for (const order of orders) {
+    const { input, parcel, reason } = buildCarrierQuoteInput(
+      order,
+      pickupByShop.get(order.shopId),
+    );
+    inputs.push(input);
+    results.push({
+      orderId: order.id,
+      shopId: order.shopId,
+      parcel,
+      parcelCount: 1,
+      itemCount: order.items.length,
+      status: SHIPPING_QUOTE_ORDER_STATUS.UNAVAILABLE,
+      reason,
+      fee: null,
+      estimatedDeliveryAt: null,
+    });
+  }
+
+  return { inputs, results };
+}

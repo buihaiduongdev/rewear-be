@@ -5,6 +5,8 @@
     "correctness": "error"
   },
   "rules": {
+    "complexity": ["warn", 15],
+    "max-depth": ["warn", 4],
     "jest/expect-expect": [
       "error",
       { "assertFunctionNames": ["expect", "request.**.expect"] }
