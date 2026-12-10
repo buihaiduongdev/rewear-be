@@ -20,11 +20,11 @@ import {
   DISPUTE_POLICY,
   RETURN_STATE,
 } from './constants/dispute.constant';
+import { lockDecisionEntities } from './dispute-lock.helper';
 import {
   assertDisputeParty,
   restoreDisputeCaseIfClear,
 } from './dispute.service';
-import { DisputeCase } from './entities/dispute-case.entity';
 import { DisputeDecision } from './entities/dispute-decision.entity';
 import { DisputeIssue } from './entities/dispute-issue.entity';
 import { DisputeRefundCredit } from './entities/dispute-refund-credit.entity';
@@ -161,35 +161,9 @@ export class DisputeRefundService {
     decisionId: string,
     now: Date,
   ): Promise<DisputeRefundCredit | null> {
-    const meta = await manager
-      .createQueryBuilder(DisputeCase, 'c')
-      .innerJoin(DisputeIssue, 'i', 'i.caseId = c.id')
-      .innerJoin(
-        DisputeDecision,
-        'd',
-        'd.issueId = i.id AND d.id = :decisionId',
-        { decisionId },
-      )
-      .select('c.id', 'caseId')
-      .addSelect('c.orderId', 'orderId')
-      .addSelect('i.id', 'issueId')
-      .getRawOne<{ caseId: string; orderId: string; issueId: string }>();
-    if (!meta) {
-      await manager.findOneByOrFail(DisputeDecision, { id: decisionId });
-      return null;
-    }
-    const order = await manager.findOneOrFail(Order, {
-      where: { id: meta.orderId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const issue = await manager.findOneOrFail(DisputeIssue, {
-      where: { id: meta.issueId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const decision = await manager.findOneOrFail(DisputeDecision, {
-      where: { id: decisionId },
-      lock: { mode: 'pessimistic_write' },
-    });
+    const locked = await lockDecisionEntities(manager, decisionId);
+    if (!locked) return null;
+    const { row, order, issue, decision } = locked;
     const existing = await manager.findOneBy(DisputeRefundCredit, {
       decisionId,
     });
@@ -255,9 +229,9 @@ export class DisputeRefundService {
     await manager.save(issue);
     await this.outboxService.record(manager, {
       eventType: EVENT_TYPES.DISPUTE_UPDATED,
-      resourceId: meta.caseId,
+      resourceId: row.id,
       payload: {
-        disputeCaseId: meta.caseId,
+        disputeCaseId: row.id,
         orderId: order.id,
         buyerId: order.buyerId,
         shopId: order.shopId,

@@ -1,4 +1,6 @@
-import { VIETNAM_UTC_OFFSET_MS } from '../constants/shipment.constant';
+import ms from 'ms';
+
+const VIETNAM_UTC_OFFSET_MS = ms('7h');
 
 export function businessDeadline(receivedAt: Date, days: number): Date {
   if (!Number.isFinite(receivedAt.getTime())) {

@@ -8,6 +8,7 @@ import {
 
 import { DataSource, EntityManager, In } from 'typeorm';
 
+import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { StorageService } from '@/infrastructure/storage';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
@@ -22,7 +23,6 @@ import { assertShopOrderManager } from '@/modules/order/order.service';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 
 import {
-  businessDeadline,
   DISPUTE_CASE_STATE,
   DISPUTE_ISSUE_STATE,
   DISPUTE_PARTY,
@@ -31,6 +31,7 @@ import {
   OPEN_DISPUTE_STATES,
   RETURN_STATE,
 } from './constants/dispute.constant';
+import { lockOrderAndIssue } from './dispute-lock.helper';
 import { DisputeAppeal } from './entities/dispute-appeal.entity';
 import { DisputeCase } from './entities/dispute-case.entity';
 import { DisputeDecision } from './entities/dispute-decision.entity';
@@ -307,20 +308,7 @@ export class DisputeService {
         'SELECT clock_timestamp() AS now',
       );
       const now = new Date(clock);
-      const row = await manager
-        .createQueryBuilder(DisputeCase, 'c')
-        .innerJoin(DisputeIssue, 'i', 'i.caseId = c.id AND i.id = :issueId', {
-          issueId,
-        })
-        .getOneOrFail();
-      const order = await manager.findOneOrFail(Order, {
-        where: { id: row.orderId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const issue = await manager.findOneOrFail(DisputeIssue, {
-        where: { id: issueId },
-        lock: { mode: 'pessimistic_write' },
-      });
+      const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
       const { party } = await assertDisputeParty(
         manager,
         userId,

@@ -7,7 +7,6 @@ import { OPEN_DISPUTE_STATES } from '@/modules/dispute/constants/dispute.constan
 import { orderRefundDebit } from '@/modules/dispute/dispute-refund.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
-import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
   SHIPMENT_STATE,
@@ -23,6 +22,7 @@ import {
   ORDER_STATUS,
 } from './constants/order.constant';
 import { Order, OrderDeliveryVerification, OrderEvent } from './entities';
+import { recordOrderEvent } from './order-event.helper';
 import { OrderFundingService } from './order-funding.service';
 import {
   type OrderState,
@@ -319,32 +319,11 @@ export class OrderSettlementService {
     now: Date,
     actorId: string | null,
   ) {
-    const event = await manager.save(
-      OrderEvent,
-      manager.create(OrderEvent, {
-        orderId,
-        action,
-        actorId,
-        reason: null,
-        createdAt: now,
-      }),
-    );
-    const order = await manager.findOne(Order, {
-      where: { id: orderId },
-      select: { id: true, buyerId: true, shopId: true },
+    await recordOrderEvent(manager, this.outboxService, {
+      orderId,
+      action,
+      actorId,
+      now,
     });
-    if (order) {
-      await this.outboxService.record(manager, {
-        eventType: EVENT_TYPES.ORDER_UPDATED,
-        resourceId: order.id,
-        payload: {
-          orderId: order.id,
-          orderEventId: event.id,
-          buyerId: order.buyerId,
-          shopId: order.shopId,
-          action: event.action,
-        },
-      });
-    }
   }
 }

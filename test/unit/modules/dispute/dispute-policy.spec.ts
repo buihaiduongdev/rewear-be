@@ -1,7 +1,5 @@
-import {
-  businessDeadline,
-  hasMinimumDisputeEvidence,
-} from '@/modules/dispute/constants/dispute.constant';
+import { businessDeadline } from '@/common/utils/business-calendar.util';
+import { hasMinimumDisputeEvidence } from '@/modules/dispute/constants/dispute.constant';
 import { resolveDecisionRefundAmount } from '@/modules/dispute/dispute-adjudication.service';
 import { reverseReturnPayload } from '@/modules/dispute/dispute-return.service';
 

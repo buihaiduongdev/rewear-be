@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 
+import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { AuthProvider } from '@/modules/auth/enums';
 import { Order } from '@/modules/order/entities';
-import { businessDeadline } from '@/modules/shipment/utils/business-calendar';
 import {
   ShopPayout,
   ShopPayoutAllocation,
