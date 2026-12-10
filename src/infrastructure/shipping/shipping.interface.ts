@@ -14,7 +14,7 @@ export type CarrierShipmentSnapshot = {
   transferredAt: string | null;
 };
 
-export type CarrierAddress = {
+type CarrierAddress = {
   name: string;
   phone: string;
   addressLine1: string;
@@ -53,7 +53,7 @@ export type CarrierShopInput = {
   wardCode: string;
 };
 
-export type CarrierShopInfo = {
+type CarrierShopInfo = {
   shopId: number;
   name: string;
   phone: string;

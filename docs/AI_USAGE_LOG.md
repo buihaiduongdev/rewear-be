@@ -1595,3 +1595,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (19 test) và `pnpm test:unit` (66 suite, 400 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện việc để hàm dựng payload vận chuyển ở service checkout gây phụ thuộc chéo với shipment và phát hiện 2 cột trạng thái ví bị rò sang entity checkout; đã tách sạch và bỏ dư thừa theo review.
 - **Minh chứng:** PR #106, branch `refactor/review-checkout`, commit `48bcdf7`.
+
+### 2026-12-10 — Dọn dead code theo slop-lint và gỡ cổng thanh toán MoMo
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity (Gemini 3.8 Flash)
+- **Mục đích và phạm vi:** Dọn toàn bộ mã thừa (unused files, exports, types, devDependencies), xử lý các vi phạm ranh giới schema/service theo `slop-lint` và gỡ bỏ cổng thanh toán MoMo để tập trung vào luồng thanh toán PayOS + COD.
+- **Prompt chính:** Dọn các nhóm cảnh báo an toàn từ công cụ quét kiến trúc (`knip`, `no-service-mapper`, `no-inline-zod`, `import/no-duplicates`), gỡ bỏ toàn bộ tích hợp MoMo khỏi backend để chỉ giữ PayOS, cập nhật kiểm thử và backlog liên quan rồi tạo PR riêng.
+- **Đầu ra AI được sử dụng:** Xóa các file/export/type không dùng, gỡ package thừa, tách mapper và schema cấu hình thanh toán về đúng thư mục `schemas/`, gỡ bỏ toàn bộ client, route, enum và nhánh xử lý MoMo cùng kiểm thử liên quan, đồng thời cập nhật backlog frontend/backend.
+- **Phần tự làm hoặc đã chỉnh sửa:** Quyết định ưu tiên dọn nhóm cảnh báo không đổi nghiệp vụ trước, chủ động chốt gỡ bỏ MoMo vì thiết kế cũ gọi thẳng từ service không qua hạ tầng chung, và trực tiếp kiểm tra kết quả quét `knip`/`slop-lint`.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `knip` (0 issues), payment node tests (10/10 pass) và `pnpm test:unit` (65 suite, 394 test) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện còn sót một export thừa trên state machine đơn hàng và một devDependency không dùng sau lượt dọn đầu; đã kiểm tra lại bằng `knip` và xử lý sạch về 0 issue.
+- **Minh chứng:** Branch `refactor/cleanup-lint-patterns`.

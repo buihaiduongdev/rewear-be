@@ -98,7 +98,6 @@ export async function refundFunding(
   if (!shipment) return null;
   if (
     order.paymentMethod === ORDER_PAYMENT_METHOD.PAYOS ||
-    order.paymentMethod === ORDER_PAYMENT_METHOD.MOMO ||
     order.paymentMethod === ORDER_PAYMENT_METHOD.WALLET ||
     order.paymentMethod === ORDER_PAYMENT_METHOD.COD
   ) {

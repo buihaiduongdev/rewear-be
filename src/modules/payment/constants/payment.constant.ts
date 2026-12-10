@@ -2,7 +2,6 @@ import ms from 'ms';
 
 export const PAYMENT_PROVIDER = {
   PAYOS: 'PAYOS',
-  MOMO: 'MOMO',
 } as const;
 
 export const PAYMENT_ATTEMPT_STATE = {
@@ -23,7 +22,6 @@ export const PAYMENT_REFUND_STATE = {
 } as const;
 
 export const PAYMENT_REFUND_RESOLUTION = {
-  MOMO_REFUND: 'MOMO_REFUND',
   WALLET_CREDIT: 'WALLET_CREDIT',
   MANUAL_TRANSFER: 'MANUAL_TRANSFER',
 } as const;
@@ -68,5 +66,4 @@ export const PAYMENT_EXPIRY_RECONCILIATION_WINDOW_MS = ms('2m');
 export const PAYMENT_QUERY_LEASE_MS = ms('75s');
 export const PAYMENT_WORKER_INTERVAL_MS = ms('5s');
 export const PAYMENT_RECONCILIATION_BATCH_SIZE = 4;
-export const PAYMENT_REFUND_ALERT_AFTER_MS = ms('30m');
 export const PAYMENT_REFUND_REVIEW_RETRY_MS = ms('1h');

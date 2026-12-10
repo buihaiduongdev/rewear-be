@@ -16,8 +16,6 @@ export const notificationResponseSchema = z.object({
   updatedAt: dateTimeSchema,
 });
 
-export type TNotificationResponse = z.output<typeof notificationResponseSchema>;
-
 export const paginatedNotificationResponseSchema = paginatedSchema(
   notificationResponseSchema,
 );

@@ -144,7 +144,7 @@ export class ViolationReportService {
       );
       await this.attachMedia(manager, row, data.mediaIds);
       await this.recordOutboxAction(manager, row, REPORT_ACTION.SUBMITTED);
-      return this.view(manager, row);
+      return this.loadDetail(manager, row);
     });
   }
 
@@ -159,7 +159,7 @@ export class ViolationReportService {
       row.description = `${row.description}\n\n${data.text}`;
       await manager.save(row);
       await this.recordOutboxAction(manager, row, REPORT_ACTION.SUPPLEMENTED);
-      return this.view(manager, row);
+      return this.loadDetail(manager, row);
     });
   }
 
@@ -177,7 +177,7 @@ export class ViolationReportService {
         await manager.save(row);
         await this.recordOutboxAction(manager, row, REPORT_ACTION.CLAIMED);
       }
-      return this.view(manager, row, true);
+      return this.loadDetail(manager, row, true);
     });
   }
 
@@ -195,18 +195,18 @@ export class ViolationReportService {
       row.resolvedAt = new Date();
       await manager.save(row);
       await this.recordOutboxAction(manager, row, REPORT_ACTION.RESOLVED);
-      return this.view(manager, row, true);
+      return this.loadDetail(manager, row, true);
     });
   }
 
   async mineDetail(userId: string, id: string) {
     const row = await this.loadOwn(this.db.manager, userId, id);
-    return this.view(this.db.manager, row);
+    return this.loadDetail(this.db.manager, row);
   }
 
   async adminDetail(userId: string, id: string) {
     const row = await this.loadAdminReport(this.db.manager, userId, id);
-    return this.view(this.db.manager, row, true);
+    return this.loadDetail(this.db.manager, row, true);
   }
 
   async downloadEvidence(userId: string, id: string) {
@@ -270,7 +270,7 @@ export class ViolationReportService {
     };
   }
 
-  private async view(
+  private async loadDetail(
     manager: EntityManager,
     row: ViolationReport,
     admin = false,

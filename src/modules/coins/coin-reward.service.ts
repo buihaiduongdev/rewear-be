@@ -17,7 +17,7 @@ import { clawbackCoins, CoinService } from './coin.service';
 import { COIN_POLICY } from './constants/coin.constant';
 import { CoinPurchaseReward } from './entities';
 
-export const PURCHASE_REWARD_DIVISOR = COIN_POLICY.PURCHASE_REWARD_DIVISOR;
+const PURCHASE_REWARD_DIVISOR = COIN_POLICY.PURCHASE_REWARD_DIVISOR;
 
 export function purchaseRewardAmount(
   subtotal: number,

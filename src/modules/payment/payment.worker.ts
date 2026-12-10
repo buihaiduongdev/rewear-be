@@ -8,7 +8,6 @@ import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
   PAYMENT_ATTEMPT_STATE,
-  PAYMENT_PROVIDER,
   PAYMENT_QUERY_LEASE_MS,
   PAYMENT_RECONCILIATION_BATCH_SIZE,
   PAYMENT_REFUND_RESOLUTION,
@@ -17,8 +16,7 @@ import {
   PAYMENT_WORKER_INTERVAL_MS,
 } from './constants/payment.constant';
 import { PaymentAttempt, PaymentRefund } from './entities';
-import { MomoClient } from './momo.client';
-import { MOMO_CLIENT, PAYOS_CLIENT } from './payment.config';
+import { PAYOS_CLIENT } from './payment.config';
 import { PaymentService } from './payment.service';
 
 @Injectable()
@@ -30,14 +28,13 @@ export class PaymentWorker {
     private readonly db: DataSource,
     private readonly paymentService: PaymentService,
     @Inject(PAYOS_CLIENT) private readonly payosClient: PayosClient | null,
-    @Inject(MOMO_CLIENT) private readonly momoClient: MomoClient | null,
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
   ) {}
 
   @Interval(PAYMENT_WORKER_INTERVAL_MS)
   async run() {
-    if ((!this.payosClient && !this.momoClient) || this.running) return;
+    if (!this.payosClient || this.running) return;
     this.running = true;
     try {
       const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
@@ -98,45 +95,14 @@ export class PaymentWorker {
   }
 
   async refund(id: string) {
-    if (!this.payosClient && !this.momoClient) return;
+    if (!this.payosClient) return;
 
     const claimed = await this.claimRefundForProcessing(id);
     if (!claimed) return;
 
     const { refund, attempt } = claimed;
 
-    // 1. Attempt MoMo native refund when the payment came from MoMo.
-    if (
-      attempt &&
-      attempt.provider === PAYMENT_PROVIDER.MOMO &&
-      this.momoClient
-    ) {
-      const transId = Number(refund.providerTransId);
-      if (Number.isSafeInteger(transId) && transId > 0) {
-        try {
-          const compactId = refund.id.replace(/-/g, '');
-          const result = await this.momoClient.refund({
-            orderId: `REFUND_${compactId}`,
-            requestId: `REQ_${compactId}`,
-            amount: refund.amount,
-            transId,
-            description: `Late payment refund ${attempt.id.slice(0, 8)}`,
-          });
-          if (result.succeeded) {
-            await this.completeRefund(
-              id,
-              PAYMENT_REFUND_RESOLUTION.MOMO_REFUND,
-              result.message || 'Refunded via MoMo sandbox',
-            );
-            return;
-          }
-        } catch {
-          // Fall through to automatic Refund-only Wallet credit.
-        }
-      }
-    }
-
-    // 2. Auto-credit buyer's Refund-only Wallet for PayOS or failed MoMo refund.
+    // 1. Auto-credit buyer's Refund-only Wallet for PayOS late payment.
     if (attempt) {
       try {
         await this.completeRefundWithWallet(id, attempt.buyerId, refund.amount);
@@ -146,7 +112,7 @@ export class PaymentWorker {
       }
     }
 
-    // 3. Escalate to Admin review if automatic refund and wallet credit fail.
+    // 2. Escalate to Admin review if automatic wallet credit fails.
     await this.escalateToReview(id);
   }
 
@@ -175,30 +141,6 @@ export class PaymentWorker {
         id: refund.paymentId,
       });
       return { refund, attempt };
-    });
-  }
-
-  private async completeRefund(
-    id: string,
-    method:
-      | typeof PAYMENT_REFUND_RESOLUTION.MOMO_REFUND
-      | typeof PAYMENT_REFUND_RESOLUTION.WALLET_CREDIT,
-    note: string,
-  ) {
-    await this.db.transaction(async (manager) => {
-      const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-      const current = new Date(now);
-      const refund = await manager.findOne(PaymentRefund, {
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!refund || refund.state === PAYMENT_REFUND_STATE.COMPLETED) return;
-      refund.state = PAYMENT_REFUND_STATE.COMPLETED;
-      refund.resolutionMethod = method;
-      refund.resolutionNote = note;
-      refund.resolvedAt = current;
-      await manager.save(refund);
-      await this.syncAttemptRefundedState(manager, refund.paymentId);
     });
   }
 

@@ -77,22 +77,6 @@ export const payosWebhookSchema = z.object({
   signature: z.string().min(1),
 });
 
-export const momoIpnSchema = z.object({
-  partnerCode: z.string().min(1),
-  orderId: z.string().min(1),
-  requestId: z.string().min(1),
-  amount: safeBalanceSchema,
-  orderInfo: z.string(),
-  orderType: z.string(),
-  transId: z.union([z.number().int().nonnegative(), z.string()]),
-  resultCode: z.number().int(),
-  message: z.string(),
-  payType: z.string(),
-  responseTime: z.union([z.number().int().nonnegative(), z.string()]),
-  extraData: z.string().default(''),
-  signature: z.string().min(1),
-});
-
 export const resolvePaymentRefundSchema = z
   .strictObject({
     action: z.enum(['CREDIT_WALLET', 'MANUAL_TRANSFER']),
@@ -138,7 +122,6 @@ export const adminPaymentRefundListSchema = z.object({
 
 export type CreatePaymentInput = z.infer<typeof createPaymentSchema>;
 export type PayosWebhookBody = z.infer<typeof payosWebhookSchema>;
-export type MomoIpnBody = z.infer<typeof momoIpnSchema>;
 export type ResolvePaymentRefundInput = z.infer<
   typeof resolvePaymentRefundSchema
 >;

@@ -18,3 +18,10 @@
 ## 4. Duyệt sản phẩm tự động bằng AI
 - Chạy cron lấy các sản phẩm đang chờ duyệt, dùng AI đánh giá nội dung và ảnh để hỗ trợ tự động duyệt bài.
 - Xác định tiêu chí duyệt, cách xử lý trường hợp AI không chắc chắn hoặc gặp lỗi và thông báo kết quả trước khi triển khai.
+
+## 5. Tinh gọn luồng vận đơn GHN & xác minh giao hàng (`order`, `shipment`, `dispute`)
+- **Đơn giản hóa cấu hình GHN:** Chỉ dùng `GHN_BASE_URL` (staging dùng `dev-online-gateway.ghn.vn`, lên prod chỉ đổi domain sang `online-gateway.ghn.vn`), bỏ các cờ rườm rà như `GHN_SANDBOX_ENABLED` / `GHN_BOOKING_ENABLED`.
+- **Webhook GHN (`POST /webhooks/ghn`):** Check secret xong cập nhật thẳng status + `deliveredAt` lên `Order`/`Shipment`, bỏ bước gọi ngược API GHN đối chiếu lại.
+- **Đẩy trạng thái đơn khi demo (vì GHN sandbox đóng trang shipper test):** Cho Admin/Swagger gọi thẳng vào cùng 1 hàm xử lý cập nhật trạng thái vận đơn (`picked` → `delivering` → `delivered` → `returned`), không tách nhánh thật/giả.
+- **Bỏ cơ chế `order_delivery_verifications` & màn Admin duyệt tay giờ giao** (tránh mở rộng theo hướng PR #103 / FE PR #55): chỉ cần lưu `deliveredAt` và tính hạn khiếu nại 72 giờ từ mốc đó (vẫn cho khiếu nại trong 72h sau khi buyer bấm `Completed`).
+- **Tạo vận đơn chiều trả (`Issue #105`):** Nếu triển khai thì chỉ cần 1 endpoint gọi GHN tạo vận đơn thẳng + giữ fallback dán mã tay khi lỗi; bỏ cơ chế phòng thủ recovery / chặn gắn mã khi trạng thái booking chưa rõ.

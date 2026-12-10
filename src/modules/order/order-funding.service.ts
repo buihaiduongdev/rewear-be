@@ -59,11 +59,7 @@ export async function resolveOrderHeldCredit(
     return resolveCodCredit(manager, order, shipment, money.sellerNet);
   if (order.paymentMethod === ORDER_PAYMENT_METHOD.WALLET)
     return resolveWalletCredit(manager, order, money.sellerNet);
-  if (
-    order.paymentMethod !== ORDER_PAYMENT_METHOD.PAYOS &&
-    order.paymentMethod !== ORDER_PAYMENT_METHOD.MOMO
-  )
-    return null;
+  if (order.paymentMethod !== ORDER_PAYMENT_METHOD.PAYOS) return null;
   return resolvePayosCredit(manager, order, money.sellerNet);
 }
 

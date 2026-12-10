@@ -10,16 +10,12 @@ import type { CarrierQuoteInput } from '@/infrastructure/shipping';
 import { SHIPPING_LIMITS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { shippingParcelSchema } from '@/infrastructure/shipping/provider/ghn/schemas/ghn-shipping.schema';
 
-import {
-  SHIPMENT_REVIEW_REASON,
-  SHIPMENT_STATE,
-} from '../constants/shipment.constant';
+import { SHIPMENT_STATE } from '../constants/shipment.constant';
 import type { PickupLocation } from '../entities/pickup-location.entity';
+import type { Shipment } from '../entities/shipment.entity';
 
 export type ShipmentState =
   (typeof SHIPMENT_STATE)[keyof typeof SHIPMENT_STATE];
-export type ShipmentReviewReason =
-  (typeof SHIPMENT_REVIEW_REASON)[keyof typeof SHIPMENT_REVIEW_REASON];
 
 export const shipmentCreateSchema = z.strictObject({
   parcel: shippingParcelSchema.strict().optional(),
@@ -146,4 +142,13 @@ export function buildCarrierQuoteInput(
       : null;
 
   return { input, parcel, reason };
+}
+
+export function toShipmentResponse(row: Shipment) {
+  return {
+    ...row,
+    parcel: row.input.parcel,
+    payload: undefined,
+    input: undefined,
+  };
 }

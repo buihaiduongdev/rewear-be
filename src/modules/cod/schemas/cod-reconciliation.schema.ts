@@ -35,6 +35,5 @@ export const reconciliationMoneySchema = z
 export const financeListSchema = z.strictObject({
   offset: z.coerce.number().int().min(0).max(100000).optional(),
 });
-export const financeHistorySchema = financeListSchema.pick({ offset: true });
 
 export type FinanceListInput = z.output<typeof financeListSchema>;

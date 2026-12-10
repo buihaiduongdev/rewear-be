@@ -56,8 +56,7 @@ import {
   PAYOS_STATUS,
 } from './constants/payment.constant';
 import { PaymentAttempt, PaymentRefund } from './entities';
-import { MomoClient, type MomoVerifiedIpn } from './momo.client';
-import { MOMO_CLIENT, PAYOS_CLIENT } from './payment.config';
+import { PAYOS_CLIENT } from './payment.config';
 import { PaymentPricing } from './payment.pricing';
 import {
   canStartAttempt,
@@ -77,10 +76,8 @@ export async function verifiedPayosCapture(
   manager: EntityManager,
   order: Order,
 ) {
-  const isGatewayOrder =
-    order.paymentMethod === ORDER_PAYMENT_METHOD.PAYOS ||
-    order.paymentMethod === ORDER_PAYMENT_METHOD.MOMO;
-  if (!isGatewayOrder || !order.paymentId) return null;
+  if (order.paymentMethod !== ORDER_PAYMENT_METHOD.PAYOS || !order.paymentId)
+    return null;
   const payment = await manager.findOneBy(PaymentAttempt, {
     id: order.paymentId,
   });
@@ -137,7 +134,6 @@ export class PaymentService {
     private readonly paymentPricing: PaymentPricing,
     private readonly outboxService: OutboxService,
     private readonly coinService: CoinService,
-    @Inject(MOMO_CLIENT) private readonly momoClient: MomoClient | null,
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
   ) {}
@@ -146,12 +142,6 @@ export class PaymentService {
     if (!this.payosClient)
       throw new ServiceUnavailableException('PayOS gateway is disabled');
     return this.payosClient;
-  }
-
-  private momoGateway() {
-    if (!this.momoClient)
-      throw new ServiceUnavailableException('MoMo gateway is disabled');
-    return this.momoClient;
   }
 
   private async now(manager: EntityManager): Promise<Date> {
@@ -165,8 +155,7 @@ export class PaymentService {
     { requestId }: CreatePaymentInput,
     provider: PaymentProvider = PAYMENT_PROVIDER.PAYOS,
   ) {
-    if (provider === PAYMENT_PROVIDER.MOMO) this.momoGateway();
-    else this.payosGateway();
+    this.payosGateway();
 
     const existing = await this.db.getRepository(PaymentAttempt).findOneBy({
       checkoutId,
@@ -190,10 +179,7 @@ export class PaymentService {
     const orderCode = Number(attempt.providerOrderCode);
     const expiredAt = Math.floor(prepared.expiresAt.getTime() / 1000);
     try {
-      const created =
-        provider === PAYMENT_PROVIDER.MOMO
-          ? await this.createMomoLink(attempt)
-          : await this.createPayosLink(attempt, orderCode, expiredAt);
+      const created = await this.createPayosLink(attempt, orderCode, expiredAt);
       await this.db.transaction(async (manager) => {
         const current = await manager.findOneOrFail(PaymentAttempt, {
           where: { id: attempt.id },
@@ -247,19 +233,6 @@ export class PaymentService {
     };
   }
 
-  private async createMomoLink(attempt: PaymentAttempt) {
-    const result = await this.momoGateway().createPayment({
-      orderId: attempt.providerOrderCode!,
-      requestId: attempt.requestId,
-      amount: attempt.amount,
-      orderInfo: `Rewear order ${attempt.id.slice(0, 8).toUpperCase()}`,
-    });
-    return {
-      status: result.status,
-      payUrl: result.payUrl,
-    };
-  }
-
   private async prepareAttempt(
     manager: EntityManager,
     buyerId: string,
@@ -296,7 +269,6 @@ export class PaymentService {
       throw new ConflictException(
         'Resolve the previous payment or the three-attempt limit before trying again',
       );
-    const gatewayName = provider === PAYMENT_PROVIDER.MOMO ? 'MoMo' : 'PayOS';
     if (
       await manager.existsBy(WalletCheckoutHold, {
         checkoutId,
@@ -304,7 +276,7 @@ export class PaymentService {
       })
     )
       throw new ConflictException(
-        `Release wallet reservation before choosing ${gatewayName}`,
+        'Release wallet reservation before choosing PayOS',
       );
     const orders = await this.paymentPricing.snapshot(manager, checkout, quote);
     const amount = orders.reduce(
@@ -317,9 +289,7 @@ export class PaymentService {
       amount < PAYMENT_MIN_AMOUNT ||
       amount > PAYMENT_MAX_AMOUNT
     )
-      throw new ConflictException(
-        `Checkout total is outside ${gatewayName} limits`,
-      );
+      throw new ConflictException('Checkout total is outside PayOS limits');
     const products = await this.lockProducts(manager, checkout);
     if (
       !this.ownsProducts(
@@ -440,23 +410,6 @@ export class PaymentService {
     });
   }
 
-  async applyMomoIpn(verified: MomoVerifiedIpn) {
-    const attempt = await this.db.getRepository(PaymentAttempt).findOneBy({
-      providerOrderCode: verified.orderId,
-      provider: PAYMENT_PROVIDER.MOMO,
-    });
-    if (!attempt) {
-      throw new UnauthorizedException('MoMo order reference mismatch');
-    }
-    await this.applyResult(attempt.id, {
-      orderCode: Number(attempt.providerOrderCode),
-      status: verified.status as PayosPaymentResult['status'],
-      amount: verified.amount,
-      amountPaid: verified.status === PAYOS_STATUS.PAID ? verified.amount : 0,
-      providerTransId: verified.transId || null,
-    });
-  }
-
   async reconcile(buyerId: string, id: string) {
     await this.db
       .getRepository(PaymentAttempt)
@@ -494,10 +447,7 @@ export class PaymentService {
     });
     if (!target) return;
 
-    const result =
-      target.provider === PAYMENT_PROVIDER.MOMO
-        ? await this.queryMomoAttempt(target.orderCode, target.requestId)
-        : await this.queryPayosAttempt(Number(target.orderCode));
+    const result = await this.queryPayosAttempt(Number(target.orderCode));
     if (result) {
       await this.applyResult(id, result);
     }
@@ -507,26 +457,6 @@ export class PaymentService {
     const gateway = this.payosGateway();
     try {
       return await gateway.getPaymentLink(orderCode);
-    } catch {
-      /* Keep durable unknown state and lease. */
-      return null;
-    }
-  }
-
-  private async queryMomoAttempt(
-    orderId: string,
-    requestId: string,
-  ): Promise<PayosPaymentResult | null> {
-    const gateway = this.momoGateway();
-    try {
-      const info = await gateway.queryStatus(orderId, requestId);
-      return {
-        orderCode: Number(orderId),
-        status: info.status as PayosPaymentResult['status'],
-        amount: info.amount,
-        amountPaid: info.amountPaid,
-        providerTransId: info.providerTransId,
-      };
     } catch {
       /* Keep durable unknown state and lease. */
       return null;
@@ -743,10 +673,7 @@ export class PaymentService {
       manager.create(Order, {
         checkoutOrderId,
         checkoutId: checkout.id,
-        paymentMethod:
-          attempt.provider === PAYMENT_PROVIDER.MOMO
-            ? ORDER_PAYMENT_METHOD.MOMO
-            : ORDER_PAYMENT_METHOD.PAYOS,
+        paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
         paymentId: attempt.id,
         buyerId: attempt.buyerId,
         shopId,

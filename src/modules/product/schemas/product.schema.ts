@@ -10,9 +10,7 @@ import { MediaRole } from '@/modules/media/enums';
 import type { Product } from '../entities';
 import { ProductCondition, ProductStatus } from '../enums';
 
-export { measurementsSchema } from '@/common/schemas/measurements.schema';
-
-export const defectSchema = z.strictObject({
+const defectSchema = z.strictObject({
   description: trimmedTextSchema.min(1).max(1000),
   mediaIds: z
     .array(uuidSchema)

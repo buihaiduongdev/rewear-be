@@ -20,9 +20,7 @@ import { PublicAccess } from '@/modules/authorization/decorators/public-access.d
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
-import { PAYMENT_PROVIDER } from './constants/payment.constant';
-import { MomoClient } from './momo.client';
-import { MOMO_CLIENT, PAYOS_CLIENT } from './payment.config';
+import { PAYOS_CLIENT } from './payment.config';
 import { PaymentService } from './payment.service';
 import {
   adminPaymentRefundItemSchema,
@@ -31,8 +29,6 @@ import {
   adminPaymentRefundQuerySchema,
   type CreatePaymentInput,
   createPaymentSchema,
-  type MomoIpnBody,
-  momoIpnSchema,
   paymentViewSchema,
   type PayosWebhookBody,
   payosWebhookSchema,
@@ -46,7 +42,6 @@ export class PaymentController {
   constructor(
     @Inject(PAYOS_CLIENT) private readonly payosClient: PayosClient | null,
     private readonly paymentService: PaymentService,
-    @Inject(MOMO_CLIENT) private readonly momoClient: MomoClient | null,
   ) {}
 
   @AuthenticatedAccess()
@@ -60,33 +55,7 @@ export class PaymentController {
     @Param('id', { schema: uuidSchema }) id: string,
     @Body({ schema: createPaymentSchema }) input: CreatePaymentInput,
   ) {
-    return this.paymentService.create(
-      user.id,
-      id,
-      input,
-      PAYMENT_PROVIDER.PAYOS,
-    );
-  }
-
-  @AuthenticatedAccess()
-  @Post('checkouts/:id/payments/momo')
-  @HttpCode(200)
-  @ApiBearerAuth()
-  @ApiOperation({
-    summary: 'Create MoMo Sandbox payment link for a held checkout',
-  })
-  @Serialize(paymentViewSchema)
-  createMomo(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: createPaymentSchema }) input: CreatePaymentInput,
-  ) {
-    return this.paymentService.create(
-      user.id,
-      id,
-      input,
-      PAYMENT_PROVIDER.MOMO,
-    );
+    return this.paymentService.create(user.id, id, input);
   }
 
   @AuthenticatedAccess()
@@ -130,24 +99,6 @@ export class PaymentController {
       return { success: true };
     }
     await this.paymentService.applyWebhook(verified);
-    return { success: true };
-  }
-
-  @PublicAccess()
-  @Post('payments/momo/ipn')
-  @HttpCode(200)
-  @ApiOperation({ summary: 'Receive verified MoMo Sandbox IPN callback' })
-  async momoIpn(@Body({ schema: momoIpnSchema }) input: MomoIpnBody) {
-    if (!this.momoClient) {
-      throw new ServiceUnavailableException('MoMo gateway is disabled');
-    }
-    let verified;
-    try {
-      verified = this.momoClient.verifyIpnSignature(input);
-    } catch {
-      throw new UnauthorizedException('Invalid MoMo IPN');
-    }
-    await this.paymentService.applyMomoIpn(verified);
     return { success: true };
   }
 

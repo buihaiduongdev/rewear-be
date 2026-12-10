@@ -59,7 +59,7 @@ export async function assertDisputeParty(
   return { order, party: DISPUTE_PARTY.SELLER };
 }
 
-export async function isDisputeWindowOpen(
+async function isDisputeWindowOpen(
   manager: EntityManager,
   order: Order,
   now: Date,
@@ -94,7 +94,7 @@ export async function isDisputeWindowOpen(
   );
 }
 
-export async function assertDisputeUploadAllowed(
+async function assertDisputeUploadAllowed(
   manager: EntityManager,
   userId: string,
   orderId: string,

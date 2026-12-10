@@ -27,7 +27,6 @@ export const ORDER_CANCEL_STATE = {
 
 export const ORDER_PAYMENT_METHOD = {
   PAYOS: 'PAYOS',
-  MOMO: 'MOMO',
   COD: 'COD',
   WALLET: 'WALLET',
 } as const;
@@ -63,6 +62,3 @@ export const ORDER_POLICY = {
   HANDOVER_WINDOW_MS: ms('48h'),
   EXPIRY_RETRY_MS: ms('1m'),
 } as const;
-
-export const orderStates = Object.values(ORDER_STATUS);
-export const orderEventActions = Object.values(ORDER_EVENT_ACTION);

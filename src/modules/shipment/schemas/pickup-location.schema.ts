@@ -17,7 +17,7 @@ export const savePickupLocationSchema = createUserAddressSchema
   });
 export type SavePickupLocationInput = z.output<typeof savePickupLocationSchema>;
 
-export const pickupLocationSchema = z.object({
+const pickupLocationSchema = z.object({
   id: z.uuid(),
   ghnShopId: z.number().int().positive().nullable(),
   ghnSyncStatus: z.enum([

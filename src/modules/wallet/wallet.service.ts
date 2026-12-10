@@ -68,8 +68,7 @@ export class WalletService {
         ? await verifiedWalletCapture(manager, order)
         : null;
     const gatewayPayment =
-      order.paymentMethod === ORDER_PAYMENT_METHOD.PAYOS ||
-      order.paymentMethod === ORDER_PAYMENT_METHOD.MOMO
+      order.paymentMethod === ORDER_PAYMENT_METHOD.PAYOS
         ? await verifiedPayosCapture(manager, order)
         : null;
     if (!gatewayPayment && !capture)

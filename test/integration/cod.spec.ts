@@ -25,8 +25,7 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
-import { PaymentAttempt } from '@/modules/payment/entities';
-import { PaymentRefund } from '@/modules/payment/entities';
+import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { Product } from '@/modules/product/entities';
@@ -436,7 +435,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       pricing,
       new OutboxService(),
       new CoinService(f.db),
-      null,
       {} as never,
     );
     const failed = await payments.create(f.buyer.id, f.checkout.id, {

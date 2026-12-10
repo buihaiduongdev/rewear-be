@@ -13,10 +13,6 @@ import {
 
 export type CodRestrictionCause =
   (typeof COD_RESTRICTION_CAUSE)[keyof typeof COD_RESTRICTION_CAUSE];
-export type CodCancellationReason =
-  (typeof COD_CANCELLATION_REASON)[keyof typeof COD_CANCELLATION_REASON];
-export type CodFaultParty =
-  (typeof COD_FAULT_PARTY)[keyof typeof COD_FAULT_PARTY];
 
 export const placeCodSchema = z.strictObject({
   expectedTotal: vndAmountSchema,

@@ -43,6 +43,7 @@ import {
   buildCarrierQuoteInput,
   type GhnWebhookInput,
   type ShipmentCreateInput,
+  toShipmentResponse,
 } from './schemas/shipment.schema';
 
 const incidentStatuses = new Set<string>(INCIDENT_SHIPMENT_STATUSES);
@@ -104,7 +105,7 @@ export class ShipmentService {
   ) {
     const prepared = await this.prepareBooking(shopId, id, input);
     if ('existing' in prepared && prepared.existing)
-      return this.view(prepared.existing);
+      return toShipmentResponse(prepared.existing);
     const { order: preparedOrder, carrierInput, clientId } = prepared;
     if (!preparedOrder || !carrierInput || !clientId)
       throw new ConflictException('Shipment preparation failed');
@@ -143,9 +144,9 @@ export class ShipmentService {
       );
       return { row, send: true };
     });
-    if (!saved.send) return this.view(saved.row);
+    if (!saved.send) return toShipmentResponse(saved.row);
     await this.submitBooking(saved.row);
-    return this.view(
+    return toShipmentResponse(
       await this.db
         .getRepository(Shipment)
         .findOneByOrFail({ id: saved.row.id }),
@@ -222,14 +223,14 @@ export class ShipmentService {
     await this.db
       .getRepository(Order)
       .findOneByOrFail({ id: orderId, buyerId });
-    return this.view(
+    return toShipmentResponse(
       await this.db.getRepository(Shipment).findOneByOrFail({ orderId }),
     );
   }
 
   async shopView(_userId: string, shopId: string, orderId: string) {
     await this.db.getRepository(Order).findOneByOrFail({ id: orderId, shopId });
-    return this.view(
+    return toShipmentResponse(
       await this.db.getRepository(Shipment).findOneByOrFail({ orderId }),
     );
   }
@@ -543,15 +544,6 @@ export class ShipmentService {
         });
       }
     }
-  }
-
-  private view(row: Shipment) {
-    return {
-      ...row,
-      parcel: row.input.parcel,
-      payload: undefined,
-      input: undefined,
-    };
   }
 
   async run() {

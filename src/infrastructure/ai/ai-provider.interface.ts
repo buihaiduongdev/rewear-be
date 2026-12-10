@@ -1,6 +1,6 @@
 export const AI_PROVIDER = Symbol('AI_PROVIDER');
 
-export interface IAiResponseFormat {
+interface IAiResponseFormat {
   schema: Record<string, unknown>;
 }
 

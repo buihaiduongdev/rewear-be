@@ -18,7 +18,7 @@ export type PayoutSource = {
 
 const text = z.string().trim().min(1).max(2000);
 
-export const recipientSchema = z
+const recipientSchema = z
   .object({
     bankCode: z
       .string()
