@@ -77,7 +77,6 @@ describe('coin checkout payment routes', () => {
       manager,
       expect.objectContaining({ subtotal: 10000, expiresAt: expires }),
       500,
-      requestId,
       expect.any(Date),
     );
     expect(row.expiresAt).toBe(expires);

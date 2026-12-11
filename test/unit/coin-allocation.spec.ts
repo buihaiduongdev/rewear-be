@@ -1,4 +1,4 @@
-import { allocateCoins } from '@/modules/coins/coin.service';
+import { allocateCoins } from '@/modules/coins/schemas/coin.schema';
 import { walletCheckoutTotal } from '@/modules/wallet/wallet-checkout.service';
 
 describe('checkout coin allocation', () => {

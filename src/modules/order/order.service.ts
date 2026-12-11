@@ -331,7 +331,7 @@ export class OrderService {
         UNSAFE_CARRIER_REVIEW_REASONS.includes(shipment.reviewReason));
     if (codReturnIsUnverified)
       throw new ConflictException('Verified uncollected COD return required');
-    await this.coinService.releaseOrderCoins(manager, order, 'SELLER', now);
+    await this.coinService.releaseOrderCoins(manager, order);
     order.stockReleaseReviewIds = await this.releaseStock(
       manager,
       order,
@@ -370,17 +370,7 @@ export class OrderService {
   ) {
     if (order.paymentMethod !== ORDER_PAYMENT_METHOD.COD)
       await this.walletService.creditCancellation(manager, order);
-    else {
-      const buyerCancellation =
-        reason === ORDER_CANCELLATION_REASON.BUYER_CANCELLED ||
-        reason === ORDER_CANCELLATION_REASON.BUYER_CANCEL_APPROVED;
-      await this.coinService.releaseOrderCoins(
-        manager,
-        order,
-        buyerCancellation ? 'BUYER_CHANGE' : 'SELLER',
-        now,
-      );
-    }
+    else await this.coinService.releaseOrderCoins(manager, order);
     order.stockReleaseReviewIds = await this.releaseStock(manager, order);
     order.status = ORDER_STATUS.CANCELLED;
     order.cancelledAt = now;

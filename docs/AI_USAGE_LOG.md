@@ -1679,3 +1679,16 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 385 test pass), 6 bộ `test:integration` thật với PostgreSQL (`cod`, `wallet-checkout`, `order`, `seed`, `shipment`, `payment`: 49/49 pass), `knip` (0 issue) và `slop-lint` (`jscpd` giảm từ 10 xuống 6, bỏ sạch `no-db-clock-query` tại `cod` và `wallet`).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #114, branch `refactor/simplify-cod-and-order-creation`, commit `33675e0`.
+
+
+### 2026-12-11 — Bỏ cơ chế thu hồi xu thưởng và cắt vòng phụ thuộc coins ↔ dispute ↔ order
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Bỏ cơ chế thu hồi ngược xu thưởng (`clawbackCoins`, `adjustPurchaseReward`) và đơn giản hóa dịch vụ thưởng xu để chỉ cộng thưởng 0.5% một lần duy nhất khi đơn hàng đã chuyển sang trạng thái hoàn tất (`COMPLETED`), đồng thời cắt sạch 2 vòng phụ thuộc module cuối cùng (`coins ↔ dispute ↔ order`) và loại bỏ truy vấn `clock_timestamp()` trong module xu.
+- **Prompt chính:** Loại bỏ hoàn toàn cơ chế thu hồi xu thưởng thừa (`clawbackCoins`, `adjustPurchaseReward`), để dịch vụ thưởng xu dựa trực tiếp vào trạng thái đơn hàng hoàn tất thay vì kiểm tra lại hạn 72 giờ/tranh chấp/nguồn tiền, cắt 2 vòng `no-module-cycle` cuối cùng trên toàn backend, giữ nguyên API lịch sử/số dư xu cho Frontend, kiểm chứng toàn bộ và mở PR.
+- **Đầu ra AI được sử dụng:** Gỡ lệnh gọi điều chỉnh xu thưởng khỏi quy trình hoàn tiền tranh chấp, xóa hàm thu hồi xu trong `CoinService`, viết gọn `CoinRewardService` chỉ thưởng một lần khi đơn hàng ở trạng thái hoàn tất (đã trừ khoản hoàn tiền tranh chấp nếu có), thay truy vấn `clock_timestamp()` bằng `new Date()` và cập nhật các bộ kiểm thử unit/integration liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát và chốt phương án bỏ cơ chế thu hồi ngược xu (vì xu chỉ cộng sau khi đơn đã hoàn tất và qua cửa sổ khiếu nại), giữ nguyên contract API xu cho Frontend.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 385 test pass), toàn bộ `test:integration` thật với PostgreSQL (27 suite, 153 test pass) và `slop-lint` (`no-module-cycle` giảm từ 2 xuống **0** trên toàn bộ 548 file).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #116, branch `refactor/simplify-coin-rewards`.

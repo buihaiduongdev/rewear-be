@@ -313,7 +313,7 @@ export class CheckoutService {
         checkout.expiresAt &&
         checkout.expiresAt <= now
       ) {
-        await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED, now);
+        await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
       }
       if (
         checkout.status !== CHECKOUT_STATUS.HELD ||
@@ -335,7 +335,6 @@ export class CheckoutService {
           subtotal: orders.reduce((sum, row) => sum + row.subtotal, 0),
         },
         input.amount,
-        input.requestId,
         now,
       );
       checkout.coinDiscount = input.amount;
@@ -369,7 +368,6 @@ export class CheckoutService {
           checkout.expiresAt && checkout.expiresAt <= now
             ? CHECKOUT_STATUS.EXPIRED
             : CHECKOUT_STATUS.CANCELLED,
-          now,
         );
       }
       return toCheckoutResponse(
@@ -402,7 +400,7 @@ export class CheckoutService {
             checkout.expiresAt &&
             checkout.expiresAt <= now
           ) {
-            await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED, now);
+            await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
           }
         });
       } catch {
@@ -436,7 +434,7 @@ export class CheckoutService {
       .setLock('pessimistic_write')
       .getMany();
     for (const checkout of expired) {
-      await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED, now);
+      await this.release(manager, checkout, CHECKOUT_STATUS.EXPIRED);
     }
   }
 
@@ -444,14 +442,13 @@ export class CheckoutService {
     manager: EntityManager,
     checkout: Checkout,
     status: typeof CHECKOUT_STATUS.EXPIRED | typeof CHECKOUT_STATUS.CANCELLED,
-    now = new Date(),
   ) {
     await manager.update(
       Product,
       { reservationId: checkout.id, status: ProductStatus.HELD },
       { status: ProductStatus.ACTIVE, heldUntil: null, reservationId: null },
     );
-    await this.coinService.releaseCheckoutCoins(manager, checkout.id, now);
+    await this.coinService.releaseCheckoutCoins(manager, checkout.id);
     checkout.status = status;
     await manager.save(checkout);
   }

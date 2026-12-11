@@ -9,6 +9,7 @@ describe('Coin and rating OpenAPI schemas', () => {
       ...Object.values(coinSchemas),
       ...Object.values(ratingSchemas),
     ]) {
+      if (typeof schema === 'function') continue;
       expect(() => z.toJSONSchema(schema, { io: 'input' })).not.toThrow();
     }
   });

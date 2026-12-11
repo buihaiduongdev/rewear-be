@@ -51,13 +51,7 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
           discount,
           now,
         );
-        await coins.reserveCheckoutCoins(
-          manager,
-          checkout,
-          discount,
-          randomUUID(),
-          now,
-        );
+        await coins.reserveCheckoutCoins(manager, checkout, discount, now);
         await coins.commitCodCoins(manager, checkout.id, [f.order], now);
       });
     }
@@ -143,15 +137,11 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     ).toBe(1);
   });
 
-  it('refuses an altered delivery deadline', async () => {
+  it('skips non-completed orders and grants once the order is COMPLETED', async () => {
     const f = await fixture();
-    await f.db
-      .getRepository(Order)
-      .update(f.order.id, { disputeDeadlineAt: new Date() });
+    await f.db.getRepository(Order).update(f.order.id, { status: 'delivered' });
     expect(await f.service.evaluate(f.order.id)).toBeNull();
-    await f.db.getRepository(Order).update(f.order.id, {
-      disputeDeadlineAt: new Date(f.deliveredAt.getTime() + ms('72h')),
-    });
+    await f.db.getRepository(Order).update(f.order.id, { status: 'completed' });
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
       entitlement: 500,
     });
@@ -162,23 +152,8 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     ).toMatchObject({ balance: 500 });
   });
 
-  it('waits for open disputes to finish', async () => {
+  it('subtracts confirmed dispute refunds from reward calculation and stays idempotent', async () => {
     const f = await fixture();
-    await f.db
-      .getRepository(DisputeIssue)
-      .update(f.issue.id, { status: 'AWAITING_EXECUTION' });
-    expect(await f.service.evaluate(f.order.id)).toBeNull();
-    expect(
-      await f.db
-        .getRepository(CoinPurchaseReward)
-        .countBy({ orderId: f.order.id }),
-    ).toBe(0);
-  });
-
-  it('claws back an existing reward from confirmed refunds idempotently', async () => {
-    const f = await fixture();
-    const reward = await f.service.evaluate(f.order.id);
-    expect(reward).toMatchObject({ entitlement: 500 });
     const now = new Date();
     const decision = await f.db.getRepository(DisputeDecision).save({
       issueId: f.issue.id,
@@ -205,26 +180,16 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       commissionReversed: 1200,
       sellerDebit: 38800,
     });
-    await f.db
-      .getRepository(DisputeIssue)
-      .update(f.issue.id, { status: 'ACTIVE' });
-    await f.db
-      .getRepository(Order)
-      .update(f.order.id, { disputeDeadlineAt: new Date() });
 
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
+      grantedAmount: 300,
       entitlement: 300,
-      recoveredAmount: 200,
+      recoveredAmount: 0,
     });
-    expect(
-      await f.db
-        .getRepository(CoinAccount)
-        .findOneByOrFail({ userId: f.buyer.id }),
-    ).toMatchObject({ balance: 300 });
-
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
+      grantedAmount: 300,
       entitlement: 300,
-      recoveredAmount: 200,
+      recoveredAmount: 0,
     });
     expect(
       await f.db
