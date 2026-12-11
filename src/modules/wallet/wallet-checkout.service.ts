@@ -23,19 +23,18 @@ import { Order, OrderEvent } from '@/modules/order/entities';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
+import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 
-import { WALLET_HOLD_STATE } from './constants/wallet.constant';
-import { WalletAccount, WalletCheckoutHold, WalletDebit } from './entities';
+import { WalletAccount, WalletDebit } from './entities';
 import {
-  type ReserveWalletCheckoutInput,
   walletBalanceSchema,
+  type WalletCheckoutInput,
 } from './schemas/wallet.schema';
-import { releaseWalletHold } from './wallet-hold.helper';
 
 export function walletCheckoutTotal(
   orders: { subtotal: number; shippingFee: number; coinDiscount?: number }[],
@@ -59,58 +58,6 @@ export function walletCheckoutTotal(
   return total;
 }
 
-export async function verifiedWalletCapture(
-  manager: EntityManager,
-  order: Order,
-) {
-  if (
-    order.paymentMethod !== ORDER_PAYMENT_METHOD.WALLET ||
-    !order.walletDebitId
-  )
-    return null;
-  const debit = await manager.findOneBy(WalletDebit, {
-    id: order.walletDebitId,
-  });
-  if (!debit) return null;
-  const [hold, checkout] = await Promise.all([
-    manager.findOneBy(WalletCheckoutHold, { id: debit.holdId }),
-    manager.findOneBy(Checkout, { id: debit.checkoutId }),
-  ]);
-  const snapshot = hold?.orders.find(
-    (row) => row.checkoutOrderId === order.checkoutOrderId,
-  );
-  const captureMatches =
-    hold?.state === WALLET_HOLD_STATE.CAPTURED &&
-    hold.capturedAt &&
-    hold.buyerId === debit.buyerId &&
-    hold.checkoutId === debit.checkoutId &&
-    hold.amount === debit.amount &&
-    hold.amount ===
-      hold.orders.reduce(
-        (sum, row) =>
-          sum + row.subtotal + row.shippingFee - (row.coinDiscount ?? 0),
-        0,
-      ) &&
-    (!order.deliveryObservedAt || hold.capturedAt <= order.deliveryObservedAt);
-  const checkoutMatches =
-    checkout?.status === CHECKOUT_STATUS.COMPLETED &&
-    checkout.buyerId === order.buyerId &&
-    debit.buyerId === order.buyerId &&
-    debit.checkoutId === order.checkoutId &&
-    order.commissionBasisPoints ===
-      ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS;
-  const snapshotMatches =
-    snapshot?.shopId === order.shopId &&
-    snapshot.subtotal === order.subtotal &&
-    snapshot.shippingFee === order.shippingFee &&
-    order.total ===
-      order.subtotal + order.shippingFee - (order.coinDiscount ?? 0) &&
-    (snapshot.coinDiscount ?? 0) === (order.coinDiscount ?? 0) &&
-    JSON.stringify(snapshot.items) === JSON.stringify(order.items) &&
-    JSON.stringify(snapshot.address) === JSON.stringify(order.address);
-  return captureMatches && checkoutMatches && snapshotMatches ? debit : null;
-}
-
 @Injectable()
 export class WalletCheckoutService {
   constructor(
@@ -120,35 +67,13 @@ export class WalletCheckoutService {
     private readonly coinService: CoinService,
   ) {}
 
-  private async now(manager: EntityManager) {
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-    return new Date(now);
-  }
-
-  private async lockHold(manager: EntityManager, buyerId: string, id: string) {
-    const target = await manager.findOneByOrFail(WalletCheckoutHold, {
-      id,
-      buyerId,
-    });
-    const checkout = await manager.findOneOrFail(Checkout, {
-      where: { id: target.checkoutId, buyerId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const hold = await manager.findOneOrFail(WalletCheckoutHold, {
-      where: { id, buyerId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    return { checkout, hold };
-  }
-
-  async reserve(
-    buyerId: string,
-    checkoutId: string,
-    input: ReserveWalletCheckoutInput,
-  ) {
+  async pay(buyerId: string, checkoutId: string, input: WalletCheckoutInput) {
     const quote = await this.paymentPricing.quote(buyerId, checkoutId);
-    return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
+    const debit = await this.db.transaction(async (manager) => {
+      const [{ now: ts }] = await manager.query(
+        'SELECT clock_timestamp() AS now',
+      );
+      const now = new Date(ts);
       await manager.findOne(User, {
         where: { id: buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -157,22 +82,16 @@ export class WalletCheckoutService {
         where: { id: checkoutId, buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      await this.expireDue(manager, buyerId, now);
+      const existing = await manager.findOneBy(WalletDebit, { checkoutId });
+      if (existing) return existing;
+
       if (
         checkout.status !== CHECKOUT_STATUS.HELD ||
         !checkout.expiresAt ||
         checkout.expiresAt <= now
-      )
+      ) {
         throw new ConflictException('An active checkout is required');
-      if (
-        await manager.existsBy(WalletCheckoutHold, {
-          checkoutId,
-          state: WALLET_HOLD_STATE.HELD,
-        })
-      )
-        throw new ConflictException(
-          'Release the existing wallet reservation first',
-        );
+      }
       const attempts = await manager.find(PaymentAttempt, {
         where: { checkoutId },
       });
@@ -182,10 +101,12 @@ export class WalletCheckoutService {
             row.state !== PAYMENT_ATTEMPT_STATE.FAILED &&
             row.state !== PAYMENT_ATTEMPT_STATE.REFUNDED,
         )
-      )
+      ) {
         throw new ConflictException(
           'Resolve external payment before choosing wallet',
         );
+      }
+
       const orders = await this.paymentPricing.snapshot(
         manager,
         checkout,
@@ -197,91 +118,42 @@ export class WalletCheckoutService {
         checkout,
         orders,
       );
-      if (!checkout.expiresAt || checkout.expiresAt <= stockCheckedAt)
+      if (!checkout.expiresAt || checkout.expiresAt <= stockCheckedAt) {
         throw new ConflictException('Checkout expired during stock validation');
+      }
+
       const account = await manager.findOne(WalletAccount, {
         where: { userId: buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (!account || account.balance < amount)
+      if (!account || account.balance < amount) {
         throw new ConflictException('Insufficient verified wallet funds');
-      if (
-        !walletBalanceSchema.safeParse(account.balance + account.heldBalance)
-          .success
-      )
+      }
+      if (!walletBalanceSchema.safeParse(account.balance).success) {
         throw new ConflictException('Wallet balance requires reconciliation');
+      }
+
       account.balance -= amount;
-      account.heldBalance += amount;
       await manager.save(account);
-      return manager.save(
-        WalletCheckoutHold,
-        manager.create(WalletCheckoutHold, {
-          checkoutId,
+
+      const savedDebit = await manager.save(
+        WalletDebit,
+        manager.create(WalletDebit, {
           buyerId,
-          state: WALLET_HOLD_STATE.HELD,
+          checkoutId,
           amount,
           orders,
-          expiresAt: checkout.expiresAt,
-          capturedAt: null,
-          releasedAt: null,
         }),
       );
-    });
-  }
 
-  async findMine(buyerId: string, id: string) {
-    return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      const { hold } = await this.lockHold(manager, buyerId, id);
-      if (hold.state === WALLET_HOLD_STATE.HELD && hold.expiresAt <= now)
-        await releaseWalletHold(manager, hold, now, WALLET_HOLD_STATE.EXPIRED);
-      return hold;
-    });
-  }
-
-  async release(buyerId: string, id: string) {
-    return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      const { hold } = await this.lockHold(manager, buyerId, id);
-      await releaseWalletHold(manager, hold, now, WALLET_HOLD_STATE.RELEASED);
-      return hold;
-    });
-  }
-
-  async confirm(buyerId: string, id: string) {
-    const result = await this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      const { checkout, hold } = await this.lockHold(manager, buyerId, id);
-      if (hold.state === WALLET_HOLD_STATE.CAPTURED) return hold;
-      if (hold.state === WALLET_HOLD_STATE.HELD && hold.expiresAt <= now) {
-        await releaseWalletHold(manager, hold, now, WALLET_HOLD_STATE.EXPIRED);
-        return null;
-      }
-      if (hold.state !== WALLET_HOLD_STATE.HELD)
-        throw new ConflictException('Wallet reservation is no longer active');
-      if (
-        checkout.status !== CHECKOUT_STATUS.HELD ||
-        !checkout.expiresAt ||
-        checkout.expiresAt <= now ||
-        checkout.expiresAt.getTime() !== hold.expiresAt.getTime()
-      )
-        throw new ConflictException('Checkout is no longer active');
-      const stockCheckedAt = await this.validateStock(
+      await this.createOrders(
         manager,
+        buyerId,
         checkout,
-        hold.orders,
+        orders,
+        savedDebit,
+        stockCheckedAt,
       );
-      if (hold.expiresAt <= stockCheckedAt) {
-        await releaseWalletHold(
-          manager,
-          hold,
-          stockCheckedAt,
-          WALLET_HOLD_STATE.EXPIRED,
-        );
-        return null;
-      }
-      const debit = await this.captureHeldFunds(manager, hold, stockCheckedAt);
-      await this.createOrders(manager, hold, checkout, debit, stockCheckedAt);
       const createdOrders = await manager.find(Order, {
         where: { checkoutId: checkout.id },
       });
@@ -293,68 +165,42 @@ export class WalletCheckoutService {
       );
       checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);
+
       const cart = await manager.findOneBy(Cart, { userId: buyerId });
-      if (cart)
+      if (cart) {
         await manager.delete(CartItem, {
           cartId: cart.id,
           productId: In(
-            hold.orders.flatMap((row) =>
-              row.items.map((item) => item.productId),
-            ),
+            orders.flatMap((row) => row.items.map((item) => item.productId)),
           ),
         });
-      return hold;
+      }
+      return savedDebit;
     });
-    if (!result) throw new ConflictException('Wallet reservation expired');
-    return result;
-  }
 
-  private async captureHeldFunds(
-    manager: EntityManager,
-    hold: WalletCheckoutHold,
-    now: Date,
-  ) {
-    const account = await manager.findOneOrFail(WalletAccount, {
-      where: { userId: hold.buyerId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (
-      account.heldBalance < hold.amount ||
-      !walletBalanceSchema.safeParse(account.balance + account.heldBalance)
-        .success
-    )
-      throw new ConflictException('Wallet hold requires reconciliation');
-    account.heldBalance -= hold.amount;
-    await manager.save(account);
-    const debit = await manager.save(
-      WalletDebit,
-      manager.create(WalletDebit, {
-        holdId: hold.id,
-        buyerId: hold.buyerId,
-        checkoutId: hold.checkoutId,
-        amount: hold.amount,
-      }),
-    );
-    hold.state = WALLET_HOLD_STATE.CAPTURED;
-    hold.capturedAt = now;
-    await manager.save(hold);
-    return debit;
+    return {
+      id: debit.id,
+      checkoutId: debit.checkoutId,
+      amount: debit.amount,
+      paidAt: debit.createdAt,
+    };
   }
 
   private async createOrders(
     manager: EntityManager,
-    hold: WalletCheckoutHold,
+    buyerId: string,
     checkout: Checkout,
+    orders: PaymentOrderSnapshot[],
     debit: WalletDebit,
     now: Date,
   ) {
-    for (const snapshot of hold.orders) {
+    for (const snapshot of orders) {
       const order = await manager.save(
         Order,
         manager.create(Order, {
           ...snapshot,
-          checkoutId: hold.checkoutId,
-          buyerId: hold.buyerId,
+          checkoutId: checkout.id,
+          buyerId,
           paymentId: null,
           walletDebitId: debit.id,
           paymentMethod: ORDER_PAYMENT_METHOD.WALLET,
@@ -374,7 +220,7 @@ export class WalletCheckoutService {
         manager.create(OrderEvent, {
           orderId: order.id,
           action: ORDER_EVENT_ACTION.PAID,
-          actorId: hold.buyerId,
+          actorId: buyerId,
           reason: null,
           createdAt: now,
         }),
@@ -406,21 +252,10 @@ export class WalletCheckoutService {
     }
   }
 
-  private async expireDue(manager: EntityManager, buyerId: string, now: Date) {
-    const holds = await manager.find(WalletCheckoutHold, {
-      where: { buyerId, state: WALLET_HOLD_STATE.HELD },
-      order: { id: 'ASC' },
-      lock: { mode: 'pessimistic_write' },
-    });
-    for (const hold of holds)
-      if (hold.expiresAt <= now)
-        await releaseWalletHold(manager, hold, now, WALLET_HOLD_STATE.EXPIRED);
-  }
-
   private async validateStock(
     manager: EntityManager,
     checkout: Checkout,
-    orders: WalletCheckoutHold['orders'],
+    orders: PaymentOrderSnapshot[],
   ) {
     const ids = orders.flatMap((row) =>
       row.items.map((item) => item.productId),
@@ -441,8 +276,9 @@ export class WalletCheckoutService {
           !row.heldUntil ||
           row.heldUntil.getTime() !== checkout.expiresAt?.getTime(),
       )
-    )
+    ) {
       throw new ConflictException('Checkout stock is no longer reserved');
+    }
     const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
     const current = new Date(now);
     const shopIds = [...new Set(orders.map((row) => row.shopId))].sort();
@@ -453,8 +289,9 @@ export class WalletCheckoutService {
           lock: { mode: 'pessimistic_read' },
         })
       : [];
-    if (shops.length !== shopIds.length)
+    if (shops.length !== shopIds.length) {
       throw new NotFoundException('Active shop not found');
+    }
     return current;
   }
 }

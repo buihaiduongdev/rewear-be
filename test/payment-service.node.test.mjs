@@ -19,7 +19,6 @@ class PaymentAttempt {}
 class WalletCredit {}
 class Order {}
 class OrderEvent {}
-class WalletCheckoutHold {}
 class CoinService {
   async consumeCheckoutCoins(_manager, _checkoutId, orders) {
     assert.equal(
@@ -41,7 +40,6 @@ const deps = {
   ...(await load('../src/modules/checkout/constants/checkout.constant.ts')),
   ...(await load('../src/common/constants/money.constant.ts')),
   ...(await load('../src/modules/order/constants/order.constant.ts')),
-  ...(await load('../src/modules/wallet/constants/wallet.constant.ts')),
   ...(await load('../src/modules/event/constants/event-type.constant.ts')),
   OutboxService: class {
     record() {}
@@ -55,7 +53,6 @@ const deps = {
   WalletCredit,
   Order,
   OrderEvent,
-  WalletCheckoutHold,
   CoinService,
   RECONCILIATION_MODE: { EVIDENCE: 'EVIDENCE', SIMULATION: 'SIMULATION' },
   ProductStatus: { HELD: 'HELD', SOLD: 'SOLD' },

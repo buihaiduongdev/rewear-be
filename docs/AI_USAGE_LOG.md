@@ -1655,3 +1655,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 387 test pass), `test:integration` thật với PostgreSQL (26 suite, 156 test pass), `knip` (0 issue), `slop-lint` (giảm từ 22 xuống 19 issue, bỏ vòng `payment <-> wallet`) và smoke test gọi PayOS thật (`createPaymentLink` → `getPaymentLink` → `cancelPaymentLink`).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu còn giữ `verifiedPayosCapture` export trực tiếp trong `PaymentService` (gây vòng phụ thuộc với `WalletService`) và còn 2 chỗ test integration cũ truyền mock rỗng cho `WalletService`; đã tách helper và cập nhật đầy đủ.
 - **Minh chứng:** PR #111, branch `refactor/simplify-payment-module`, commit `0f92a4e`.
+
+### 2026-12-11 — Gộp thanh toán bằng ví thành 1 bước và bỏ bảng WalletCheckoutHold
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ cơ chế thanh toán ví 2 bước (`reserve` → `confirm`/`release`), xóa bảng `WalletCheckoutHold`, cột `heldBalance` trên ví VND và 3 endpoint dư thừa; chuyển `POST /checkouts/:id/payments/wallet` sang trừ ví, ghi `WalletDebit`, tạo đơn và đóng checkout trong 1 transaction duy nhất.
+- **Prompt chính:** Cắt bỏ `WalletCheckoutHold`, cột `heldBalance` trên `WalletAccount`, file `wallet-hold.helper.ts` và 3 API `GET/confirm/release` thừa; gộp thanh toán ví về 1 bước nguyên tử trên `POST /checkouts/:id/payments/wallet`, gỡ các kiểm tra hold ví chéo ở `checkout`, `payment`, `cod` và `dispute`, tách `verifiedWalletCapture` gọn tương đồng `verifiedPayosCapture`, kiểm chứng và mở PR riêng.
+- **Đầu ra AI được sử dụng:** Xóa `wallet-checkout-hold.entity.ts` và `wallet-hold.helper.ts`, lược bỏ `heldBalance` khỏi `WalletAccount`/`WalletService`/`walletViewSchema`, thêm unique `checkoutId` + snapshot `orders` trên `WalletDebit`, viết gọn `WalletCheckoutService.pay`, tách `wallet-capture.helper.ts`, dọn tham chiếu chéo ở `checkout`/`payment`/`cod`/`dispute`, cập nhật kiểm thử và ghi chú đồng bộ Frontend.
+- **Phần tự làm hoặc đã chỉnh sửa:** Chốt chủ trương bỏ cơ chế hold ví 2 bước (vì Rewear chỉ hỗ trợ thanh toán full bằng ví ngay trong cùng DB PostgreSQL) và review kết quả kiểm thử cùng phạm vi thay đổi contract Frontend.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 386 test pass), `test:integration` thật với PostgreSQL cho 4 bộ `wallet-checkout`, `wallet-payout-accounting`, `payment`, `cod` (36/36 pass), `knip` (0 issue) và `slop-lint` (`eslint(complexity)` giảm từ 9 xuống 8).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** Branch `refactor/wallet-one-step-checkout`.

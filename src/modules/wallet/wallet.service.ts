@@ -19,7 +19,7 @@ import {
   walletBalanceSchema,
   type WalletQueryInput,
 } from './schemas/wallet.schema';
-import { verifiedWalletCapture } from './wallet-checkout.service';
+import { verifiedWalletCapture } from './wallet-capture.helper';
 
 @Injectable()
 export class WalletService {
@@ -49,7 +49,6 @@ export class WalletService {
       manager.create(WalletAccount, {
         userId,
         balance: 0,
-        heldBalance: 0,
       })
     );
   }
@@ -89,7 +88,7 @@ export class WalletService {
       return existing;
     }
     const balance = account.balance + refundAmount;
-    if (!walletBalanceSchema.safeParse(balance + account.heldBalance).success)
+    if (!walletBalanceSchema.safeParse(balance).success)
       throw new ConflictException('Wallet balance requires reconciliation');
     const credit = await manager.save(
       WalletCredit,
@@ -135,7 +134,7 @@ export class WalletService {
       return existing;
     }
     const balance = account.balance + input.amount;
-    if (!walletBalanceSchema.safeParse(balance + account.heldBalance).success) {
+    if (!walletBalanceSchema.safeParse(balance).success) {
       throw new ConflictException('Wallet balance requires reconciliation');
     }
     const credit = await manager.save(
@@ -174,7 +173,6 @@ export class WalletService {
     ]);
     return {
       balance: account?.balance ?? 0,
-      heldBalance: account?.heldBalance ?? 0,
       disputeRefunds,
       currency: MONEY_CURRENCY.VND,
       credits,

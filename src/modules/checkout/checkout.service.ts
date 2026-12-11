@@ -16,9 +16,6 @@ import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
-import { WALLET_HOLD_STATE } from '@/modules/wallet/constants/wallet.constant';
-import { WalletCheckoutHold } from '@/modules/wallet/entities';
-import { releaseWalletHold } from '@/modules/wallet/wallet-hold.helper';
 
 import {
   CHECKOUT_EXPIRE_BATCH_SIZE,
@@ -260,12 +257,6 @@ export class CheckoutService {
       ),
     });
     if (hasActiveAttempt) throw new ConflictException(message);
-
-    const hasWalletHold = await manager.existsBy(WalletCheckoutHold, {
-      checkoutId,
-      state: WALLET_HOLD_STATE.HELD,
-    });
-    if (hasWalletHold) throw new ConflictException(message);
   }
 
   async changeAddress(buyerId: string, id: string, addressId: string) {
@@ -460,21 +451,6 @@ export class CheckoutService {
       { reservationId: checkout.id, status: ProductStatus.HELD },
       { status: ProductStatus.ACTIVE, heldUntil: null, reservationId: null },
     );
-    const holds = await manager.find(WalletCheckoutHold, {
-      where: { checkoutId: checkout.id, state: WALLET_HOLD_STATE.HELD },
-      order: { id: 'ASC' },
-      lock: { mode: 'pessimistic_write' },
-    });
-    for (const hold of holds) {
-      await releaseWalletHold(
-        manager,
-        hold,
-        now,
-        status === CHECKOUT_STATUS.EXPIRED
-          ? WALLET_HOLD_STATE.EXPIRED
-          : WALLET_HOLD_STATE.RELEASED,
-      );
-    }
     await this.coinService.releaseCheckoutCoins(manager, checkout.id, now);
     checkout.status = status;
     await manager.save(checkout);

@@ -26,3 +26,8 @@ Danh sách các thay đổi API từ `rewear-be` cần tạo issue cho `rewear-f
 - Gỡ màn Admin xử lý hoàn tiền thanh toán muộn (`GET /admin/payments/refunds`, `POST /admin/payments/refunds/:id/resolve`, `admin-refunds-api.ts`, `use-admin-payment-refunds.ts`) vì webhook PayOS tự cộng thẳng vào ví buyer ngay trong transaction.
 - Cập nhật `PaymentReturnPage.tsx` không đọc `payment.refunds` (dùng thẳng `payment.state === 'REFUNDED'`).
 - Đổi field `paymentRefundId` → `paymentId` trong `wallet-api.ts` (lịch sử `WalletCredit`).
+
+## Gộp thanh toán Ví thành 1 bước, bỏ `WalletCheckoutHold` (`refactor/wallet-one-step-checkout`)
+- `POST /checkouts/:id/payments/wallet` giờ trừ số dư ví, tạo `Order` và chuyển `Checkout` sang `COMPLETED` ngay trong 1 bước (trả về `{ id, checkoutId, amount, paidAt }`).
+- Gỡ 3 API đã xóa khỏi `checkout-payment.api.ts` và luồng checkout FE: `GET /wallet/checkouts/:id`, `POST /wallet/checkouts/:id/confirm`, `POST /wallet/checkouts/:id/release`.
+- Bỏ hiển thị `wallet.heldBalance` ở `WalletPage.tsx` và `wallet-api.ts` (`GET /wallet/mine` chỉ còn trả `balance`).

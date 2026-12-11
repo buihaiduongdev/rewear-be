@@ -36,8 +36,6 @@ import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
-import { WALLET_HOLD_STATE } from '@/modules/wallet/constants/wallet.constant';
-import { WalletCheckoutHold } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
@@ -373,16 +371,6 @@ export class PaymentService {
         'Resolve the previous payment or the three-attempt limit before trying again',
       );
     }
-    if (
-      await manager.existsBy(WalletCheckoutHold, {
-        checkoutId,
-        state: WALLET_HOLD_STATE.HELD,
-      })
-    ) {
-      throw new ConflictException(
-        'Release wallet reservation before choosing PayOS',
-      );
-    }
 
     const orders = await this.paymentPricing.snapshot(manager, checkout, quote);
     const amount = orders.reduce(
@@ -465,10 +453,6 @@ export class PaymentService {
     const expectedIds = attempt.orders.flatMap((order) =>
       order.items.map((item) => item.productId),
     );
-    const hasWalletHold = await manager.existsBy(WalletCheckoutHold, {
-      checkoutId: checkout.id,
-      state: In([WALLET_HOLD_STATE.HELD, WALLET_HOLD_STATE.CAPTURED]),
-    });
     return captureDisposition({
       amount: result.amountPaid,
       expectedAmount: attempt.amount,
@@ -486,7 +470,6 @@ export class PaymentService {
           (sum, row) => sum + (row.coinDiscount ?? 0),
           0,
         ) === (checkout.coinDiscount ?? 0) &&
-        !hasWalletHold &&
         shopsActive &&
         this.ownsProducts(checkout, expectedIds, products),
     });

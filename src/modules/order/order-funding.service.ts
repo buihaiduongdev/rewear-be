@@ -14,7 +14,7 @@ import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { WalletCredit } from '@/modules/wallet/entities';
-import { verifiedWalletCapture } from '@/modules/wallet/wallet-checkout.service';
+import { verifiedWalletCapture } from '@/modules/wallet/wallet-capture.helper';
 
 import { ORDER_PAYMENT_METHOD, ORDER_POLICY } from './constants/order.constant';
 import { Order } from './entities';

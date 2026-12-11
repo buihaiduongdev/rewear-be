@@ -11,14 +11,12 @@ import { DataSource } from 'typeorm';
 import { AppModule } from '@/app.module';
 import { AllExceptionsFilter } from '@/common/filters/all-exception.filter';
 import { TransformInterceptor } from '@/common/interceptors/transform.interceptor';
-import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { DisputeWorker } from '@/modules/dispute/dispute.worker';
 import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
 import { ShopBankAccount } from '@/modules/shop-finance/entities';
 import { User } from '@/modules/user/entities';
-import { WalletCheckoutHold } from '@/modules/wallet/entities';
 
 import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase } from '../support/database';
@@ -53,33 +51,10 @@ describe('Wallet and payout HTTP access and API contracts', () => {
         .sign({ sub: user.id }, { secret: process.env.JWT_ACCESS_SECRET });
   });
   afterAll(async () => app?.close());
-  it('never exposes another buyers wallet reservation and requires login', async () => {
-    const checkout = await db.getRepository(Checkout).save({
-      buyerId: f.buyer.id,
-      requestId: randomUUID(),
-      addressId: randomUUID(),
-      requestedProductIds: [],
-      address: {} as Checkout['address'],
-      status: 'CANCELLED',
-    });
-    const hold = await db.getRepository(WalletCheckoutHold).save({
-      checkoutId: checkout.id,
-      buyerId: f.buyer.id,
-      mode: 'EVIDENCE',
-      state: 'RELEASED',
-      amount: 100,
-      orders: [],
-      expiresAt: new Date(),
-      releasedAt: new Date(),
-    });
-    const url = '/api/wallet/checkouts/' + hold.id;
-    await request(app.getHttpServer()).get(url).expect(401);
+  it('requires authentication to read wallet balance', async () => {
+    await request(app.getHttpServer()).get('/api/wallet/mine').expect(401);
     await request(app.getHttpServer())
-      .get(url)
-      .auth(token(f.owner), { type: 'bearer' })
-      .expect(404);
-    await request(app.getHttpServer())
-      .get(url)
+      .get('/api/wallet/mine')
       .auth(token(f.buyer), { type: 'bearer' })
       .expect(200);
   });

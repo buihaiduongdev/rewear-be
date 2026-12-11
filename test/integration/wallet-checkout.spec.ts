@@ -12,7 +12,6 @@ import { ShippingService } from '@/infrastructure/shipping';
 import { CartService } from '@/modules/cart/cart.service';
 import { Category } from '@/modules/category/entities';
 import { CheckoutService } from '@/modules/checkout/checkout.service';
-import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
@@ -35,10 +34,8 @@ import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
-import { WALLET_HOLD_STATE } from '@/modules/wallet/constants/wallet.constant';
 import {
   WalletAccount,
-  WalletCheckoutHold,
   WalletCredit,
   WalletDebit,
 } from '@/modules/wallet/entities';
@@ -230,11 +227,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
     await coinSelection(buyer.id, checkout.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
+    const payment = await wallet.pay(buyer.id, checkout.id, {
       expectedTotal: 210000,
     });
-    expect(hold.amount).toBe(210000);
-    await wallet.confirm(buyer.id, hold.id);
+    expect(payment.amount).toBe(210000);
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
@@ -314,10 +310,9 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
     await coinSelection(buyer.id, checkout.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
+    await wallet.pay(buyer.id, checkout.id, {
       expectedTotal: 210000,
     });
-    await wallet.confirm(buyer.id, hold.id);
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
@@ -332,7 +327,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 250000, heldBalance: 0 });
+    ).toMatchObject({ balance: 250000 });
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
     ).toMatchObject({ balance: 0, heldBalance: 0 });
@@ -342,10 +337,9 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
     await coinSelection(buyer.id, checkout.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
+    await wallet.pay(buyer.id, checkout.id, {
       expectedTotal: 210000,
     });
-    await wallet.confirm(buyer.id, hold.id);
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
@@ -360,7 +354,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 250000, heldBalance: 0 });
+    ).toMatchObject({ balance: 250000 });
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
     ).toMatchObject({ balance: 0, heldBalance: 0 });
@@ -602,34 +596,30 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     ).toMatchObject({ balance: 0, heldBalance: 20000 });
   });
 
-  it('reserves full verified balance and captures once without extending inventory TTL', async () => {
+  it('deducts full verified balance and creates order once in one step without extending inventory TTL', async () => {
     const { db, buyer, checkout, product } = await fixture();
     await fund(buyer.id);
     const input = {
       expectedTotal: 230000,
     };
-    const hold = await wallet.reserve(buyer.id, checkout.id, input);
+    const [first] = await Promise.all([
+      wallet.pay(buyer.id, checkout.id, input),
+      wallet.pay(buyer.id, checkout.id, input),
+    ]);
     expect(
       await db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 230000 });
-    await expect(wallet.reserve(buyer.id, checkout.id, input)).rejects.toThrow(
-      'existing wallet reservation',
-    );
-    await Promise.all([
-      wallet.confirm(buyer.id, hold.id),
-      wallet.confirm(buyer.id, hold.id),
-    ]);
+    ).toMatchObject({ balance: 0 });
     expect(
-      await db.getRepository(WalletDebit).countBy({ holdId: hold.id }),
+      await db.getRepository(WalletDebit).countBy({ checkoutId: checkout.id }),
     ).toBe(1);
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
     expect(order.paymentMethod).toBe('WALLET');
     expect(
-      order.sellerConfirmBy.getTime() - hold.createdAt.getTime(),
+      order.sellerConfirmBy.getTime() - first.paidAt.getTime(),
     ).toBeGreaterThan(86300000);
     expect(
       (await db.getRepository(Checkout).findOneByOrFail({ id: checkout.id }))
@@ -640,51 +630,11 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         .status,
     ).toBe(ProductStatus.SOLD);
   });
-  it('releases held wallet funds cleanly', async () => {
-    const { db, buyer, checkout } = await fixture();
-    await fund(buyer.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
-      expectedTotal: 230000,
-    });
-    await wallet.release(buyer.id, hold.id);
-    await wallet.release(buyer.id, hold.id);
-    expect(
-      await db
-        .getRepository(WalletAccount)
-        .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({
-      balance: 230000,
-      heldBalance: 0,
-    });
-  });
-  it('commits expiry release before returning an expired-confirm conflict', async () => {
-    const { db, buyer, checkout } = await fixture();
-    await fund(buyer.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
-      expectedTotal: 230000,
-    });
-    await db
-      .getRepository(WalletCheckoutHold)
-      .update(hold.id, { expiresAt: new Date(0) });
-    await expect(wallet.confirm(buyer.id, hold.id)).rejects.toThrow('expired');
-    expect(
-      await db
-        .getRepository(WalletAccount)
-        .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 230000, heldBalance: 0 });
-    expect(
-      (
-        await db
-          .getRepository(WalletCheckoutHold)
-          .findOneByOrFail({ id: hold.id })
-      ).state,
-    ).toBe('EXPIRED');
-  });
-  it('rejects mismatched buyer-confirmed totals before reserving money', async () => {
+  it('rejects mismatched buyer-confirmed totals before debiting money', async () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
     await expect(
-      wallet.reserve(buyer.id, checkout.id, {
+      wallet.pay(buyer.id, checkout.id, {
         expectedTotal: 229999,
       }),
     ).rejects.toThrow('total');
@@ -693,10 +643,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         await db
           .getRepository(WalletAccount)
           .findOneByOrFail({ userId: buyer.id })
-      ).heldBalance,
-    ).toBe(0);
+      ).balance,
+    ).toBe(230000);
   });
-  it('blocks unresolved external payment and refunds a late failed PayOS capture after wallet selection', async () => {
+  it('blocks unresolved external payment and refunds a late failed PayOS capture after wallet payment', async () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
     const payos = new PaymentService(
@@ -716,14 +666,14 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       requestId: randomUUID(),
     });
     await expect(
-      wallet.reserve(buyer.id, checkout.id, {
+      wallet.pay(buyer.id, checkout.id, {
         expectedTotal: 230000,
       }),
     ).rejects.toThrow('Resolve external');
     await db
       .getRepository(PaymentAttempt)
       .update(attempt.id, { state: 'FAILED' });
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
+    await wallet.pay(buyer.id, checkout.id, {
       expectedTotal: 230000,
     });
     const savedAttempt = await db
@@ -747,10 +697,6 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await db.getRepository(WalletCredit).countBy({ paymentId: attempt.id }),
     ).toBe(1);
     expect(
-      await db.getRepository(Order).countBy({ checkoutId: checkout.id }),
-    ).toBe(0);
-    await wallet.confirm(buyer.id, hold.id);
-    expect(
       await db
         .getRepository(Order)
         .countBy({ checkoutId: checkout.id, paymentMethod: 'WALLET' }),
@@ -765,7 +711,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       .update(second.checkout.id, { buyerId: first.buyer.id });
     const results = await Promise.allSettled(
       [first.checkout.id, second.checkout.id].map((id) =>
-        wallet.reserve(first.buyer.id, id, {
+        wallet.pay(first.buyer.id, id, {
           expectedTotal: 230000,
         }),
       ),
@@ -775,15 +721,14 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await first.db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: first.buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 230000 });
+    ).toMatchObject({ balance: 0 });
   });
   it('captured wallet cancellation restores balance once', async () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
+    await wallet.pay(buyer.id, checkout.id, {
       expectedTotal: 230000,
     });
-    await wallet.confirm(buyer.id, hold.id);
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
@@ -798,7 +743,6 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       .getRepository(WalletAccount)
       .findOneByOrFail({ userId: buyer.id });
     expect(account.balance).toBe(230000);
-    expect(account.heldBalance).toBe(0);
     expect(
       await db.getRepository(WalletCredit).countBy({ orderId: order.id }),
     ).toBe(1);
@@ -806,10 +750,9 @@ describe('Wallet full checkout (PostgreSQL)', () => {
   it('captured wallet proves Shop funding and dispute refund funding', async () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
-    const hold = await wallet.reserve(buyer.id, checkout.id, {
+    await wallet.pay(buyer.id, checkout.id, {
       expectedTotal: 230000,
     });
-    await wallet.confirm(buyer.id, hold.id);
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
@@ -849,10 +792,8 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await db.getRepository(ShopLedgerEntry).countBy({ orderId: order.id }),
     ).toBe(1);
     await db.getRepository(Order).update(order.id, {
-      address: {
-        ...order.address,
-        addressLine1: 'Altered address after capture',
-      },
+      shippingFee: order.shippingFee + 1,
+      total: order.total + 1,
     });
     const changed = await db
       .getRepository(Order)
@@ -870,59 +811,4 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       refundFunding(db.manager, inconsistent, new Date(Date.now() + 2000)),
     ).rejects.toThrow('Invalid order money');
   });
-  it.each(['cancel', 'expire'] as const)(
-    'checkout %s restores held money and inventory together',
-    async (action) => {
-      const { db, buyer, checkout, product } = await fixture();
-      await fund(buyer.id);
-      const hold = await wallet.reserve(buyer.id, checkout.id, {
-        expectedTotal: 230000,
-      });
-      const checkouts = new CheckoutService(
-        db.getRepository(Checkout),
-        new CartService(db, {
-          getPublicUrl: (key: string) => `https://public.test/${key}`,
-        } as never),
-        new CoinService(db),
-      );
-      if (action === 'cancel') await checkouts.cancel(buyer.id, checkout.id);
-      else {
-        await db
-          .getRepository(Checkout)
-          .update(checkout.id, { expiresAt: new Date(0) });
-        await checkouts.expire();
-      }
-      expect(
-        (
-          await db
-            .getRepository(WalletCheckoutHold)
-            .findOneByOrFail({ id: hold.id })
-        ).state,
-      ).toBe(
-        action === 'cancel'
-          ? WALLET_HOLD_STATE.RELEASED
-          : WALLET_HOLD_STATE.EXPIRED,
-      );
-      expect(
-        await db
-          .getRepository(WalletAccount)
-          .findOneByOrFail({ userId: buyer.id }),
-      ).toMatchObject({ balance: 230000, heldBalance: 0 });
-      expect(
-        await db.getRepository(Product).findOneByOrFail({ id: product.id }),
-      ).toMatchObject({
-        status: ProductStatus.ACTIVE,
-        reservationId: null,
-        heldUntil: null,
-      });
-      expect(
-        (await db.getRepository(Checkout).findOneByOrFail({ id: checkout.id }))
-          .status,
-      ).toBe(
-        action === 'cancel'
-          ? CHECKOUT_STATUS.CANCELLED
-          : CHECKOUT_STATUS.EXPIRED,
-      );
-    },
-  );
 });
