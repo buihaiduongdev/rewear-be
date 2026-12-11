@@ -222,28 +222,7 @@ export class DisputeReturnService {
     data: ReturnLabelInput,
   ) {
     if (data.waybillCode) {
-      const row = await manager.findOneByOrFail(DisputeReturn, { id });
-      if (!row.labelCode && row.ghnBookingShopId !== null) {
-        let canceledWaybill = row.ghnCanceledWaybillCode;
-        if (!canceledWaybill) {
-          const known = await this.findKnownGhnReturn(
-            manager,
-            id,
-            row.ghnBookingShopId,
-          );
-          if (known?.status === SHIPMENT_STATUS.CANCEL) {
-            canceledWaybill = known.orderCode;
-          }
-        }
-        if (!canceledWaybill) {
-          throw new ConflictException(
-            'A GHN booking was started. Retry GHN booking to recover the tracking code.',
-          );
-        }
-        if (data.waybillCode === canceledWaybill) {
-          throw new ConflictException(GHN_RETURN_CANCELED);
-        }
-      }
+      await this.assertManualWaybillAllowed(manager, id, data.waybillCode);
       return this.installLabel(
         manager,
         adminId,
@@ -266,6 +245,35 @@ export class DisputeReturnService {
       known?.orderCode ??
       (await this.shippingService.create(payload, accountId)).orderCode;
     return this.installLabel(manager, adminId, id, waybill, data.instructions);
+  }
+
+  private async assertManualWaybillAllowed(
+    manager: EntityManager,
+    id: string,
+    waybillCode: string,
+  ) {
+    const row = await manager.findOneByOrFail(DisputeReturn, { id });
+    if (!row.labelCode && row.ghnBookingShopId !== null) {
+      let canceledWaybill = row.ghnCanceledWaybillCode;
+      if (!canceledWaybill) {
+        const known = await this.findKnownGhnReturn(
+          manager,
+          id,
+          row.ghnBookingShopId,
+        );
+        if (known?.status === SHIPMENT_STATUS.CANCEL) {
+          canceledWaybill = known.orderCode;
+        }
+      }
+      if (!canceledWaybill) {
+        throw new ConflictException(
+          'A GHN booking was started. Retry GHN booking to recover the tracking code.',
+        );
+      }
+      if (waybillCode === canceledWaybill) {
+        throw new ConflictException(GHN_RETURN_CANCELED);
+      }
+    }
   }
 
   private async findKnownGhnReturn(
