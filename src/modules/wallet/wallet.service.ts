@@ -10,7 +10,7 @@ import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
-import { verifiedPayosCapture } from '@/modules/payment/payment.service';
+import { verifiedPayosCapture } from '@/modules/payment/payment-capture.helper';
 
 import { WALLET_CREDIT_REASON } from './constants/wallet.constant';
 import { WalletAccount, WalletCredit } from './entities';
@@ -96,7 +96,7 @@ export class WalletService {
       manager.create(WalletCredit, {
         userId: order.buyerId,
         orderId: order.id,
-        paymentRefundId: null,
+        paymentId: null,
         amount: refundAmount,
         reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
       }),
@@ -110,7 +110,7 @@ export class WalletService {
     manager: EntityManager,
     input: {
       userId: string;
-      paymentRefundId: string;
+      paymentId: string;
       amount: number;
     },
   ) {
@@ -123,7 +123,7 @@ export class WalletService {
     }
     const account = await this.lockOrCreateAccount(manager, input.userId);
     const existing = await manager.findOneBy(WalletCredit, {
-      paymentRefundId: input.paymentRefundId,
+      paymentId: input.paymentId,
     });
     if (existing) {
       if (
@@ -143,7 +143,7 @@ export class WalletService {
       manager.create(WalletCredit, {
         userId: input.userId,
         orderId: null,
-        paymentRefundId: input.paymentRefundId,
+        paymentId: input.paymentId,
         amount: input.amount,
         reason: WALLET_CREDIT_REASON.LATE_PAYMENT_REFUND,
       }),

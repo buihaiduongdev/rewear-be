@@ -25,7 +25,7 @@ import { ProductModeration } from '@/modules/moderation/entities';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
-import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
+import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { Product } from '@/modules/product/entities';
@@ -742,9 +742,9 @@ describe('Wallet full checkout (PostgreSQL)', () => {
           .getRepository(PaymentAttempt)
           .findOneByOrFail({ id: attempt.id })
       ).state,
-    ).toBe('REFUND_REQUIRED');
+    ).toBe('REFUNDED');
     expect(
-      await db.getRepository(PaymentRefund).countBy({ paymentId: attempt.id }),
+      await db.getRepository(WalletCredit).countBy({ paymentId: attempt.id }),
     ).toBe(1);
     expect(
       await db.getRepository(Order).countBy({ checkoutId: checkout.id }),

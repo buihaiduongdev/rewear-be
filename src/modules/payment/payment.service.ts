@@ -15,7 +15,6 @@ import { DataSource, EntityManager, In } from 'typeorm';
 import { MAX_VND_AMOUNT } from '@/common/constants/money.constant';
 import {
   generatePayosOrderCode,
-  isIncludedInAggregateTransId,
   PaymentGatewayService,
   type PaymentLinkResult,
   type PaymentWebhookResult,
@@ -42,6 +41,7 @@ import { WalletCheckoutHold } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
+  ACTIVE_ATTEMPT_STATES,
   PAYMENT_ATTEMPT_STATE,
   PAYMENT_CAPTURE_DISPOSITION,
   PAYMENT_MAX_AMOUNT,
@@ -49,12 +49,10 @@ import {
   PAYMENT_PROVIDER,
   PAYMENT_PROVIDER_OUTCOME,
   PAYMENT_QUERY_LEASE_MS,
-  PAYMENT_REFUND_REASON,
-  PAYMENT_REFUND_RESOLUTION,
-  PAYMENT_REFUND_STATE,
   PAYOS_STATUS,
+  SETTLED_ATTEMPT_STATES,
 } from './constants/payment.constant';
-import { PaymentAttempt, PaymentRefund } from './entities';
+import { PaymentAttempt } from './entities';
 import { PaymentPricing } from './payment.pricing';
 import {
   canStartAttempt,
@@ -63,66 +61,9 @@ import {
   providerOutcome,
 } from './policies/payment.policy';
 import type {
-  AdminPaymentRefundQuery,
   CreatePaymentInput,
   PaymentProvider,
-  ResolvePaymentRefundInput,
 } from './schemas/payment.schema';
-
-/** Persisted provider capture and immutable order snapshots authorize money, never order fields alone. */
-export async function verifiedPayosCapture(
-  manager: EntityManager,
-  order: Order,
-) {
-  if (order.paymentMethod !== ORDER_PAYMENT_METHOD.PAYOS || !order.paymentId)
-    return null;
-  const payment = await manager.findOneBy(PaymentAttempt, {
-    id: order.paymentId,
-  });
-  if (!payment) return null;
-  const checkout = await manager.findOneBy(Checkout, {
-    id: payment.checkoutId,
-  });
-  const snapshot = payment.orders.find(
-    (row) => row.checkoutOrderId === order.checkoutOrderId,
-  );
-  const refunded = await manager.existsBy(PaymentRefund, {
-    paymentId: payment.id,
-    providerTransId: payment.providerTransId ?? '',
-  });
-  const total = payment.orders.reduce(
-    (sum, row) =>
-      sum + row.subtotal + row.shippingFee - (row.coinDiscount ?? 0),
-    0,
-  );
-  const captureMatches =
-    payment.state === PAYMENT_ATTEMPT_STATE.PAID &&
-    Boolean(payment.providerTransId) &&
-    payment.paidAt &&
-    payment.capturedAmount === payment.amount &&
-    Number.isSafeInteger(payment.amount) &&
-    payment.amount > 0 &&
-    payment.amount === total &&
-    !refunded &&
-    payment.buyerId === order.buyerId &&
-    payment.checkoutId === order.checkoutId &&
-    checkout?.status === CHECKOUT_STATUS.COMPLETED &&
-    checkout.buyerId === order.buyerId &&
-    (!order.deliveryObservedAt || payment.paidAt <= order.deliveryObservedAt);
-  const snapshotMatches =
-    snapshot &&
-    order.commissionBasisPoints ===
-      ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS &&
-    snapshot.shopId === order.shopId &&
-    snapshot.subtotal === order.subtotal &&
-    snapshot.shippingFee === order.shippingFee &&
-    (snapshot.coinDiscount ?? 0) === (order.coinDiscount ?? 0) &&
-    order.total ===
-      order.subtotal + order.shippingFee - (order.coinDiscount ?? 0) &&
-    JSON.stringify(snapshot.items) === JSON.stringify(order.items) &&
-    JSON.stringify(snapshot.address) === JSON.stringify(order.address);
-  return captureMatches && snapshotMatches ? payment : null;
-}
 
 @Injectable()
 export class PaymentService {
@@ -136,11 +77,6 @@ export class PaymentService {
     private readonly walletService: WalletService,
   ) {}
 
-  private async now(manager: EntityManager): Promise<Date> {
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-    return new Date(now);
-  }
-
   async create(
     buyerId: string,
     checkoutId: string,
@@ -153,8 +89,9 @@ export class PaymentService {
       requestId,
     });
     if (existing) return this.findMine(buyerId, existing.id);
+
     const quote = await this.paymentPricing.quote(buyerId, checkoutId);
-    const prepared = await this.db.transaction(async (manager) =>
+    const prepared = await this.db.transaction((manager) =>
       this.prepareAttempt(
         manager,
         buyerId,
@@ -165,24 +102,21 @@ export class PaymentService {
       ),
     );
     if (!prepared.send) return this.findMine(buyerId, prepared.attempt.id);
-    const attempt = prepared.attempt;
-    const orderCode = Number(attempt.providerOrderCode);
-    const expiredAt = Math.floor(prepared.expiresAt.getTime() / 1000);
+
+    const { attempt, expiresAt } = prepared;
     try {
-      const created = await this.createPayosLink(attempt, orderCode, expiredAt);
+      const created = await this.paymentGateway.createPaymentLink({
+        orderCode: Number(attempt.providerOrderCode),
+        amount: attempt.amount,
+        description: `RW ${attempt.id.slice(0, 8).toUpperCase()}`,
+        expiredAt: Math.floor(expiresAt.getTime() / 1000),
+      });
       await this.db.transaction(async (manager) => {
         const current = await manager.findOneOrFail(PaymentAttempt, {
           where: { id: attempt.id },
           lock: { mode: 'pessimistic_write' },
         });
-        const attemptIsResolved = !(
-          [
-            PAYMENT_ATTEMPT_STATE.CREATING,
-            PAYMENT_ATTEMPT_STATE.PENDING,
-            PAYMENT_ATTEMPT_STATE.UNKNOWN,
-          ] as readonly string[]
-        ).includes(current.state);
-        if (attemptIsResolved) return;
+        if (!ACTIVE_ATTEMPT_STATES.includes(current.state)) return;
         const outcome = providerOutcome(created.status);
         current.state =
           created.status === PAYOS_STATUS.PENDING ||
@@ -192,7 +126,7 @@ export class PaymentService {
               ? PAYMENT_ATTEMPT_STATE.FAILED
               : PAYMENT_ATTEMPT_STATE.UNKNOWN;
         current.providerStatus = created.status;
-        current.payUrl = created.payUrl;
+        current.payUrl = created.checkoutUrl ?? null;
         await manager.save(current);
       });
     } catch {
@@ -206,155 +140,10 @@ export class PaymentService {
     return this.findMine(buyerId, attempt.id);
   }
 
-  private async createPayosLink(
-    attempt: PaymentAttempt,
-    orderCode: number,
-    expiredAt: number,
-  ) {
-    const result = await this.paymentGateway.createPaymentLink({
-      orderCode,
-      amount: attempt.amount,
-      description: `RW ${attempt.id.slice(0, 8).toUpperCase()}`,
-      expiredAt,
-    });
-    return {
-      status: result.status,
-      payUrl: result.checkoutUrl ?? null,
-    };
-  }
-
-  private async prepareAttempt(
-    manager: EntityManager,
-    buyerId: string,
-    checkoutId: string,
-    requestId: string,
-    quote: Awaited<ReturnType<PaymentPricing['quote']>>,
-    provider: PaymentProvider,
-  ) {
-    const now = await this.now(manager);
-    const checkout = await manager.findOneOrFail(Checkout, {
-      where: { id: checkoutId, buyerId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const attempts = await manager.find(PaymentAttempt, {
-      where: { checkoutId },
-      order: { createdAt: 'ASC', id: 'ASC' },
-    });
-    const previous = attempts.find((item) => item.requestId === requestId);
-    if (previous) {
-      return {
-        attempt: previous,
-        send: false,
-        expiresAt: checkout.expiresAt ?? now,
-      };
-    }
-    const expiresAt = checkout.expiresAt;
-    if (
-      checkout.status !== CHECKOUT_STATUS.HELD ||
-      !expiresAt ||
-      expiresAt <= now
-    )
-      throw new ConflictException('An active checkout is required');
-    if (!canStartAttempt(attempts.map((item) => item.state)))
-      throw new ConflictException(
-        'Resolve the previous payment or the three-attempt limit before trying again',
-      );
-    if (
-      await manager.existsBy(WalletCheckoutHold, {
-        checkoutId,
-        state: WALLET_HOLD_STATE.HELD,
-      })
-    )
-      throw new ConflictException(
-        'Release wallet reservation before choosing PayOS',
-      );
-    const orders = await this.paymentPricing.snapshot(manager, checkout, quote);
-    const amount = orders.reduce(
-      (sum, order) =>
-        sum + order.subtotal + order.shippingFee - (order.coinDiscount ?? 0),
-      0,
-    );
-    if (
-      !Number.isSafeInteger(amount) ||
-      amount < PAYMENT_MIN_AMOUNT ||
-      amount > PAYMENT_MAX_AMOUNT
-    )
-      throw new ConflictException('Checkout total is outside PayOS limits');
-    const products = await this.lockProducts(manager, checkout);
-    if (
-      !this.ownsProducts(
-        checkout,
-        orders.flatMap((order) => order.items.map((item) => item.productId)),
-        products,
-      )
-    )
-      throw new ConflictException('Checkout stock is no longer reserved');
-    const shopIds = [...new Set(orders.map((order) => order.shopId))].sort();
-    const shops = shopIds.length
-      ? await manager.find(Shop, {
-          where: { id: In(shopIds), status: ShopStatus.ACTIVE },
-          order: { id: 'ASC' },
-          lock: { mode: 'pessimistic_read' },
-        })
-      : [];
-    if (shops.length !== shopIds.length)
-      throw new NotFoundException('Active shop not found');
-    const attempt = await this.savePreparedAttempt(
-      manager,
-      buyerId,
-      checkoutId,
-      requestId,
-      provider,
-      amount,
-      orders,
-      now,
-      expiresAt,
-    );
-    return { attempt, send: true, expiresAt };
-  }
-
-  private savePreparedAttempt(
-    manager: EntityManager,
-    buyerId: string,
-    checkoutId: string,
-    requestId: string,
-    provider: PaymentProvider,
-    amount: number,
-    orders: PaymentAttempt['orders'],
-    now: Date,
-    expiresAt: Date,
-  ) {
-    return manager.save(
-      PaymentAttempt,
-      manager.create(PaymentAttempt, {
-        id: randomUUID(),
-        provider,
-        checkoutId,
-        buyerId,
-        requestId,
-        providerOrderCode: String(generatePayosOrderCode()),
-        amount,
-        orders,
-        state: PAYMENT_ATTEMPT_STATE.CREATING,
-        payUrl: null,
-        providerTransId: null,
-        providerStatus: null,
-        capturedAmount: null,
-        paidAt: null,
-        nextQueryAt: new Date(
-          firstReconciliationAt(now.getTime(), expiresAt.getTime()),
-        ),
-      }),
-    );
-  }
-
   async findMine(buyerId: string, id: string) {
     const attempt = await this.db
       .getRepository(PaymentAttempt)
       .findOneByOrFail({ id, buyerId });
-    const refunds = await this.db
-      .getRepository(PaymentRefund)
-      .find({ where: { paymentId: id }, order: { createdAt: 'ASC' } });
     return {
       id,
       checkoutId: attempt.checkoutId,
@@ -364,11 +153,6 @@ export class PaymentService {
       payUrl:
         attempt.state === PAYMENT_ATTEMPT_STATE.PENDING ? attempt.payUrl : null,
       paidAt: attempt.paidAt,
-      refunds: refunds.map((refund) => ({
-        id: refund.id,
-        amount: refund.amount,
-        state: refund.state,
-      })),
     };
   }
 
@@ -409,52 +193,42 @@ export class PaymentService {
   }
 
   async queryAttempt(id: string) {
-    const target = await this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
+    const orderCode = await this.db.transaction(async (manager) => {
+      const [{ now: ts }] = await manager.query(
+        'SELECT clock_timestamp() AS now',
+      );
+      const now = new Date(ts);
       const attempt = await manager.findOneOrFail(PaymentAttempt, {
         where: { id },
         lock: { mode: 'pessimistic_write' },
       });
-      const orderCode = attempt.providerOrderCode;
-      const attemptCannotBeQueried =
-        !orderCode ||
-        !(
-          [
-            PAYMENT_ATTEMPT_STATE.CREATING,
-            PAYMENT_ATTEMPT_STATE.PENDING,
-            PAYMENT_ATTEMPT_STATE.UNKNOWN,
-          ] as readonly string[]
-        ).includes(attempt.state) ||
-        attempt.nextQueryAt > now;
-      if (attemptCannotBeQueried || !orderCode) return null;
+      if (
+        !attempt.providerOrderCode ||
+        !ACTIVE_ATTEMPT_STATES.includes(attempt.state) ||
+        attempt.nextQueryAt > now
+      ) {
+        return null;
+      }
       attempt.nextQueryAt = new Date(now.getTime() + PAYMENT_QUERY_LEASE_MS);
       await manager.save(attempt);
-      return {
-        provider: attempt.provider ?? PAYMENT_PROVIDER.PAYOS,
-        orderCode,
-        requestId: attempt.requestId,
-      };
+      return Number(attempt.providerOrderCode);
     });
-    if (!target) return;
+    if (orderCode === null) return;
 
-    const result = await this.queryPayosAttempt(Number(target.orderCode));
-    if (result) {
-      await this.applyResult(id, result);
-    }
-  }
-
-  private async queryPayosAttempt(orderCode: number) {
     try {
-      return await this.paymentGateway.getPaymentLink(orderCode);
+      const result = await this.paymentGateway.getPaymentLink(orderCode);
+      await this.applyResult(id, result);
     } catch {
-      /* Keep durable unknown state and lease. */
-      return null;
+      /* Keep durable unknown state and lease for next retry. */
     }
   }
 
   async applyResult(id: string, result: PaymentLinkResult) {
     await this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
+      const [{ now: ts }] = await manager.query(
+        'SELECT clock_timestamp() AS now',
+      );
+      const now = new Date(ts);
       const attempt = await manager.findOneOrFail(PaymentAttempt, {
         where: { id },
         lock: { mode: 'pessimistic_write' },
@@ -465,50 +239,13 @@ export class PaymentService {
       ) {
         throw new UnauthorizedException('PayOS order reference mismatch');
       }
-      const providerTransId = result.providerTransId?.trim() || '';
-      const hasCapturedFunds =
-        result.status === PAYOS_STATUS.PAID ||
-        (result.amountPaid > 0 &&
-          (providerOutcome(result.status) === PAYMENT_PROVIDER_OUTCOME.FAILED ||
-            result.status === PAYOS_STATUS.UNDERPAID));
-      const attemptIsSettled = (
-        [
-          PAYMENT_ATTEMPT_STATE.PAID,
-          PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED,
-          PAYMENT_ATTEMPT_STATE.REFUNDED,
-        ] as readonly string[]
-      ).includes(attempt.state);
-      if (attemptIsSettled) {
-        if (
-          hasCapturedFunds &&
-          providerTransId &&
-          attempt.providerTransId !== providerTransId &&
-          !isIncludedInAggregateTransId(
-            attempt.providerTransId,
-            providerTransId,
-          )
-        ) {
-          const outstanding = await this.queueResultRefunds(
-            manager,
-            id,
-            result,
-            now,
-          );
-          if (attempt.state === PAYMENT_ATTEMPT_STATE.REFUNDED && outstanding) {
-            attempt.state = PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED;
-            await manager.save(attempt);
-          }
-        }
-        return;
-      }
+      if (SETTLED_ATTEMPT_STATES.includes(attempt.state)) return;
+
       const checkout = await manager.findOneOrFail(Checkout, {
         where: { id: attempt.checkoutId },
         lock: { mode: 'pessimistic_write' },
       });
       const products = await this.lockProducts(manager, checkout);
-      const expectedIds = attempt.orders.flatMap((order) =>
-        order.items.map((item) => item.productId),
-      );
       const outcome = await this.captureOutcome(
         manager,
         attempt,
@@ -518,39 +255,24 @@ export class PaymentService {
         now,
       );
       attempt.providerStatus = result.status;
-      if (outcome === PAYMENT_CAPTURE_DISPOSITION.FAILED)
+
+      if (outcome === PAYMENT_CAPTURE_DISPOSITION.FAILED) {
         attempt.state = PAYMENT_ATTEMPT_STATE.FAILED;
-      else if (outcome === PAYMENT_CAPTURE_DISPOSITION.UNKNOWN) {
-        if (attempt.state !== PAYMENT_ATTEMPT_STATE.FAILED)
+      } else if (outcome === PAYMENT_CAPTURE_DISPOSITION.UNKNOWN) {
+        if (attempt.state !== PAYMENT_ATTEMPT_STATE.FAILED) {
           attempt.state = PAYMENT_ATTEMPT_STATE.UNKNOWN;
-      } else {
-        if (
-          !providerTransId ||
-          !Number.isSafeInteger(result.amountPaid) ||
-          result.amountPaid <= 0 ||
-          result.amountPaid > MAX_VND_AMOUNT
-        )
-          throw new ConflictException(
-            'Invalid captured funds require reconciliation',
-          );
-        attempt.providerTransId = providerTransId;
-        attempt.capturedAmount = result.amountPaid;
-        attempt.paidAt = now;
-        if (outcome === PAYMENT_CAPTURE_DISPOSITION.REFUND) {
-          attempt.state = PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED;
-          await this.queueResultRefunds(manager, id, result, now);
-        } else {
-          attempt.state = PAYMENT_ATTEMPT_STATE.PAID;
-          await manager.save(attempt);
-          await this.fulfilCapturedCheckout(
-            manager,
-            attempt,
-            checkout,
-            expectedIds,
-            now,
-          );
         }
+      } else {
+        await this.settleCapturedAttempt(
+          manager,
+          attempt,
+          checkout,
+          result,
+          outcome,
+          now,
+        );
       }
+
       const remaining = (checkout.expiresAt?.getTime() ?? 0) - now.getTime();
       attempt.nextQueryAt = new Date(
         now.getTime() +
@@ -558,6 +280,165 @@ export class PaymentService {
       );
       await manager.save(attempt);
     });
+  }
+
+  private async settleCapturedAttempt(
+    manager: EntityManager,
+    attempt: PaymentAttempt,
+    checkout: Checkout,
+    result: PaymentLinkResult,
+    outcome:
+      | typeof PAYMENT_CAPTURE_DISPOSITION.SETTLE
+      | typeof PAYMENT_CAPTURE_DISPOSITION.REFUND,
+    now: Date,
+  ) {
+    const providerTransId = result.providerTransId?.trim() || '';
+    if (
+      !providerTransId ||
+      !Number.isSafeInteger(result.amountPaid) ||
+      result.amountPaid <= 0 ||
+      result.amountPaid > MAX_VND_AMOUNT
+    ) {
+      throw new ConflictException(
+        'Invalid captured funds require reconciliation',
+      );
+    }
+    attempt.providerTransId = providerTransId;
+    attempt.capturedAmount = result.amountPaid;
+    attempt.paidAt = now;
+
+    if (outcome === PAYMENT_CAPTURE_DISPOSITION.REFUND) {
+      await this.walletService.creditLatePaymentRefund(manager, {
+        userId: attempt.buyerId,
+        paymentId: attempt.id,
+        amount: result.amountPaid,
+      });
+      attempt.state = PAYMENT_ATTEMPT_STATE.REFUNDED;
+      return;
+    }
+
+    attempt.state = PAYMENT_ATTEMPT_STATE.PAID;
+    await manager.save(attempt);
+    const expectedIds = attempt.orders.flatMap((order) =>
+      order.items.map((item) => item.productId),
+    );
+    await this.fulfilCapturedCheckout(
+      manager,
+      attempt,
+      checkout,
+      expectedIds,
+      now,
+    );
+  }
+
+  private async prepareAttempt(
+    manager: EntityManager,
+    buyerId: string,
+    checkoutId: string,
+    requestId: string,
+    quote: Awaited<ReturnType<PaymentPricing['quote']>>,
+    provider: PaymentProvider,
+  ) {
+    const [{ now: ts }] = await manager.query(
+      'SELECT clock_timestamp() AS now',
+    );
+    const now = new Date(ts);
+    const checkout = await manager.findOneOrFail(Checkout, {
+      where: { id: checkoutId, buyerId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    const attempts = await manager.find(PaymentAttempt, {
+      where: { checkoutId },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    const previous = attempts.find((item) => item.requestId === requestId);
+    if (previous) {
+      return {
+        attempt: previous,
+        send: false,
+        expiresAt: checkout.expiresAt ?? now,
+      };
+    }
+
+    const expiresAt = checkout.expiresAt;
+    if (
+      checkout.status !== CHECKOUT_STATUS.HELD ||
+      !expiresAt ||
+      expiresAt <= now
+    ) {
+      throw new ConflictException('An active checkout is required');
+    }
+    if (!canStartAttempt(attempts.map((item) => item.state))) {
+      throw new ConflictException(
+        'Resolve the previous payment or the three-attempt limit before trying again',
+      );
+    }
+    if (
+      await manager.existsBy(WalletCheckoutHold, {
+        checkoutId,
+        state: WALLET_HOLD_STATE.HELD,
+      })
+    ) {
+      throw new ConflictException(
+        'Release wallet reservation before choosing PayOS',
+      );
+    }
+
+    const orders = await this.paymentPricing.snapshot(manager, checkout, quote);
+    const amount = orders.reduce(
+      (sum, order) =>
+        sum + order.subtotal + order.shippingFee - (order.coinDiscount ?? 0),
+      0,
+    );
+    if (
+      !Number.isSafeInteger(amount) ||
+      amount < PAYMENT_MIN_AMOUNT ||
+      amount > PAYMENT_MAX_AMOUNT
+    ) {
+      throw new ConflictException('Checkout total is outside PayOS limits');
+    }
+    const products = await this.lockProducts(manager, checkout);
+    const expectedIds = orders.flatMap((order) =>
+      order.items.map((item) => item.productId),
+    );
+    if (!this.ownsProducts(checkout, expectedIds, products)) {
+      throw new ConflictException('Checkout stock is no longer reserved');
+    }
+    const shopIds = [...new Set(orders.map((order) => order.shopId))].sort();
+    const shops = shopIds.length
+      ? await manager.find(Shop, {
+          where: { id: In(shopIds), status: ShopStatus.ACTIVE },
+          order: { id: 'ASC' },
+          lock: { mode: 'pessimistic_read' },
+        })
+      : [];
+    if (shops.length !== shopIds.length) {
+      throw new NotFoundException('Active shop not found');
+    }
+
+    const attempt = await manager.save(
+      PaymentAttempt,
+      manager.create(PaymentAttempt, {
+        id: randomUUID(),
+        provider,
+        checkoutId,
+        buyerId,
+        requestId,
+        providerOrderCode: String(generatePayosOrderCode()),
+        amount,
+        orders,
+        state: PAYMENT_ATTEMPT_STATE.CREATING,
+        payUrl: null,
+        providerTransId: null,
+        providerStatus: null,
+        capturedAmount: null,
+        paidAt: null,
+        nextQueryAt: new Date(
+          firstReconciliationAt(now.getTime(), expiresAt.getTime()),
+        ),
+      }),
+    );
+    return { attempt, send: true, expiresAt };
   }
 
   private async captureOutcome(
@@ -619,8 +500,67 @@ export class PaymentService {
     now: Date,
   ) {
     for (const snapshot of attempt.orders) {
-      await this.createCapturedOrder(manager, attempt, checkout, snapshot, now);
+      const order = await manager.save(
+        manager.create(Order, {
+          checkoutOrderId: snapshot.checkoutOrderId,
+          checkoutId: checkout.id,
+          paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
+          paymentId: attempt.id,
+          buyerId: attempt.buyerId,
+          shopId: snapshot.shopId,
+          shopName: snapshot.shopName,
+          subtotal: snapshot.subtotal,
+          shippingFee: snapshot.shippingFee,
+          coinDiscount: snapshot.coinDiscount ?? 0,
+          total:
+            snapshot.subtotal +
+            snapshot.shippingFee -
+            (snapshot.coinDiscount ?? 0),
+          address: snapshot.address,
+          items: snapshot.items,
+          status: ORDER_STATUS.PENDING,
+          commissionBasisPoints: ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS,
+          sellerConfirmBy: new Date(
+            now.getTime() + ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS,
+          ),
+        }),
+      );
+      await manager.save(
+        OrderEvent,
+        manager.create(OrderEvent, {
+          orderId: order.id,
+          action: ORDER_EVENT_ACTION.PAID,
+          actorId: null,
+          reason: null,
+          createdAt: now,
+        }),
+      );
+      await this.outboxService.record(manager, {
+        eventType: EVENT_TYPES.ORDER_CREATED,
+        resourceId: order.id,
+        payload: {
+          orderId: order.id,
+          buyerId: order.buyerId,
+          shopId: order.shopId,
+        },
+      });
+      await manager.update(
+        Product,
+        {
+          id: In(snapshot.items.map((item) => item.productId)),
+          reservationId: checkout.id,
+          status: ProductStatus.HELD,
+        },
+        {
+          status: ProductStatus.SOLD,
+          heldUntil: null,
+          reservationId: null,
+          soldOrderId: order.id,
+          soldAt: now,
+        },
+      );
     }
+
     const createdOrders = await manager.find(Order, {
       where: { checkoutId: checkout.id },
     });
@@ -635,247 +575,17 @@ export class PaymentService {
     const cart = await manager.findOneBy(Cart, {
       userId: attempt.buyerId,
     });
-    if (cart)
+    if (cart) {
       await manager.delete(CartItem, {
         cartId: cart.id,
         productId: In(expectedIds),
       });
-  }
-
-  private async createCapturedOrder(
-    manager: EntityManager,
-    attempt: PaymentAttempt,
-    checkout: Checkout,
-    snapshot: PaymentAttempt['orders'][number],
-    now: Date,
-  ) {
-    const {
-      checkoutOrderId,
-      shopId,
-      shopName,
-      subtotal,
-      shippingFee,
-      address,
-      items,
-    } = snapshot;
-    const order = await manager.save(
-      manager.create(Order, {
-        checkoutOrderId,
-        checkoutId: checkout.id,
-        paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
-        paymentId: attempt.id,
-        buyerId: attempt.buyerId,
-        shopId,
-        shopName,
-        subtotal,
-        shippingFee,
-        coinDiscount: snapshot.coinDiscount ?? 0,
-        total: subtotal + shippingFee - (snapshot.coinDiscount ?? 0),
-        address,
-        items,
-        status: ORDER_STATUS.PENDING,
-        commissionBasisPoints: ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS,
-        sellerConfirmBy: new Date(
-          now.getTime() + ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS,
-        ),
-      }),
-    );
-    await manager.save(
-      OrderEvent,
-      manager.create(OrderEvent, {
-        orderId: order.id,
-        action: ORDER_EVENT_ACTION.PAID,
-        actorId: null,
-        reason: null,
-        createdAt: now,
-      }),
-    );
-    await this.outboxService.record(manager, {
-      eventType: EVENT_TYPES.ORDER_CREATED,
-      resourceId: order.id,
-      payload: {
-        orderId: order.id,
-        buyerId: order.buyerId,
-        shopId: order.shopId,
-      },
-    });
-    await manager.update(
-      Product,
-      {
-        id: In(items.map((item) => item.productId)),
-        reservationId: checkout.id,
-        status: ProductStatus.HELD,
-      },
-      {
-        status: ProductStatus.SOLD,
-        heldUntil: null,
-        reservationId: null,
-        soldOrderId: order.id,
-        soldAt: now,
-      },
-    );
-  }
-
-  private async queueResultRefunds(
-    manager: EntityManager,
-    paymentId: string,
-    result: PaymentLinkResult,
-    now: Date,
-  ) {
-    const parts =
-      result.transactions && result.transactions.length > 1
-        ? result.transactions.map((tx) => ({
-            ...result,
-            amountPaid: tx.amount,
-            providerTransId: tx.providerTransId,
-          }))
-        : [result];
-    let outstanding = false;
-    for (const part of parts) {
-      if (await this.queueRefund(manager, paymentId, part, now)) {
-        outstanding = true;
-      }
     }
-    return outstanding;
-  }
-
-  private async queueRefund(
-    manager: EntityManager,
-    paymentId: string,
-    result: PaymentLinkResult,
-    now: Date,
-  ) {
-    const providerTransId = result.providerTransId?.trim() || '';
-    if (
-      !providerTransId ||
-      !Number.isSafeInteger(result.amountPaid) ||
-      result.amountPaid <= 0 ||
-      result.amountPaid > MAX_VND_AMOUNT
-    )
-      throw new ConflictException(
-        'Invalid captured funds require reconciliation',
-      );
-    const previous = await manager.findOneBy(PaymentRefund, {
-      providerTransId,
-    });
-    if (previous) {
-      if (
-        previous.paymentId !== paymentId ||
-        previous.amount !== result.amountPaid
-      )
-        throw new ConflictException(
-          'Conflicting capture requires reconciliation',
-        );
-      return previous.state !== PAYMENT_REFUND_STATE.COMPLETED;
-    }
-    await manager.save(
-      PaymentRefund,
-      manager.create(PaymentRefund, {
-        paymentId,
-        providerTransId,
-        amount: result.amountPaid,
-        reason: PAYMENT_REFUND_REASON.LATE_OR_INVALID_CAPTURE,
-        state: PAYMENT_REFUND_STATE.QUEUED,
-        nextQueryAt: now,
-        alertedAt: null,
-        resolutionMethod: null,
-        resolutionNote: null,
-        resolvedById: null,
-        resolvedAt: null,
-      }),
-    );
-    return true;
-  }
-
-  async listRefundsForAdmin(query: AdminPaymentRefundQuery) {
-    const manager = this.db.manager;
-    const refunds = await manager.find(PaymentRefund, {
-      where: query.state ? { state: query.state } : {},
-      order: { createdAt: 'DESC' },
-      take: 100,
-    });
-    const paymentIds = [...new Set(refunds.map((row) => row.paymentId))];
-    const attempts = paymentIds.length
-      ? await manager.find(PaymentAttempt, { where: { id: In(paymentIds) } })
-      : [];
-    const attemptById = new Map(attempts.map((row) => [row.id, row]));
-    return {
-      refunds: refunds.map((refund) => {
-        const attempt = attemptById.get(refund.paymentId);
-        return {
-          ...refund,
-          checkoutId: attempt?.checkoutId ?? null,
-          buyerId: attempt?.buyerId ?? null,
-          provider: attempt?.provider ?? PAYMENT_PROVIDER.PAYOS,
-        };
-      }),
-    };
-  }
-
-  async resolveRefund(
-    actorId: string,
-    refundId: string,
-    input: ResolvePaymentRefundInput,
-  ) {
-    return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      const refund = await manager.findOneOrFail(PaymentRefund, {
-        where: { id: refundId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (refund.state === PAYMENT_REFUND_STATE.COMPLETED) {
-        throw new ConflictException('Payment refund is already completed');
-      }
-      const attempt = await manager.findOneOrFail(PaymentAttempt, {
-        where: { id: refund.paymentId },
-        lock: { mode: 'pessimistic_write' },
-      });
-
-      if (input.action === 'CREDIT_WALLET') {
-        await this.walletService.creditLatePaymentRefund(manager, {
-          userId: attempt.buyerId,
-          paymentRefundId: refund.id,
-          amount: refund.amount,
-        });
-        refund.resolutionMethod = PAYMENT_REFUND_RESOLUTION.WALLET_CREDIT;
-        refund.resolutionNote =
-          input.note ?? 'Credited to buyer refund wallet by admin';
-      } else {
-        refund.resolutionMethod = PAYMENT_REFUND_RESOLUTION.MANUAL_TRANSFER;
-        refund.resolutionNote = [input.bankReference, input.note]
-          .filter(Boolean)
-          .join(' — ');
-      }
-
-      refund.state = PAYMENT_REFUND_STATE.COMPLETED;
-      refund.resolvedById = actorId;
-      refund.resolvedAt = now;
-      await manager.save(refund);
-
-      const siblings = await manager.find(PaymentRefund, {
-        where: { paymentId: attempt.id },
-      });
-      if (
-        attempt.state === PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED &&
-        siblings.length > 0 &&
-        siblings.every((row) => row.state === PAYMENT_REFUND_STATE.COMPLETED)
-      ) {
-        attempt.state = PAYMENT_ATTEMPT_STATE.REFUNDED;
-        await manager.save(attempt);
-      }
-
-      return {
-        ...refund,
-        checkoutId: attempt.checkoutId,
-        buyerId: attempt.buyerId,
-        provider: attempt.provider ?? PAYMENT_PROVIDER.PAYOS,
-      };
-    });
   }
 
   private lockProducts(manager: EntityManager, checkout: Checkout) {
     return manager.find(Product, {
-      where: { id: In(checkout.requestedProductIds) },
+      where: { reservationId: checkout.id },
       order: { id: 'ASC' },
       lock: { mode: 'pessimistic_write' },
     });
@@ -883,16 +593,15 @@ export class PaymentService {
 
   private ownsProducts(
     checkout: Checkout,
-    expected: string[],
+    expectedIds: string[],
     products: Product[],
   ) {
     return (
-      expected.length > 0 &&
-      new Set(expected).size === expected.length &&
-      expected.every((id) =>
+      products.length === expectedIds.length &&
+      expectedIds.every((productId) =>
         products.some(
           (product) =>
-            product.id === id &&
+            product.id === productId &&
             product.status === ProductStatus.HELD &&
             product.reservationId === checkout.id,
         ),

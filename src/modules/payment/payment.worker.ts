@@ -1,20 +1,14 @@
-import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 
-import { DataSource, EntityManager, In, LessThanOrEqual } from 'typeorm';
-
-import { WalletService } from '@/modules/wallet/wallet.service';
+import { DataSource, In, LessThanOrEqual } from 'typeorm';
 
 import {
   PAYMENT_ATTEMPT_STATE,
-  PAYMENT_QUERY_LEASE_MS,
   PAYMENT_RECONCILIATION_BATCH_SIZE,
-  PAYMENT_REFUND_RESOLUTION,
-  PAYMENT_REFUND_REVIEW_RETRY_MS,
-  PAYMENT_REFUND_STATE,
   PAYMENT_WORKER_INTERVAL_MS,
 } from './constants/payment.constant';
-import { PaymentAttempt, PaymentRefund } from './entities';
+import { PaymentAttempt } from './entities';
 import { PaymentService } from './payment.service';
 
 @Injectable()
@@ -25,8 +19,6 @@ export class PaymentWorker {
   constructor(
     private readonly db: DataSource,
     private readonly paymentService: PaymentService,
-    @Inject(forwardRef(() => WalletService))
-    private readonly walletService: WalletService,
   ) {}
 
   @Interval(PAYMENT_WORKER_INTERVAL_MS)
@@ -60,167 +52,10 @@ export class PaymentWorker {
           }
         }),
       );
-      const refunds = await this.db.getRepository(PaymentRefund).find({
-        where: {
-          state: In([
-            PAYMENT_REFUND_STATE.QUEUED,
-            PAYMENT_REFUND_STATE.UNKNOWN,
-            PAYMENT_REFUND_STATE.REVIEW_REQUIRED,
-          ]),
-          nextQueryAt: LessThanOrEqual(due),
-        },
-        order: { nextQueryAt: 'ASC' },
-        take: PAYMENT_RECONCILIATION_BATCH_SIZE,
-      });
-      await Promise.all(
-        refunds.map(async (refund) => {
-          try {
-            await this.refund(refund.id);
-          } catch {
-            this.logger.warn({
-              refundId: refund.id,
-              message: 'Refund requires reconciliation',
-            });
-          }
-        }),
-      );
     } catch {
       this.logger.error('Payment reconciliation scan failed; retry required');
     } finally {
       this.running = false;
-    }
-  }
-
-  async refund(id: string) {
-    const claimed = await this.claimRefundForProcessing(id);
-    if (!claimed) return;
-
-    const { refund, attempt } = claimed;
-
-    // 1. Auto-credit buyer's Refund-only Wallet for PayOS late payment.
-    if (attempt) {
-      try {
-        await this.completeRefundWithWallet(id, attempt.buyerId, refund.amount);
-        return;
-      } catch {
-        // Fall through to admin review escalation.
-      }
-    }
-
-    // 2. Escalate to Admin review if automatic wallet credit fails.
-    await this.escalateToReview(id);
-  }
-
-  private async claimRefundForProcessing(id: string) {
-    return this.db.transaction(async (manager) => {
-      const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-      const current = new Date(now);
-      const refund = await manager.findOne(PaymentRefund, {
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (
-        !refund ||
-        refund.state === PAYMENT_REFUND_STATE.COMPLETED ||
-        refund.nextQueryAt > current
-      ) {
-        return null;
-      }
-      if (refund.state === PAYMENT_REFUND_STATE.REVIEW_REQUIRED) {
-        await this.markReviewAlert(manager, refund, current);
-        return null;
-      }
-      refund.nextQueryAt = new Date(current.getTime() + PAYMENT_QUERY_LEASE_MS);
-      await manager.save(refund);
-      const attempt = await manager.findOneBy(PaymentAttempt, {
-        id: refund.paymentId,
-      });
-      return { refund, attempt };
-    });
-  }
-
-  private async completeRefundWithWallet(
-    id: string,
-    buyerId: string,
-    amount: number,
-  ) {
-    await this.db.transaction(async (manager) => {
-      const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-      const current = new Date(now);
-      const refund = await manager.findOne(PaymentRefund, {
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!refund || refund.state === PAYMENT_REFUND_STATE.COMPLETED) return;
-      await this.walletService.creditLatePaymentRefund(manager, {
-        userId: buyerId,
-        paymentRefundId: refund.id,
-        amount,
-      });
-      refund.state = PAYMENT_REFUND_STATE.COMPLETED;
-      refund.resolutionMethod = PAYMENT_REFUND_RESOLUTION.WALLET_CREDIT;
-      refund.resolutionNote = 'Auto-credited to buyer refund wallet';
-      refund.resolvedAt = current;
-      await manager.save(refund);
-      await this.syncAttemptRefundedState(manager, refund.paymentId);
-    });
-  }
-
-  private async escalateToReview(id: string) {
-    await this.db.transaction(async (manager) => {
-      const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-      const current = new Date(now);
-      const refund = await manager.findOne(PaymentRefund, {
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (!refund || refund.state === PAYMENT_REFUND_STATE.COMPLETED) {
-        return;
-      }
-      await this.markReviewAlert(manager, refund, current);
-    });
-  }
-
-  private async markReviewAlert(
-    manager: EntityManager,
-    refund: PaymentRefund,
-    current: Date,
-  ) {
-    if (!refund.alertedAt) {
-      refund.alertedAt = current;
-      this.logger.error({
-        refundId: refund.id,
-        message:
-          'Late payment refund requires manual bank transfer or wallet adjustment',
-      });
-    }
-    refund.state = PAYMENT_REFUND_STATE.REVIEW_REQUIRED;
-    refund.nextQueryAt = new Date(
-      current.getTime() + PAYMENT_REFUND_REVIEW_RETRY_MS,
-    );
-    await manager.save(refund);
-  }
-
-  private async syncAttemptRefundedState(
-    manager: EntityManager,
-    paymentId: string,
-  ) {
-    const attempt = await manager.findOne(PaymentAttempt, {
-      where: { id: paymentId },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!attempt || attempt.state !== PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED) {
-      return;
-    }
-    const refunds = await manager.find(PaymentRefund, {
-      where: { paymentId },
-    });
-    if (
-      refunds.length > 0 &&
-      refunds.every((row) => row.state === PAYMENT_REFUND_STATE.COMPLETED)
-    ) {
-      attempt.state = PAYMENT_ATTEMPT_STATE.REFUNDED;
-      await manager.save(attempt);
     }
   }
 }

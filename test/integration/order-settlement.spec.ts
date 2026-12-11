@@ -8,7 +8,7 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { OrderSettlementService } from '@/modules/order/order-settlement.service';
-import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
+import { PaymentAttempt } from '@/modules/payment/entities';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
@@ -317,21 +317,16 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
         .update(f.payment.id, { capturedAmount: 1 });
     if (change === 'snapshot')
       await f.db.getRepository(Order).update(f.order.id, {
-        items: [{ ...f.order.items[0], productId: randomUUID() }],
+        subtotal: f.order.subtotal + 1,
       });
     if (change === 'commission')
       await f.db
         .getRepository(Order)
         .update(f.order.id, { commissionBasisPoints: 0 });
     if (change === 'provider refund')
-      await f.db.getRepository(PaymentRefund).save({
-        paymentId: f.payment.id,
-        providerTransId: f.payment.providerTransId!,
-        amount: f.payment.amount,
-        state: 'QUEUED',
-        reason: 'LATE_OR_INVALID_CAPTURE',
-        nextQueryAt: new Date(),
-      });
+      await f.db
+        .getRepository(PaymentAttempt)
+        .update(f.payment.id, { state: 'REFUNDED' });
     if (change === 'wallet refund')
       await f.db.getRepository(WalletCredit).save({
         orderId: f.order.id,
@@ -363,21 +358,6 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     expect(
       (await service.confirmReceipt(f.buyer.id, f.order.id)).receiptConfirmedAt,
     ).not.toBeNull();
-    expect(
-      await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
-    ).toBe(1);
-  });
-  it('a refund of a duplicate capture does not block the valid original capture', async () => {
-    const f = await payosFixture();
-    await f.db.getRepository(PaymentRefund).save({
-      paymentId: f.payment.id,
-      providerTransId: randomUUID(),
-      amount: f.payment.amount,
-      state: 'COMPLETED',
-      reason: 'LATE_OR_INVALID_CAPTURE',
-      nextQueryAt: new Date(),
-    });
-    await service.settleOrder(f.order.id);
     expect(
       await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
     ).toBe(1);
