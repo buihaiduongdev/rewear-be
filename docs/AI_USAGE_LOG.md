@@ -1678,4 +1678,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu xác nhận FE không có màn hình gọi `/cod/restrictions/*`, chốt giữ giới hạn đơn COD tối giản (tối đa 5 đơn đang hoạt động và 50 triệu/đơn) và review phạm vi khử trùng lặp tạo đơn.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 385 test pass), 6 bộ `test:integration` thật với PostgreSQL (`cod`, `wallet-checkout`, `order`, `seed`, `shipment`, `payment`: 49/49 pass), `knip` (0 issue) và `slop-lint` (`jscpd` giảm từ 10 xuống 6, bỏ sạch `no-db-clock-query` tại `cod` và `wallet`).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** Branch `refactor/simplify-cod-and-order-creation`.
+- **Minh chứng:** PR #114, branch `refactor/simplify-cod-and-order-creation`, commit `33675e0`.
