@@ -1,0 +1,33 @@
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+
+import { BaseEntity } from '@/common/entities';
+import { Order } from '@/modules/order/entities';
+
+@Entity('cod_receipts')
+@Index('UQ_cod_receipts_order_reference', ['orderId', 'bankReference'], {
+  unique: true,
+})
+@Check('CHK_cod_receipts_amounts', '"cashAmount" > 0 AND "feeDeducted" >= 0')
+export class CodReceipt extends BaseEntity {
+  @Column('uuid')
+  orderId: string;
+
+  @ManyToOne(() => Order, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'orderId' })
+  order: Order;
+
+  @Column('uuid')
+  actorId: string;
+
+  @Column('integer')
+  cashAmount: number;
+
+  @Column('integer')
+  feeDeducted: number;
+
+  @Column({ length: 200 })
+  bankReference: string;
+
+  @Column('text')
+  evidence: string;
+}

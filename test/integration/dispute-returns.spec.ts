@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { ShippingService } from '@/infrastructure/shipping';
+import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
@@ -17,6 +19,183 @@ describe('Dispute return shipment tracking and wallet refund (PostgreSQL)', () =
   });
 
   afterAll(async () => database?.destroy());
+  afterEach(() => jest.restoreAllMocks());
+
+  const parcel = {
+    parcel: { weightGrams: 500, lengthCm: 30, widthCm: 20, heightCm: 10 },
+  };
+
+  it('allows a manual label after GHN confirms cancellation for the pinned booking', async () => {
+    const f = await disputeReturnFixture(database.dataSource);
+    const create = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Connection lost'));
+    const query = jest
+      .fn()
+      .mockRejectedValue(new Error('Lookup unavailable'))
+      .mockResolvedValueOnce({
+        clientCode: f.returned.id,
+        orderCode: 'CANCELED-RETURN',
+        shopId: 8301,
+        status: 'cancel',
+        codAmount: 0,
+        paymentType: 1,
+      });
+    const service = new DisputeReturnService(
+      f.db,
+      { create, query } as unknown as ShippingService,
+      f.refunds,
+    );
+
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('Connection lost');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('GHN return shipment was canceled');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('GHN return shipment was canceled');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, {
+        waybillCode: 'CANCELED-RETURN',
+      }),
+    ).rejects.toThrow('GHN return shipment was canceled');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, {
+        waybillCode: 'MANUAL-RETURN',
+      }),
+    ).resolves.toMatchObject({
+      labelCode: 'MANUAL-RETURN',
+      state: 'AWAITING_HANDOVER',
+    });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith(f.returned.id, 8301);
+  });
+
+  it('recovers a GHN return after losing the initial booking response', async () => {
+    const f = await disputeReturnFixture(database.dataSource);
+    const create = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('Connection lost'));
+    const query = jest.fn().mockResolvedValue({
+      clientCode: f.returned.id,
+      orderCode: 'QA-GHN-RETURN',
+      shopId: 8301,
+      status: 'ready_to_pick',
+      codAmount: 0,
+      paymentType: 1,
+    });
+    const service = new DisputeReturnService(
+      f.db,
+      { create, query } as unknown as ShippingService,
+      f.refunds,
+    );
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('Connection lost');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, {
+        waybillCode: 'UNRELATED',
+      }),
+    ).rejects.toThrow('A GHN booking was started');
+    process.env.GHN_SANDBOX_SHOP_ID = '8302';
+    const issued = await service.createLabel(f.admin.id, f.returned.id, parcel);
+    const retried = await service.createLabel(
+      f.admin.id,
+      f.returned.id,
+      parcel,
+    );
+
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        client_order_code: f.returned.id,
+        from_address: 'Buyer street',
+        to_address: 'Shop street',
+        cod_amount: 0,
+      }),
+      8301,
+    );
+    expect(query).toHaveBeenCalledWith(f.returned.id, 8301);
+    expect(issued).toMatchObject({
+      labelCode: 'QA-GHN-RETURN',
+      state: 'AWAITING_HANDOVER',
+      labelIssuedBy: f.admin.id,
+    });
+    expect(retried.handoverBy).toEqual(issued.handoverBy);
+  });
+
+  it('retains the booking pin when a retry is rejected after an uncertain create', async () => {
+    const f = await disputeReturnFixture(database.dataSource);
+    const service = new DisputeReturnService(
+      f.db,
+      {
+        create: jest
+          .fn()
+          .mockRejectedValue(new Error('GHN_BOOKING_UNAVAILABLE')),
+        query: jest.fn().mockRejectedValue(new Error('Lookup unavailable')),
+      } as unknown as ShippingService,
+      f.refunds,
+    );
+
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('GHN_BOOKING_UNAVAILABLE');
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, {
+        waybillCode: 'MANUAL-RETURN',
+      }),
+    ).rejects.toThrow('A GHN booking was started');
+  });
+
+  it('serializes concurrent auto and manual label requests per return', async () => {
+    const f = await disputeReturnFixture(database.dataSource);
+    let startRequest!: () => void;
+    const started = new Promise<void>((resolve) => {
+      startRequest = resolve;
+    });
+    let finishRequest!: () => void;
+    const carrier = new Promise<{ orderCode: string }>((resolve) => {
+      finishRequest = () => resolve({ orderCode: 'GHN-RETURN' });
+    });
+    const create = jest.fn(() => {
+      startRequest();
+      return carrier;
+    });
+    const service = new DisputeReturnService(
+      f.db,
+      { create } as unknown as ShippingService,
+      f.refunds,
+    );
+
+    const auto = service.createLabel(f.admin.id, f.returned.id, parcel);
+    await started;
+    try {
+      await expect(
+        service.createLabel(f.admin.id, f.returned.id, {
+          waybillCode: 'MANUAL-RETURN',
+        }),
+      ).rejects.toThrow('A return label request is already in progress');
+      await expect(
+        service.createLabel(f.admin.id, f.returned.id.toUpperCase(), parcel),
+      ).rejects.toThrow('A return label request is already in progress');
+    } finally {
+      finishRequest();
+      await auto;
+    }
+    expect(create).toHaveBeenCalledTimes(1);
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).resolves.toMatchObject({
+      labelCode: 'GHN-RETURN',
+      state: 'AWAITING_HANDOVER',
+    });
+  });
 
   it('tracks label -> buyer handover -> seller receipt confirmation and credits wallet once', async () => {
     const f = await disputeReturnFixture(database.dataSource);

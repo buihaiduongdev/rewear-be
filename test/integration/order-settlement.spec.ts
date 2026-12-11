@@ -4,6 +4,7 @@ import ms from 'ms';
 
 import { AuthProvider } from '@/modules/auth/enums';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
+import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
@@ -95,10 +96,30 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     return { db, buyer, shop, order, shipment, verification };
   }
   async function fund(
-    _f: Awaited<ReturnType<typeof fixture>>,
+    f: Awaited<ReturnType<typeof fixture>>,
     _mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
-    _cashAmount = 230000,
-  ) {}
+    cashAmount = f.order.total,
+  ) {
+    await f.db.getRepository(CodReceipt).save({
+      orderId: f.order.id,
+      actorId: adminId,
+      cashAmount,
+      feeDeducted: 0,
+      bankReference: randomUUID(),
+      evidence: 'Carrier remittance receipt',
+    });
+  }
+
+  it('holds COD until the remittance is fully reconciled', async () => {
+    const f = await fixture();
+    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await fund(f, 'EVIDENCE', 100000);
+    await expect(service.settleOrder(f.order.id)).resolves.toBeNull();
+    await fund(f, 'EVIDENCE', 130000);
+    await expect(service.settleOrder(f.order.id)).resolves.toMatchObject({
+      amount: 194000,
+    });
+  });
   it('receipt is buyer-scoped, idempotent, and never releases early or changes the deadline', async () => {
     const f = await fixture(ms('1h'));
     await fund(f);
@@ -114,7 +135,9 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       new Date(f.verification.deliveredAt).getTime() + ms('72h'),
     );
     await service.settleOrder(f.order.id);
-    expect(await f.db.getRepository(ShopSettlement).count()).toBe(0);
+    expect(
+      await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
+    ).toBe(0);
     expect(
       await f.db
         .getRepository(OrderEvent)

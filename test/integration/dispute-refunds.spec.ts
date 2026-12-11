@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { ShippingService } from '@/infrastructure/shipping';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
+import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
 import { CoinAccount, CoinPurchaseReward } from '@/modules/coins/entities';
@@ -283,6 +284,14 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       deliveredAt: f.order.deliveryObservedAt!.toISOString(),
       reason: 'Verified delivery timestamp',
       evidence: 'Carrier receipt',
+    });
+    await f.db.getRepository(CodReceipt).save({
+      orderId: f.order.id,
+      actorId: f.admin.id,
+      cashAmount: f.order.total,
+      feeDeducted: 0,
+      bankReference: 'partial-refund-remittance',
+      evidence: 'Carrier remittance receipt',
     });
     expect(await settlement.settleOrder(f.order.id)).toMatchObject({
       amount: 58201,

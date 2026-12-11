@@ -34,6 +34,15 @@ export class DisputeReturn extends BaseEntity {
   @Column({ type: 'text', nullable: true })
   labelCode: string | null;
 
+  @Column('integer', { nullable: true })
+  ghnBookingShopId: number | null;
+
+  @Column({ type: 'text', nullable: true })
+  ghnCanceledWaybillCode: string | null;
+
+  @Column('uuid', { nullable: true })
+  labelIssuedBy: string | null;
+
   @Column({ type: 'text', nullable: true })
   instructions: string | null;
 

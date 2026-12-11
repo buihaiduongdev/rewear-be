@@ -35,7 +35,7 @@ export async function disputeReturnFixture(
       to_province_name: 'Hồ Chí Minh',
       to_ward_name: 'Ward B',
     },
-    input: {} as Shipment['input'],
+    input: { carrierShopId: 8301 } as Shipment['input'],
     quotedParcel: {} as Shipment['quotedParcel'],
     codAmount: f.order.total,
     providerStatus: 'delivered',

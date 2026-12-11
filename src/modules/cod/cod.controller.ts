@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
@@ -23,17 +24,28 @@ import {
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
+import { CodReceiptService } from './cod-receipt.service';
 import { CodService } from './cod.service';
 import { CodPolicy } from './policies/cod.policy';
 import {
-  type CancelCodInput,
+  codReceiptHistorySchema,
+  codReceiptListInputSchema,
+  codReceiptQueueSchema,
+  codReceiptSummarySchema,
+  recordCodReceiptSchema,
+} from './schemas/cod-receipt.schema';
+import type {
+  CodReceiptListInput,
+  RecordCodReceiptInput,
+} from './schemas/cod-receipt.schema';
+import {
   cancelCodSchema,
   codRestrictionsSchema,
-  type PlaceCodInput,
   placeCodSchema,
   type ResolveCodReturnInput,
   resolveCodReturnSchema,
 } from './schemas/cod.schema';
+import type { CancelCodInput, PlaceCodInput } from './schemas/cod.schema';
 
 @ApiTags('COD')
 @ApiBearerAuth()
@@ -44,6 +56,7 @@ export class CodController {
     @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
     private readonly codPolicy: CodPolicy,
+    private readonly codReceipts: CodReceiptService,
   ) {}
 
   @AuthenticatedAccess()
@@ -56,6 +69,39 @@ export class CodController {
     @Body({ schema: placeCodSchema }) input: PlaceCodInput,
   ) {
     return this.codService.place(user.id, id, input);
+  }
+
+  @AuthenticatedAccess()
+  @Get('admin/orders/cod/receipts')
+  @Roles(UserRole.ADMIN)
+  @Serialize(codReceiptQueueSchema)
+  listReceipts(
+    @Query({ schema: codReceiptListInputSchema }) input: CodReceiptListInput,
+  ) {
+    return this.codReceipts.list(input.offset);
+  }
+
+  @AuthenticatedAccess()
+  @Get('admin/orders/cod/receipts/history')
+  @Roles(UserRole.ADMIN)
+  @Serialize(codReceiptHistorySchema)
+  listReceiptHistory(
+    @Query({ schema: codReceiptListInputSchema }) input: CodReceiptListInput,
+  ) {
+    return this.codReceipts.listHistory(input.offset);
+  }
+
+  @AuthenticatedAccess()
+  @Post('admin/orders/:id/cod/receipts')
+  @HttpCode(200)
+  @Roles(UserRole.ADMIN)
+  @Serialize(codReceiptSummarySchema)
+  recordReceipt(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: recordCodReceiptSchema }) input: RecordCodReceiptInput,
+  ) {
+    return this.codReceipts.record(user.id, id, input);
   }
 
   @AuthenticatedAccess()

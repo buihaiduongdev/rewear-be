@@ -2,92 +2,40 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
 
-import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
+import { hasFullCodReceipt } from '@/modules/cod/cod-receipt.service';
 import { OPEN_DISPUTE_STATES } from '@/modules/dispute/constants/dispute.constant';
 import { orderRefundDebit } from '@/modules/dispute/dispute-refund.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
-import {
-  SHIPMENT_STATE,
-  UNSAFE_CARRIER_REVIEW_REASONS,
-} from '@/modules/shipment/constants/shipment.constant';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 
 import {
-  ORDER_CANCEL_STATE,
   ORDER_EVENT_ACTION,
+  ORDER_PAYMENT_METHOD,
   ORDER_POLICY,
   ORDER_STATUS,
 } from './constants/order.constant';
 import { Order, OrderDeliveryVerification, OrderEvent } from './entities';
+import {
+  DELIVERY_VERIFICATION_STATES,
+  hasVerifiedSettlementWindow,
+  requiresFulfillmentReview,
+} from './order-delivery-verification';
 import { recordOrderEvent } from './order-event.helper';
 import { OrderFundingService } from './order-funding.service';
-import {
-  type OrderState,
-  type VerifyDeliveryInput,
-} from './schemas/order.schema';
-
-const DELIVERED_ORDER_STATES: readonly OrderState[] = [
-  ORDER_STATUS.DELIVERED,
-  ORDER_STATUS.COMPLETED,
-];
-
-function requiresFulfillmentReview(
-  order: Order,
-  shipment: Shipment,
-  _now?: Date,
-): boolean {
-  const isDeliveryVerified =
-    DELIVERED_ORDER_STATES.includes(order.status) &&
-    Boolean(order.deliveryObservedAt) &&
-    shipment.providerStatus === SHIPMENT_STATUS.DELIVERED;
-  const isShipmentCancelled = shipment.state === SHIPMENT_STATE.CANCELLED;
-  const hasReturnInProgress = Boolean(
-    shipment.returnRequestedAt || order.carrierReturnedAt,
-  );
-  const isCancellationUnresolved = Boolean(
-    order.cancelState && order.cancelState !== ORDER_CANCEL_STATE.CLOSED,
-  );
-  const hasUnsafeCarrierData = Boolean(
-    shipment.reviewReason &&
-    UNSAFE_CARRIER_REVIEW_REASONS.includes(shipment.reviewReason),
-  );
-  return (
-    !isDeliveryVerified ||
-    isShipmentCancelled ||
-    hasReturnInProgress ||
-    isCancellationUnresolved ||
-    order.handoverReviewRequired ||
-    hasUnsafeCarrierData
-  );
-}
-
-const receiptStates = [ORDER_STATUS.DELIVERED, ORDER_STATUS.COMPLETED];
+import { type VerifyDeliveryInput } from './schemas/order.schema';
 
 export function isSettlementWindowDue(
-  order: Pick<Order, 'deliveryVerifiedAt' | 'disputeDeadlineAt'>,
-  verification: Pick<
-    OrderDeliveryVerification,
-    'deliveredAt' | 'disputeDeadlineAt'
-  > | null,
+  order: Parameters<typeof hasVerifiedSettlementWindow>[0],
+  verification: Parameters<typeof hasVerifiedSettlementWindow>[1],
   now: Date,
-): boolean {
-  if (!verification) return false;
-  const deliveryMatches =
-    order.deliveryVerifiedAt?.getTime() === verification.deliveredAt.getTime();
-  const deadlineMatches =
-    order.disputeDeadlineAt?.getTime() ===
-    verification.disputeDeadlineAt.getTime();
-  const hasFullWindow =
-    verification.disputeDeadlineAt.getTime() ===
-    verification.deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS;
-  return (
-    deliveryMatches &&
-    deadlineMatches &&
-    hasFullWindow &&
-    verification.disputeDeadlineAt <= now
+) {
+  return Boolean(
+    verification &&
+    hasVerifiedSettlementWindow(order, verification) &&
+    verification.disputeDeadlineAt <= now,
   );
 }
 
@@ -117,9 +65,7 @@ export class OrderSettlementService {
       if (order.receiptConfirmedAt) return order;
       const shipment = await manager.findOneBy(Shipment, { orderId });
       const canConfirm =
-        receiptStates.includes(
-          order.status as (typeof receiptStates)[number],
-        ) &&
+        DELIVERY_VERIFICATION_STATES.includes(order.status) &&
         shipment &&
         !requiresFulfillmentReview(order, shipment, now);
       if (!canConfirm)
@@ -220,9 +166,7 @@ export class OrderSettlementService {
       if (existing) return existing;
       const shipment = await manager.findOneBy(Shipment, { orderId });
       const canConsider =
-        receiptStates.includes(
-          order.status as (typeof receiptStates)[number],
-        ) &&
+        DELIVERY_VERIFICATION_STATES.includes(order.status) &&
         shipment &&
         !requiresFulfillmentReview(order, shipment, now);
       if (!canConsider) return null;
@@ -257,6 +201,11 @@ export class OrderSettlementService {
       );
       if (!credit) return null;
       if (!windowDue) return null;
+      if (
+        order.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
+        !(await hasFullCodReceipt(manager, order, shipment))
+      )
+        return null;
       const refundDebit = await orderRefundDebit(
         manager,
         order.id,
@@ -288,7 +237,9 @@ export class OrderSettlementService {
     const candidates = this.db.manager
       .createQueryBuilder(Order, 'order')
       .select('order.id', 'id')
-      .where('order.status IN (:...states)', { states: receiptStates })
+      .where('order.status IN (:...states)', {
+        states: DELIVERY_VERIFICATION_STATES,
+      })
       .andWhere(
         'NOT EXISTS (SELECT 1 FROM shop_settlements release WHERE release."orderId" = order.id)',
       )
