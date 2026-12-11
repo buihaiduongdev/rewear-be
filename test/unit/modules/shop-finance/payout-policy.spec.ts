@@ -1,27 +1,6 @@
-import {
-  allocatePayout,
-  assertExactTransfer,
-} from '@/modules/shop-finance/shop-payout.service';
+import { assertExactTransfer } from '@/modules/shop-finance/shop-payout.service';
 
 describe('manual payout invariants', () => {
-  it('locks only exact source amounts and refuses an unfunded request', () => {
-    const sources = [
-      {
-        kind: 'SETTLEMENT' as const,
-        sourceId: 's',
-        orderId: 'o',
-        mode: 'EVIDENCE' as const,
-        amount: 100,
-      },
-    ];
-    expect(allocatePayout(sources, 70)).toEqual([
-      { ...sources[0], amount: 70 },
-    ]);
-    expect(() => allocatePayout(sources, 101)).toThrow(
-      'Insufficient available source funds',
-    );
-  });
-
   it('requires exact received amount and the original recipient', () => {
     const recipient = {
       bankCode: 'VCB',

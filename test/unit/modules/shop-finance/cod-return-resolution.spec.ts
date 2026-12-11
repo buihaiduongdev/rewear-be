@@ -9,8 +9,10 @@ import type { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
-import { readPayoutSources } from '@/modules/shop-finance/payout-sources';
-import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
+import {
+  readShopPayoutBalance,
+  ShopFinanceService,
+} from '@/modules/shop-finance/shop-finance.service';
 
 describe('FEAT-07 COD failure handling without fee subsystem', () => {
   it('records a clean idempotent 2-way shipping debit in ShopLedger for seller-fault COD failure', async () => {
@@ -62,41 +64,27 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
     ).rejects.toThrow('reconciliation');
   });
 
-  it('deducts shippingDebit from unpaid available settlements without letting already-paid settlements absorb it', async () => {
-    const s1 = randomUUID();
-    const s2 = randomUUID();
+  it('deducts shippingDebit from shop settled totals cleanly', async () => {
+    const qb = {
+      select: jest.fn().mockReturnThis(),
+      where: jest.fn().mockReturnThis(),
+      andWhere: jest.fn().mockReturnThis(),
+      getRawOne: jest.fn(async () => ({ total: '0' })),
+    };
     const manager = {
-      query: jest.fn(async () => [
-        {
-          kind: 'SETTLEMENT',
-          sourceId: s1,
-          orderId: randomUUID(),
-          net: 100000,
-          paid: 100000,
-          reserved: 0,
-          blocked: false,
-        },
-        {
-          kind: 'SETTLEMENT',
-          sourceId: s2,
-          orderId: randomUUID(),
-          net: 100000,
-          paid: 0,
-          reserved: 0,
-          blocked: false,
-        },
-      ]),
-      sum: jest.fn(async () => 40000),
+      sum: jest
+        .fn()
+        .mockResolvedValueOnce(200000)
+        .mockResolvedValueOnce(40000)
+        .mockResolvedValueOnce(100000),
+      createQueryBuilder: jest.fn(() => qb),
     } as unknown as EntityManager;
 
-    const funds = await readPayoutSources(manager, randomUUID(), 'EVIDENCE');
+    const funds = await readShopPayoutBalance(manager, randomUUID());
     expect(funds.available).toBe(60000);
     expect(funds.paidOut).toBe(100000);
     expect(funds.paidOutDebt).toBe(0);
     expect(funds.shippingDebit).toBe(40000);
-    expect(funds.sources).toEqual([
-      expect.objectContaining({ sourceId: s2, amount: 60000 }),
-    ]);
   });
 
   it('passes cancellationNote before release and replays idempotently', async () => {

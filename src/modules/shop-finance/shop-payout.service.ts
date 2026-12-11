@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,47 +12,25 @@ import { StorageService } from '@/infrastructure/storage';
 import { Media } from '@/modules/media/entities';
 import { MediaType } from '@/modules/media/enums';
 import { MediaService } from '@/modules/media/media.service';
-import { Shop, ShopMember } from '@/modules/shop/entities';
-import { ShopMemberRole, ShopStatus } from '@/modules/shop/enums';
-import { User } from '@/modules/user/entities';
-import { UserRole, UserStatus } from '@/modules/user/enums';
+import { Shop } from '@/modules/shop/entities';
+import { ShopStatus } from '@/modules/shop/enums';
 
 import {
   ACTIVE_PAYOUT_STATUSES,
   PAYOUT_POLICY,
   PAYOUT_STATUS,
 } from './constants/payout.constant';
-import { ShopBankAccount, ShopPayout, ShopPayoutAllocation } from './entities';
-import { readPayoutSources } from './payout-sources';
+import { ShopBankAccount, ShopPayout } from './entities';
 import {
   type BankAccountInput,
   type PayoutFailureInput,
   type PayoutReceiptUploadTicketInput,
   type PayoutRequestInput,
-  type PayoutSource,
   type PayoutStatus,
   type PayoutSuccessInput,
   type RecipientSnapshot,
 } from './schemas/payout.schema';
-
-export function allocatePayout(
-  sources: PayoutSource[],
-  amount: number,
-): PayoutSource[] {
-  if (!Number.isSafeInteger(amount) || amount <= 0)
-    throw new ConflictException('Invalid payout amount');
-  let remaining = amount;
-  const allocations: PayoutSource[] = [];
-  for (const source of sources) {
-    if (remaining === 0) break;
-    const take = Math.min(source.amount, remaining);
-    if (take > 0) allocations.push({ ...source, amount: take });
-    remaining -= take;
-  }
-  if (remaining !== 0)
-    throw new ConflictException('Insufficient available source funds');
-  return allocations;
-}
+import { readShopPayoutBalance } from './shop-finance.service';
 
 export function assertExactTransfer(
   amount: number,
@@ -77,43 +54,9 @@ export class ShopPayoutService {
     private readonly storageService: StorageService,
   ) {}
 
-  private async now(manager: EntityManager): Promise<Date> {
-    const [row] = await manager.query('SELECT clock_timestamp() AS now');
-    return new Date(row.now);
-  }
-
-  private async assertAdmin(manager: EntityManager, actorId: string) {
-    const admin = await manager.findOneBy(User, {
-      id: actorId,
-      role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
-    });
-    if (!admin) throw new ForbiddenException('Active Admin required');
-  }
-
-  private async assertOwner(
-    manager: EntityManager,
-    userId: string,
-    shopId: string,
-  ) {
-    const member = await manager.findOneBy(ShopMember, {
-      shopId,
-      userId,
-      memberRole: ShopMemberRole.OWNER,
-    });
-    const user = member
-      ? await manager.findOneBy(User, {
-          id: userId,
-          status: UserStatus.ACTIVE,
-        })
-      : null;
-    if (!member || !user)
-      throw new ForbiddenException('Current active Shop Owner required');
-  }
-
   private async assertActiveRecipient(
     manager: EntityManager,
-    payout: Pick<ShopPayout, 'shopId' | 'bankAccountId' | 'ownerId'>,
+    payout: Pick<ShopPayout, 'shopId' | 'bankAccountId'>,
   ) {
     const shop = await manager.findOne(Shop, {
       where: { id: payout.shopId, status: ShopStatus.ACTIVE },
@@ -124,7 +67,6 @@ export class ShopPayoutService {
       shopId: payout.shopId,
       deletedAt: IsNull(),
     });
-    await this.assertOwner(manager, payout.ownerId, payout.shopId);
     if (!shop || !bank)
       throw new ConflictException('Active Shop and bank account required');
     return bank;
@@ -137,9 +79,8 @@ export class ShopPayoutService {
     });
   }
 
-  async ownerView(userId: string, shopId: string) {
+  async ownerView(shopId: string) {
     const manager = this.db.manager;
-    await this.assertOwner(manager, userId, shopId);
     const [accounts, payouts] = await Promise.all([
       manager.find(ShopBankAccount, {
         where: { shopId, deletedAt: IsNull() },
@@ -178,7 +119,6 @@ export class ShopPayoutService {
     actorId: string,
     data: PayoutReceiptUploadTicketInput,
   ) {
-    await this.assertAdmin(this.db.manager, actorId);
     const ticket = await this.mediaService.createUploadTicket(actorId, {
       mimeType: data.mimeType,
       sizeBytes: data.sizeBytes,
@@ -192,10 +132,8 @@ export class ShopPayoutService {
     };
   }
 
-  async getReceiptDownload(actorId: string, payoutId: string) {
-    const manager = this.db.manager;
-    await this.assertAdmin(manager, actorId);
-    const payout = await manager.findOneOrFail(ShopPayout, {
+  async getReceiptDownload(payoutId: string) {
+    const payout = await this.db.manager.findOneOrFail(ShopPayout, {
       where: { id: payoutId },
       relations: { transferEvidenceMedia: true },
     });
@@ -220,9 +158,8 @@ export class ShopPayoutService {
     };
   }
 
-  async adminView(actorId: string) {
+  async adminView() {
     const manager = this.db.manager;
-    await this.assertAdmin(manager, actorId);
     const payouts = await manager.find(ShopPayout, {
       order: { createdAt: 'DESC' },
       take: 100,
@@ -258,8 +195,7 @@ export class ShopPayoutService {
     id?: string,
   ) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      await this.assertOwner(manager, userId, shopId);
+      const now = new Date();
       await manager.findOne(Shop, {
         where: { id: shopId },
         lock: { mode: 'pessimistic_write' },
@@ -290,15 +226,13 @@ export class ShopPayoutService {
     });
   }
 
-  async deleteBank(userId: string, shopId: string, id: string) {
+  async deleteBank(shopId: string, id: string) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      await this.assertOwner(manager, userId, shopId);
       const bank = await manager.findOneOrFail(ShopBankAccount, {
         where: { id, shopId, deletedAt: IsNull() },
         lock: { mode: 'pessimistic_write' },
       });
-      bank.deletedAt = now;
+      bank.deletedAt = new Date();
       bank.isDefault = false;
       await manager.save(bank);
       return { deleted: true };
@@ -307,11 +241,9 @@ export class ShopPayoutService {
 
   async request(userId: string, shopId: string, data: PayoutRequestInput) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      await this.assertOwner(manager, userId, shopId);
+      const now = new Date();
       const bank = await this.assertActiveRecipient(manager, {
         shopId,
-        ownerId: userId,
         bankAccountId: data.bankAccountId,
       });
       const replay = await manager.findOneBy(ShopPayout, {
@@ -333,9 +265,10 @@ export class ShopPayoutService {
         })
       )
         throw new ConflictException('Shop already has an active payout');
-      const funds = await readPayoutSources(manager, shopId);
-      const allocations = allocatePayout(funds.sources, data.amount);
-      const payout = await manager.save(
+      const funds = await readShopPayoutBalance(manager, shopId);
+      if (data.amount > funds.available)
+        throw new ConflictException('Insufficient available balance');
+      return manager.save(
         ShopPayout,
         manager.create(ShopPayout, {
           shopId,
@@ -353,54 +286,30 @@ export class ShopPayoutService {
           dueAt: businessDeadline(now, PAYOUT_POLICY.SLA_BUSINESS_DAYS),
         }),
       );
-      await manager.save(
-        ShopPayoutAllocation,
-        allocations.map((source) =>
-          manager.create(ShopPayoutAllocation, {
-            ...source,
-            payoutId: payout.id,
-          }),
-        ),
-      );
-      return payout;
     });
   }
 
-  private async backed(manager: EntityManager, payout: ShopPayout) {
-    const allocations = await manager.findBy(ShopPayoutAllocation, {
-      payoutId: payout.id,
-    });
-    if (allocations.length === 0) return false;
-    const funds = await readPayoutSources(manager, payout.shopId, payout.id);
-    return allocations.every((allocation) =>
-      funds.sources.some(
-        (source) =>
-          source.kind === allocation.kind &&
-          source.sourceId === allocation.sourceId &&
-          source.amount >= allocation.amount,
-      ),
-    );
-  }
-
-  async start(actorId: string, id: string) {
+  async start(id: string) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      await this.assertAdmin(manager, actorId);
       const payout = await this.findForUpdate(manager, id);
       if (payout.status !== PAYOUT_STATUS.PENDING)
         throw new ConflictException('Only pending payouts can start');
       await this.assertActiveRecipient(manager, payout);
-      if (!(await this.backed(manager, payout)))
-        throw new ConflictException('Reserved source no longer available');
+      const funds = await readShopPayoutBalance(
+        manager,
+        payout.shopId,
+        payout.id,
+      );
+      if (payout.amount > funds.available)
+        throw new ConflictException('Insufficient available balance');
       payout.status = PAYOUT_STATUS.PROCESSING;
-      payout.processedAt = now;
+      payout.processedAt = new Date();
       return manager.save(payout);
     });
   }
 
-  async cancel(userId: string, shopId: string, id: string) {
+  async cancel(shopId: string, id: string) {
     return this.finishPending(
-      userId,
       id,
       PAYOUT_STATUS.CANCELLED,
       'Cancelled by Owner',
@@ -408,20 +317,17 @@ export class ShopPayoutService {
     );
   }
 
-  async reject(actorId: string, id: string, reason: string) {
-    return this.finishPending(actorId, id, PAYOUT_STATUS.REJECTED, reason);
+  async reject(id: string, reason: string) {
+    return this.finishPending(id, PAYOUT_STATUS.REJECTED, reason);
   }
 
   private async finishPending(
-    actorId: string,
     id: string,
     status: PayoutStatus,
     reason: string,
     shopId?: string,
   ) {
     return this.db.transaction(async (manager) => {
-      if (shopId) await this.assertOwner(manager, actorId, shopId);
-      else await this.assertAdmin(manager, actorId);
       const payout = await this.findForUpdate(manager, id, shopId);
       if (payout.status !== PAYOUT_STATUS.PENDING)
         throw new ConflictException(
@@ -433,39 +339,61 @@ export class ShopPayoutService {
     });
   }
 
-  async fail(actorId: string, id: string, data: PayoutFailureInput) {
+  async fail(id: string, data: PayoutFailureInput) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      await this.assertAdmin(manager, actorId);
       const payout = await this.findForUpdate(manager, id);
       if (payout.status !== PAYOUT_STATUS.PROCESSING)
         throw new ConflictException('Only processing payouts can fail');
       payout.status = PAYOUT_STATUS.FAILED;
       payout.reason = data.reason;
       payout.transferEvidence = data.evidence;
-      payout.completedAt = now;
+      payout.completedAt = new Date();
       return manager.save(payout);
     });
   }
 
+  private assertIdempotentSucceed(
+    payout: ShopPayout,
+    data: PayoutSuccessInput,
+    requestedMediaId: string | null,
+  ) {
+    const mismatch =
+      payout.bankReference !== data.bankReference ||
+      payout.transferEvidence !== data.evidence ||
+      (payout.transferEvidenceMediaId ?? null) !== requestedMediaId ||
+      payout.bankTransferredAt?.getTime() !==
+        new Date(data.transferredAt).getTime();
+    if (mismatch) throw new ConflictException('Conflicting bank result');
+  }
+
+  private async verifyReceiptMedia(
+    manager: EntityManager,
+    actorId: string,
+    mediaId: string | null,
+  ): Promise<Media | null> {
+    if (!mediaId) return null;
+    const media = await this.mediaService.verifyMedia(
+      manager,
+      actorId,
+      mediaId,
+      'private',
+    );
+    if (media.mediaType !== MediaType.IMAGE) {
+      throw new BadRequestException('Payout UNC receipt must be an image file');
+    }
+    return media;
+  }
+
   async succeed(actorId: string, id: string, data: PayoutSuccessInput) {
     const { payout, media } = await this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
-      await this.assertAdmin(manager, actorId);
+      const now = new Date();
       const payout = await this.findForUpdate(manager, id);
       assertExactTransfer(payout.amount, payout.recipientSnapshot, data);
       if (new Date(data.transferredAt) > now)
         throw new ConflictException('Transfer time cannot be in the future');
       const requestedMediaId = data.transferEvidenceMediaId ?? null;
       if (payout.status === PAYOUT_STATUS.SUCCEEDED) {
-        if (
-          payout.bankReference !== data.bankReference ||
-          payout.transferEvidence !== data.evidence ||
-          (payout.transferEvidenceMediaId ?? null) !== requestedMediaId ||
-          payout.bankTransferredAt?.getTime() !==
-            new Date(data.transferredAt).getTime()
-        )
-          throw new ConflictException('Conflicting bank result');
+        this.assertIdempotentSucceed(payout, data, requestedMediaId);
         const existingMedia = payout.transferEvidenceMediaId
           ? await manager.findOneBy(Media, {
               id: payout.transferEvidenceMediaId,
@@ -474,27 +402,16 @@ export class ShopPayoutService {
         return { payout, media: existingMedia };
       }
       if (
-        !(
-          [PAYOUT_STATUS.PROCESSING, PAYOUT_STATUS.FAILED] as readonly string[]
-        ).includes(payout.status)
+        payout.status !== PAYOUT_STATUS.PROCESSING &&
+        payout.status !== PAYOUT_STATUS.FAILED
       )
         throw new ConflictException('Transfer must have started');
 
-      let attachedMedia: Media | null = null;
-      if (requestedMediaId) {
-        attachedMedia = await this.mediaService.verifyMedia(
-          manager,
-          actorId,
-          requestedMediaId,
-          'private',
-        );
-        if (attachedMedia.mediaType !== MediaType.IMAGE) {
-          throw new BadRequestException(
-            'Payout UNC receipt must be an image file',
-          );
-        }
-      }
-
+      const attachedMedia = await this.verifyReceiptMedia(
+        manager,
+        actorId,
+        requestedMediaId,
+      );
       payout.status = PAYOUT_STATUS.SUCCEEDED;
       payout.bankReference = data.bankReference;
       payout.bankTransferredAt = new Date(data.transferredAt);

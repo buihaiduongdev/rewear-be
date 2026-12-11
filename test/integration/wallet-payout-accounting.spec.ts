@@ -6,13 +6,10 @@ import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { Order } from '@/modules/order/entities';
 import { PaymentAttempt } from '@/modules/payment/entities';
-import {
-  ShopPayout,
-  ShopPayoutAllocation,
-} from '@/modules/shop-finance/entities';
+import { ShopPayout } from '@/modules/shop-finance/entities';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
-import { readPayoutSources } from '@/modules/shop-finance/payout-sources';
+import { readShopPayoutBalance } from '@/modules/shop-finance/shop-finance.service';
 import { WalletAccount } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
@@ -107,7 +104,7 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
     });
     return { ...f, db, credit, settlement };
   }
-  it('reserves exact origins, restores cancelled sources, and blocks reopened issues', async () => {
+  it('locks active payout amounts and restores available balance on cancel', async () => {
     const f = await settlementFixture();
     const payout = await f.db.getRepository(ShopPayout).save({
       shopId: f.shop.id,
@@ -118,41 +115,26 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       requestId: randomUUID(),
       recipientSnapshot: {},
     });
-    await f.db.getRepository(ShopPayoutAllocation).save({
-      payoutId: payout.id,
-      kind: 'SETTLEMENT',
-      sourceId: f.settlement.id,
-      orderId: f.order.id,
-      amount: 60000,
-    });
-    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
+    expect(await readShopPayoutBalance(f.db.manager, f.shop.id)).toMatchObject({
       available: 37001,
       payoutLocked: 60000,
       paidOut: 0,
     });
     expect(
-      (await readPayoutSources(f.db.manager, f.shop.id, payout.id)).available,
+      (await readShopPayoutBalance(f.db.manager, f.shop.id, payout.id))
+        .available,
     ).toBe(97001);
-    await f.db
-      .getRepository(DisputeIssue)
-      .update(f.issue.id, { status: 'ACTIVE' });
-    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
-      available: 0,
-      heldShortfall: 60000,
-      reviewHeld: 97001,
-    });
     await f.db
       .getRepository(ShopPayout)
       .update(payout.id, { status: 'CANCELLED' });
-    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
-      available: 0,
+    expect(await readShopPayoutBalance(f.db.manager, f.shop.id)).toMatchObject({
+      available: 97001,
       payoutLocked: 0,
-      reviewHeld: 97001,
     });
   });
-  it('records debt against a paid source while leaving another orders settlement intact', async () => {
+  it('nets shop-level paidOutDebt against new settlements', async () => {
     const f = await settlementFixture();
-    const payout = await f.db.getRepository(ShopPayout).save({
+    await f.db.getRepository(ShopPayout).save({
       shopId: f.shop.id,
       ownerId: f.owner.id,
       status: 'SUCCEEDED',
@@ -160,13 +142,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       bankAccountId: randomUUID(),
       requestId: randomUUID(),
       recipientSnapshot: {},
-    });
-    await f.db.getRepository(ShopPayoutAllocation).save({
-      payoutId: payout.id,
-      kind: 'SETTLEMENT',
-      sourceId: f.settlement.id,
-      orderId: f.order.id,
-      amount: 60000,
     });
     await f.db
       .getRepository(ShopSettlement)
@@ -194,9 +169,9 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
       amount: 777,
       refundDebit: 0,
     });
-    expect(await readPayoutSources(f.db.manager, f.shop.id)).toMatchObject({
-      available: 777,
-      paidOutDebt: 50000,
+    expect(await readShopPayoutBalance(f.db.manager, f.shop.id)).toMatchObject({
+      available: 0,
+      paidOutDebt: 49223,
       paidOut: 60000,
       heldShortfall: 0,
     });

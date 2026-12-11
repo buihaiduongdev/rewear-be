@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
 
@@ -14,13 +10,64 @@ import { type FinanceListInput } from '@/modules/cod/schemas/cod-reconciliation.
 import { shopRefundDeductions } from '@/modules/dispute/dispute-refund.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { Order } from '@/modules/order/entities';
-import { ShopMember } from '@/modules/shop/entities';
-import { ShopMemberRole } from '@/modules/shop/enums';
 
-import { SHOP_LEDGER_ENTRY_TYPE } from './constants/payout.constant';
-import { ShopLedgerEntry, ShopSettlement } from './entities';
-import { readPayoutSources } from './payout-sources';
+import {
+  ACTIVE_PAYOUT_STATUSES,
+  PAYOUT_STATUS,
+  SHOP_LEDGER_ENTRY_TYPE,
+} from './constants/payout.constant';
+import { ShopLedgerEntry, ShopPayout, ShopSettlement } from './entities';
 import { readPendingCod } from './pending-cod';
+
+export async function readShopPayoutBalance(
+  manager: EntityManager,
+  shopId: string,
+  excludePayoutId?: string,
+) {
+  const settled = Number(
+    (await manager.sum(ShopSettlement, 'amount', { shopId })) ?? 0,
+  );
+  const shippingDebit = Number(
+    (await manager.sum(ShopLedgerEntry, 'amount', {
+      shopId,
+      type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
+    })) ?? 0,
+  );
+  const paidOut = Number(
+    (await manager.sum(ShopPayout, 'amount', {
+      shopId,
+      status: PAYOUT_STATUS.SUCCEEDED,
+    })) ?? 0,
+  );
+  const lockedQb = manager
+    .createQueryBuilder(ShopPayout, 'p')
+    .select('COALESCE(SUM(p.amount), 0)', 'total')
+    .where('p.shopId = :shopId', { shopId })
+    .andWhere('p.status IN (:...statuses)', {
+      statuses: [...ACTIVE_PAYOUT_STATUSES],
+    });
+  if (excludePayoutId) {
+    lockedQb.andWhere('p.id <> :excludePayoutId', { excludePayoutId });
+  }
+  const lockedRow = await lockedQb.getRawOne<{ total: string }>();
+  const payoutLocked = Number(lockedRow?.total ?? 0);
+
+  const netPool = settled - shippingDebit;
+  const paidOutDebt = Math.max(0, paidOut - netPool);
+  const remaining = Math.max(0, netPool - paidOut);
+  const heldShortfall = Math.max(0, payoutLocked - remaining);
+  const available = Math.max(0, remaining - payoutLocked);
+
+  return {
+    available,
+    payoutLocked,
+    paidOut,
+    paidOutDebt,
+    heldShortfall,
+    reviewHeld: 0,
+    shippingDebit,
+  };
+}
 
 @Injectable()
 export class ShopFinanceService {
@@ -66,15 +113,8 @@ export class ShopFinanceService {
     );
   }
 
-  async view(userId: string, shopId: string, data: FinanceListInput) {
+  async view(shopId: string, data: FinanceListInput) {
     const manager = this.db.manager;
-    const owner = await manager.existsBy(ShopMember, {
-      shopId,
-      userId,
-      memberRole: ShopMemberRole.OWNER,
-    });
-    if (!owner)
-      throw new ForbiddenException('Shop finance Owner access required');
     const offset = data.offset ?? 0;
     const [totals, history, pendingCod] = await Promise.all([
       this.readTotals(manager, shopId),
@@ -88,7 +128,7 @@ export class ShopFinanceService {
     const [funding, deductions, payoutFunds] = await Promise.all([
       this.readFundingTotals(manager, shopId),
       shopRefundDeductions(manager, shopId),
-      readPayoutSources(manager, shopId),
+      readShopPayoutBalance(manager, shopId),
     ]);
     const { funded, released, releasedRefundDebit, pending } = funding;
     const lateDebit = deductions.settled - releasedRefundDebit;

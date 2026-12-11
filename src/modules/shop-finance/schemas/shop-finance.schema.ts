@@ -6,7 +6,6 @@ import { vndSchema } from '@/modules/cod/schemas/cod-reconciliation.schema';
 import { refundCreditViewSchema } from '@/modules/dispute/schemas/refund-execution.schema';
 
 import { SHOP_LEDGER_ENTRY_TYPE } from '../constants/payout.constant';
-import type { PayoutSource } from './payout.schema';
 
 export type ShopLedgerEntryType =
   (typeof SHOP_LEDGER_ENTRY_TYPE)[keyof typeof SHOP_LEDGER_ENTRY_TYPE];
@@ -18,16 +17,6 @@ export const COD_HOLD_REASON = {
   WAITING_COD_RECEIPT: 'WAITING_COD_RECEIPT',
   WAITING_SETTLEMENT: 'WAITING_SETTLEMENT',
 } as const;
-
-export interface PayoutSourceRow {
-  kind: PayoutSource['kind'];
-  sourceId: string;
-  orderId: string;
-  net: string;
-  paid: string;
-  reserved: string;
-  blocked: boolean;
-}
 
 export const shopFinanceViewSchema = z.object({
   shopId: z.uuid(),

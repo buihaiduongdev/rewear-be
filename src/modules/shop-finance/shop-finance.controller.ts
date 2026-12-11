@@ -61,21 +61,17 @@ export class ShopFinanceController {
   @Get('shops/:shopId/finance')
   @Serialize(shopFinanceViewSchema)
   viewFinance(
-    @CurrentUser() user: User,
     @Param('shopId', { schema: uuidSchema }) shopId: string,
     @Query({ schema: financeListSchema }) input: FinanceListInput,
   ) {
-    return this.shopFinanceService.view(user.id, shopId, input);
+    return this.shopFinanceService.view(shopId, input);
   }
 
   @Serialize(payoutOwnerViewSchema)
   @Get('shops/:shopId/finance/payouts')
   @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
-  viewPayouts(
-    @CurrentUser() user: User,
-    @Param('shopId', { schema: uuidSchema }) shopId: string,
-  ) {
-    return this.shopPayoutService.ownerView(user.id, shopId);
+  viewPayouts(@Param('shopId', { schema: uuidSchema }) shopId: string) {
+    return this.shopPayoutService.ownerView(shopId);
   }
 
   @Serialize(bankAccountViewSchema)
@@ -104,11 +100,10 @@ export class ShopFinanceController {
   @Delete('shops/:shopId/finance/bank-accounts/:id')
   @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
   deleteBank(
-    @CurrentUser() user: User,
     @Param('shopId', { schema: uuidSchema }) shopId: string,
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
-    return this.shopPayoutService.deleteBank(user.id, shopId, id);
+    return this.shopPayoutService.deleteBank(shopId, id);
   }
 
   @Serialize(payoutViewSchema)
@@ -126,19 +121,18 @@ export class ShopFinanceController {
   @Post('shops/:shopId/finance/payouts/:id/cancel')
   @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
   cancelPayout(
-    @CurrentUser() user: User,
     @Param('shopId', { schema: uuidSchema }) shopId: string,
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
-    return this.shopPayoutService.cancel(user.id, shopId, id);
+    return this.shopPayoutService.cancel(shopId, id);
   }
 
   @Serialize(payoutAdminViewSchema)
   @Roles(UserRole.ADMIN)
   @AuthenticatedAccess()
   @Get('admin/shop-payouts')
-  adminViewPayouts(@CurrentUser() user: User) {
-    return this.shopPayoutService.adminView(user.id);
+  adminViewPayouts() {
+    return this.shopPayoutService.adminView();
   }
 
   @Serialize(payoutViewSchema)
@@ -146,11 +140,10 @@ export class ShopFinanceController {
   @AuthenticatedAccess()
   @Post('admin/shop-payouts/:id/start')
   startPayout(
-    @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
     @Body({ schema: acceptOrderSchema }) _input: Record<string, never>,
   ) {
-    return this.shopPayoutService.start(user.id, id);
+    return this.shopPayoutService.start(id);
   }
 
   @Serialize(payoutViewSchema)
@@ -158,11 +151,10 @@ export class ShopFinanceController {
   @AuthenticatedAccess()
   @Post('admin/shop-payouts/:id/reject')
   rejectPayout(
-    @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
     @Body({ schema: payoutReasonSchema }) input: { reason: string },
   ) {
-    return this.shopPayoutService.reject(user.id, id, input.reason);
+    return this.shopPayoutService.reject(id, input.reason);
   }
 
   @Serialize(payoutViewSchema)
@@ -170,11 +162,10 @@ export class ShopFinanceController {
   @AuthenticatedAccess()
   @Post('admin/shop-payouts/:id/failure')
   failPayout(
-    @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
     @Body({ schema: payoutFailureSchema }) input: PayoutFailureInput,
   ) {
-    return this.shopPayoutService.fail(user.id, id, input);
+    return this.shopPayoutService.fail(id, input);
   }
 
   @Serialize(payoutReceiptUploadTicketViewSchema, {
@@ -201,11 +192,8 @@ export class ShopFinanceController {
   @ApiOperation({
     summary: 'Get a signed download URL for an attached payout UNC receipt',
   })
-  getPayoutReceipt(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-  ) {
-    return this.shopPayoutService.getReceiptDownload(user.id, id);
+  getPayoutReceipt(@Param('id', { schema: uuidSchema }) id: string) {
+    return this.shopPayoutService.getReceiptDownload(id);
   }
 
   @Serialize(payoutAdminItemViewSchema)

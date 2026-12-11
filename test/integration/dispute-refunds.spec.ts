@@ -244,7 +244,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       refundDebit: 38800,
     });
     expect(
-      await new ShopFinanceService(f.db).view(f.owner.id, f.shop.id, {}),
+      await new ShopFinanceService(f.db).view(f.shop.id, {}),
     ).toMatchObject({
       available: 58201,
     });
@@ -338,7 +338,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     ).toBe(1);
 
     const finance = new ShopFinanceService(f.db);
-    const awaitingView = await finance.view(f.owner.id, f.shop.id, {});
+    const awaitingView = await finance.view(f.shop.id, {});
     expect(awaitingView).toMatchObject({
       held: 58201,
       receivable: 0,
@@ -346,7 +346,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       paidOutDebt: 60000,
     });
 
-    const fundedView = await finance.view(f.owner.id, f.shop.id, {});
+    const fundedView = await finance.view(f.shop.id, {});
     expect(fundedView).toMatchObject({
       held: 58201,
       receivable: 0,
