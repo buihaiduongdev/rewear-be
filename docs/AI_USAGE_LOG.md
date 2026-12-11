@@ -1654,4 +1654,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Rà soát kiến trúc 5 module tiền, quyết định cắt bỏ `PaymentRefund`, yêu cầu tách `verifiedPayosCapture` ra khỏi `PaymentService` và bỏ 2 dòng so khớp `JSON.stringify` trên `items`/`address`, cung cấp cấu hình `.env` thực tế để smoke test PayOS.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 387 test pass), `test:integration` thật với PostgreSQL (26 suite, 156 test pass), `knip` (0 issue), `slop-lint` (giảm từ 22 xuống 19 issue, bỏ vòng `payment <-> wallet`) và smoke test gọi PayOS thật (`createPaymentLink` → `getPaymentLink` → `cancelPaymentLink`).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu còn giữ `verifiedPayosCapture` export trực tiếp trong `PaymentService` (gây vòng phụ thuộc với `WalletService`) và còn 2 chỗ test integration cũ truyền mock rỗng cho `WalletService`; đã tách helper và cập nhật đầy đủ.
-- **Minh chứng:** Branch `refactor/simplify-payment-module`.
+- **Minh chứng:** PR #111, branch `refactor/simplify-payment-module`, commit `0f92a4e`.
