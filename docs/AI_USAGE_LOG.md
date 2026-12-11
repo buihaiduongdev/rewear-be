@@ -1705,3 +1705,16 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (64 suite, 379 test pass), toàn bộ `test:integration` thật với PostgreSQL (27 suite, 153 test pass) và `slop-lint` (`eslint(complexity)` giảm từ 8 xuống 7, `no-db-clock-query` giảm từ 24 xuống 23, `no-module-cycle` giữ 0).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #117, branch `refactor/simplify-shop-finance`.
+
+
+### 2026-12-11 — Dọn sạch truy vấn clock_timestamp() và chuẩn hóa merge entity
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ toàn bộ 23 truy vấn `SELECT clock_timestamp() AS now` còn lại trên toàn backend (chuyển sang `new Date()`) và thay `Object.assign` bằng `manager.merge` khi cập nhật tài khoản ngân hàng của shop.
+- **Prompt chính:** Quét sạch 23 chỗ `no-db-clock-query` còn lại trên backend, chuẩn hóa `manager.merge` ở phân hệ tài chính shop, giữ nguyên cấu trúc các hàm lớn (không tách complexity cơ học), kiểm chứng đầy đủ và cập nhật PR.
+- **Đầu ra AI được sử dụng:** Thay thế 23 truy vấn lấy giờ từ cơ sở dữ liệu bằng `new Date()` trên 9 file dịch vụ/worker, chuyển cập nhật tài khoản ngân hàng sang `manager.merge` và cập nhật fixture thời gian trong bộ kiểm thử dịch vụ thanh toán.
+- **Phần tự làm hoặc đã chỉnh sửa:** Review và yêu cầu bỏ phần tách complexity cơ học để giữ diff gọn, đúng trọng tâm.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (64 suite, 379 test pass) và `slop-lint` (`no-db-clock-query`: 23 → **0**, `no-module-cycle`: **0**).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Khi bỏ `clock_timestamp()` trong kiểm thử `payment-service.node.test.mjs`, fixture checkout cũ dùng mốc năm 1970 khiến checkout bị coi là hết hạn; đã cập nhật fixture sang mốc tương đối `Date.now() + 600_000` và chạy lại pass 16/16.
+- **Minh chứng:** PR #118, branch `refactor/slop-lint-and-style-cleanup`.

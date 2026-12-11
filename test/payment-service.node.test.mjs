@@ -131,8 +131,7 @@ function setup() {
         : row[key] === value,
     );
   const manager = {
-    query: async (sql) =>
-      sql.includes('clock_timestamp') ? [{ now: new Date(1000) }] : [],
+    query: async () => [],
     find: async (type, options) =>
       rows(type).filter((row) => matches(row, options.where)),
     findOneBy: async (type, where) =>
@@ -186,7 +185,7 @@ function setup() {
     id: 'checkout',
     buyerId: 'buyer',
     status: 'HELD',
-    expiresAt: new Date(601000),
+    expiresAt: new Date(Date.now() + 600_000),
     requestedProductIds: ['product'],
   });
   rows(Checkout).push(checkout);
@@ -275,6 +274,7 @@ test('same client request, including concurrent calls, creates only one provider
 
 test('duplicate settlement is monotonic, creates one pending order, and reserves 24 hours', async () => {
   const f = setup();
+  const before = Date.now();
   await f.service.create('buyer', 'checkout', { requestId: 'request' });
   const attempt = f.rows(PaymentAttempt)[0];
   await Promise.all([
@@ -285,10 +285,14 @@ test('duplicate settlement is monotonic, creates one pending order, and reserves
     ...paid(attempt),
     status: 'CANCELLED',
   });
+  const after = Date.now();
   assert.equal(f.rows(Order).length, 1);
   assert.equal(f.checkout.status, 'COMPLETED');
   assert.equal(f.rows(Product)[0].status, 'SOLD');
-  assert.equal(f.rows(Order)[0].sellerConfirmBy.getTime(), 86401000);
+  const confirmBy = f.rows(Order)[0].sellerConfirmBy.getTime();
+  assert.ok(
+    confirmBy >= before + 86_400_000 && confirmBy <= after + 86_400_000,
+  );
 });
 
 test('create response arriving after webhook never overwrites settlement', async () => {

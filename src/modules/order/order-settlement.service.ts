@@ -50,14 +50,9 @@ export class OrderSettlementService {
     private readonly outboxService: OutboxService,
   ) {}
 
-  private async now(manager: EntityManager) {
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-    return new Date(now);
-  }
-
   async confirmReceipt(buyerId: string, orderId: string) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
+      const now = new Date();
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId, buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -92,7 +87,7 @@ export class OrderSettlementService {
     data: VerifyDeliveryInput,
   ) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
+      const now = new Date();
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId },
         lock: { mode: 'pessimistic_write' },
@@ -157,7 +152,7 @@ export class OrderSettlementService {
 
   async settleOrder(orderId: string) {
     return this.db.transaction(async (manager) => {
-      const now = await this.now(manager);
+      const now = new Date();
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId },
         lock: { mode: 'pessimistic_write' },

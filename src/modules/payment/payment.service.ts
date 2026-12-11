@@ -189,10 +189,7 @@ export class PaymentService {
 
   async queryAttempt(id: string) {
     const orderCode = await this.db.transaction(async (manager) => {
-      const [{ now: ts }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(ts);
+      const now = new Date();
       const attempt = await manager.findOneOrFail(PaymentAttempt, {
         where: { id },
         lock: { mode: 'pessimistic_write' },
@@ -220,10 +217,7 @@ export class PaymentService {
 
   async applyResult(id: string, result: PaymentLinkResult) {
     await this.db.transaction(async (manager) => {
-      const [{ now: ts }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(ts);
+      const now = new Date();
       const attempt = await manager.findOneOrFail(PaymentAttempt, {
         where: { id },
         lock: { mode: 'pessimistic_write' },
@@ -334,10 +328,7 @@ export class PaymentService {
     quote: Awaited<ReturnType<PaymentPricing['quote']>>,
     provider: PaymentProvider,
   ) {
-    const [{ now: ts }] = await manager.query(
-      'SELECT clock_timestamp() AS now',
-    );
-    const now = new Date(ts);
+    const now = new Date();
     const checkout = await manager.findOneOrFail(Checkout, {
       where: { id: checkoutId, buyerId },
       lock: { mode: 'pessimistic_write' },

@@ -109,7 +109,7 @@ export class OrderService {
         return { order, expired: false };
       if (order.status !== ORDER_STATUS.PENDING)
         throw new ConflictException('Order is no longer awaiting confirmation');
-      const now = await this.now(manager);
+      const now = new Date();
       if (order.sellerConfirmBy <= now) {
         await this.cancel(
           manager,
@@ -158,7 +158,7 @@ export class OrderService {
       if (order.status === ORDER_STATUS.CANCELLED) return order;
       if (order.status !== ORDER_STATUS.PENDING)
         throw new ConflictException('Order is no longer awaiting confirmation');
-      const now = await this.now(manager);
+      const now = new Date();
       const expired = order.sellerConfirmBy <= now;
       await this.cancel(
         manager,
@@ -176,12 +176,11 @@ export class OrderService {
   }
 
   async expireDue() {
-    const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
     const due = await this.db
       .getRepository(Order)
       .createQueryBuilder('order')
       .where('order.status = :status', { status: ORDER_STATUS.PENDING })
-      .andWhere('order.sellerConfirmBy <= :now', { now: new Date(now) })
+      .andWhere('order.sellerConfirmBy <= :now', { now: new Date() })
       .andWhere('(order.expiryRetryAt IS NULL OR order.expiryRetryAt <= :now)')
       .orderBy('order.sellerConfirmBy', 'ASC')
       .addOrderBy('order.id', 'ASC')
@@ -195,7 +194,7 @@ export class OrderService {
             where: { id: item.id },
             lock: { mode: 'pessimistic_write' },
           });
-          const now = await this.now(manager);
+          const now = new Date();
           if (
             order.status !== ORDER_STATUS.PENDING ||
             order.sellerConfirmBy > now
@@ -234,7 +233,7 @@ export class OrderService {
         lock: { mode: 'pessimistic_write' },
       });
       if (order.status === ORDER_STATUS.CANCELLED) return order;
-      const now = await this.now(manager);
+      const now = new Date();
       if (order.status === ORDER_STATUS.PENDING) {
         const expired = order.sellerConfirmBy <= now;
         await this.cancel(
@@ -353,11 +352,6 @@ export class OrderService {
       reason: order.cancellationNote ?? 'Returned by carrier',
       now,
     });
-  }
-
-  private async now(manager: EntityManager) {
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-    return new Date(now);
   }
 
   private async cancel(

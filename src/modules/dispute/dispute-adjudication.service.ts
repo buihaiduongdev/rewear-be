@@ -106,10 +106,7 @@ export class DisputeAdjudicationService {
 
   async extend(_adminId: string, issueId: string, data: { reason: string }) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const { issue } = await lockOrderAndIssue(manager, issueId);
       if (issue.extendedAt) {
         if (issue.extensionReason !== data.reason) {
@@ -132,10 +129,7 @@ export class DisputeAdjudicationService {
 
   async decide(adminId: string, issueId: string, data: DisputeDecisionInput) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
       if (await manager.existsBy(DisputeDecision, { issueId })) {
         throw new ConflictException(
@@ -223,10 +217,7 @@ export class DisputeAdjudicationService {
     data: DisputeAppealInput,
   ) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const { row, order, issue, decision } =
         await this.lockOrderIssueAndDecision(manager, decisionId);
       const { party } = await assertDisputeParty(
@@ -305,10 +296,7 @@ export class DisputeAdjudicationService {
     data: DisputeDecisionInput,
   ) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const { row, issue, decision } = await this.lockOrderIssueAndDecision(
         manager,
         decisionId,
@@ -368,10 +356,7 @@ export class DisputeAdjudicationService {
 
   async refreshIssue(issueId: string) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const { row, issue } = await lockOrderAndIssue(manager, issueId);
 
       if (
