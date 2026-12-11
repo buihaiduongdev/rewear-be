@@ -1,31 +1,27 @@
-import {
-  ConflictException,
-  forwardRef,
-  Inject,
-  Injectable,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, In, Not } from 'typeorm';
 
-import { Cart, CartItem } from '@/modules/cart/entities';
 import { Category } from '@/modules/category/entities';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CoinService } from '@/modules/coins/coin.service';
-import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
+  clearCheckoutCartItems,
+  createOrdersFromSnapshots,
+} from '@/modules/order/checkout-order-creation.helper';
+import {
   ORDER_CANCELLATION_REASON,
-  ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
-  ORDER_POLICY,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order, OrderEvent } from '@/modules/order/entities';
+import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
+import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -34,8 +30,10 @@ import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 
-import { COD_FAULT_PARTY } from './constants/cod.constant';
-import { CodPolicy } from './policies/cod.policy';
+import {
+  COD_FAULT_PARTY,
+  COD_MAX_ACTIVE_ORDERS,
+} from './constants/cod.constant';
 import {
   codOrderTotalSchema,
   type PlaceCodInput,
@@ -48,12 +46,9 @@ export class CodService {
   constructor(
     private readonly db: DataSource,
     private readonly paymentPricing: PaymentPricing,
-    private readonly codPolicy: CodPolicy,
     private readonly outboxService: OutboxService,
     private readonly coinService: CoinService,
-    @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
-    @Inject(forwardRef(() => ShopFinanceService))
     private readonly shopFinanceService: ShopFinanceService,
   ) {}
 
@@ -70,6 +65,7 @@ export class CodService {
       this.assertExpectedTotal(existing, expectedTotal);
       return existing;
     }
+
     let quote: Awaited<ReturnType<PaymentPricing['quote']>>;
     try {
       quote = await this.paymentPricing.quote(buyerId, checkoutId);
@@ -84,6 +80,7 @@ export class CodService {
       }
       throw error;
     }
+
     return this.db.transaction(async (manager) => {
       await manager.findOne(User, {
         where: { id: buyerId },
@@ -103,22 +100,22 @@ export class CodService {
       }
       if (checkout.status !== CHECKOUT_STATUS.HELD)
         throw new ConflictException('An active checkout is required');
+
       const attempts = await manager.find(PaymentAttempt, {
         where: { checkoutId },
       });
-      const hasUnresolvedPayment = attempts.some(
-        (attempt) =>
-          !(
-            [
-              PAYMENT_ATTEMPT_STATE.FAILED,
-              PAYMENT_ATTEMPT_STATE.REFUNDED,
-            ] as readonly string[]
-          ).includes(attempt.state),
-      );
-      if (hasUnresolvedPayment)
+      if (
+        attempts.some(
+          (attempt) =>
+            attempt.state !== PAYMENT_ATTEMPT_STATE.FAILED &&
+            attempt.state !== PAYMENT_ATTEMPT_STATE.REFUNDED,
+        )
+      ) {
         throw new ConflictException(
           'Resolve the previous payment before choosing COD',
         );
+      }
+
       const snapshots = await this.paymentPricing.snapshot(
         manager,
         checkout,
@@ -135,7 +132,7 @@ export class CodService {
         checkout,
         snapshots,
       );
-      await this.codPolicy.assertCanPlace(manager, buyerId, ids.length, now);
+      await this.assertActiveCodLimit(manager, buyerId);
       const orders = await this.createOrders(
         manager,
         buyerId,
@@ -146,9 +143,7 @@ export class CodService {
       await this.coinService.commitCodCoins(manager, checkout.id, orders, now);
       checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);
-      const cart = await manager.findOneBy(Cart, { userId: buyerId });
-      if (cart)
-        await manager.delete(CartItem, { cartId: cart.id, productId: In(ids) });
+      await clearCheckoutCartItems(manager, buyerId, ids);
       return orders;
     });
   }
@@ -173,10 +168,7 @@ export class CodService {
       ) {
         return order;
       }
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       order.cancellationNote = data.reason;
       await this.orderService.releaseCodReturnedVerified(
         manager,
@@ -192,17 +184,37 @@ export class CodService {
           shipment.carrierFee ?? order.shippingFee,
           adminId,
         );
-      } else {
-        await this.codPolicy.recordFailedDelivery(manager, order, now);
       }
       return order;
     });
   }
 
+  private async assertActiveCodLimit(manager: EntityManager, buyerId: string) {
+    const activeOrders = await manager.find(Order, {
+      where: {
+        buyerId,
+        paymentMethod: ORDER_PAYMENT_METHOD.COD,
+        status: Not(
+          In([
+            ORDER_STATUS.DELIVERED,
+            ORDER_STATUS.COMPLETED,
+            ORDER_STATUS.CANCELLED,
+          ]),
+        ),
+      },
+    });
+    const activeCount = activeOrders.filter(
+      (order) => !order.carrierReturnedAt,
+    ).length;
+    if (activeCount >= COD_MAX_ACTIVE_ORDERS) {
+      throw new ConflictException('COD limit reached');
+    }
+  }
+
   private async validateReservedStock(
     manager: EntityManager,
     checkout: Checkout,
-    snapshots: Awaited<ReturnType<PaymentPricing['snapshot']>>,
+    snapshots: PaymentOrderSnapshot[],
   ) {
     const ids = snapshots
       .flatMap((order) => order.items.map((item) => item.productId))
@@ -213,10 +225,7 @@ export class CodService {
       lock: { mode: 'pessimistic_write' },
     });
     await this.lockStockEligibility(manager, products, snapshots);
-    const [{ now: clock }] = await manager.query(
-      'SELECT clock_timestamp() AS now',
-    );
-    const now = new Date(clock);
+    const now = new Date();
     const stockIsNoLongerReserved =
       !checkout.expiresAt ||
       checkout.expiresAt <= now ||
@@ -236,7 +245,7 @@ export class CodService {
   private async lockStockEligibility(
     manager: EntityManager,
     products: Product[],
-    snapshots: Awaited<ReturnType<PaymentPricing['snapshot']>>,
+    snapshots: PaymentOrderSnapshot[],
   ) {
     const categoryIds = [
       ...new Set(
@@ -270,62 +279,24 @@ export class CodService {
     manager: EntityManager,
     buyerId: string,
     checkoutId: string,
-    snapshots: Awaited<ReturnType<PaymentPricing['snapshot']>>,
+    snapshots: PaymentOrderSnapshot[],
     now: Date,
   ) {
-    const orders: Order[] = [];
     for (const snapshot of snapshots) {
       const total =
         snapshot.subtotal + snapshot.shippingFee - (snapshot.coinDiscount ?? 0);
-      if (!codOrderTotalSchema.safeParse(total).success)
+      if (!codOrderTotalSchema.safeParse(total).success) {
         throw new ConflictException('Order total is outside COD limits');
-      const order = await manager.save(
-        Order,
-        manager.create(Order, {
-          ...snapshot,
-          checkoutId,
-          buyerId,
-          paymentId: null,
-          paymentMethod: ORDER_PAYMENT_METHOD.COD,
-          status: ORDER_STATUS.PENDING,
-          total,
-          sellerConfirmBy: new Date(
-            now.getTime() + ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS,
-          ),
-          commissionBasisPoints: ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS,
-        }),
-      );
-      await manager.save(
-        OrderEvent,
-        manager.create(OrderEvent, {
-          orderId: order.id,
-          action: ORDER_EVENT_ACTION.PLACED,
-          actorId: buyerId,
-          reason: null,
-          createdAt: now,
-        }),
-      );
-      await this.outboxService.record(manager, {
-        eventType: EVENT_TYPES.ORDER_CREATED,
-        resourceId: order.id,
-        payload: {
-          orderId: order.id,
-          buyerId: order.buyerId,
-          shopId: order.shopId,
-        },
-      });
-      await manager.update(
-        Product,
-        {
-          id: In(order.items.map((item) => item.productId)),
-          reservationId: checkoutId,
-          status: ProductStatus.HELD,
-        },
-        { reservedOrderId: order.id, heldUntil: null, reservationId: null },
-      );
-      orders.push(order);
+      }
     }
-    return orders;
+    return createOrdersFromSnapshots(manager, this.outboxService, {
+      checkoutId,
+      buyerId,
+      paymentMethod: ORDER_PAYMENT_METHOD.COD,
+      actorId: buyerId,
+      snapshots,
+      now,
+    });
   }
 
   private assertExpectedTotal(

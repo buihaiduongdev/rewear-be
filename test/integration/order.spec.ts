@@ -12,7 +12,6 @@ import { UserFactory } from '@/database/factories/user.factory';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { Category } from '@/modules/category/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
@@ -39,7 +38,6 @@ describe('paid order acceptance with PostgreSQL', () => {
     service = new OrderService(
       database.dataSource,
       new WalletService(database.dataSource),
-      new CodPolicy(database.dataSource),
       new OutboxService(),
       new CoinService(database.dataSource),
     );

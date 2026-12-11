@@ -1,10 +1,8 @@
 import {
   Body,
   Controller,
-  forwardRef,
   Get,
   HttpCode,
-  Inject,
   Param,
   Post,
   Query,
@@ -18,34 +16,29 @@ import { OrderService } from '@/modules/order/order.service';
 import {
   orderListSchema,
   orderSchema,
-  type RejectOrderInput,
-  rejectOrderSchema,
 } from '@/modules/order/schemas/order.schema';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
 
 import { CodReceiptService } from './cod-receipt.service';
 import { CodService } from './cod.service';
-import { CodPolicy } from './policies/cod.policy';
 import {
   codReceiptHistorySchema,
+  type CodReceiptListInput,
   codReceiptListInputSchema,
   codReceiptQueueSchema,
   codReceiptSummarySchema,
+  type RecordCodReceiptInput,
   recordCodReceiptSchema,
 } from './schemas/cod-receipt.schema';
-import type {
-  CodReceiptListInput,
-  RecordCodReceiptInput,
-} from './schemas/cod-receipt.schema';
 import {
+  type CancelCodInput,
   cancelCodSchema,
-  codRestrictionsSchema,
+  type PlaceCodInput,
   placeCodSchema,
   type ResolveCodReturnInput,
   resolveCodReturnSchema,
 } from './schemas/cod.schema';
-import type { CancelCodInput, PlaceCodInput } from './schemas/cod.schema';
 
 @ApiTags('COD')
 @ApiBearerAuth()
@@ -53,9 +46,7 @@ import type { CancelCodInput, PlaceCodInput } from './schemas/cod.schema';
 export class CodController {
   constructor(
     private readonly codService: CodService,
-    @Inject(forwardRef(() => OrderService))
     private readonly orderService: OrderService,
-    private readonly codPolicy: CodPolicy,
     private readonly codReceipts: CodReceiptService,
   ) {}
 
@@ -127,24 +118,5 @@ export class CodController {
     @Body({ schema: resolveCodReturnSchema }) input: ResolveCodReturnInput,
   ) {
     return this.codService.resolveReturnedOrder(user.id, id, input);
-  }
-
-  @AuthenticatedAccess()
-  @Get('cod/restrictions/mine')
-  @Serialize(codRestrictionsSchema)
-  mine(@CurrentUser() user: User) {
-    return this.codPolicy.mine(user.id);
-  }
-
-  @AuthenticatedAccess()
-  @Post('admin/cod/restrictions/:id/resolve')
-  @HttpCode(200)
-  @Roles(UserRole.ADMIN)
-  resolve(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: rejectOrderSchema }) input: RejectOrderInput,
-  ) {
-    return this.codPolicy.resolve(user.id, id, input);
   }
 }

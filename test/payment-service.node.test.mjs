@@ -30,10 +30,52 @@ class CoinService {
 class ApplicationError extends Error {}
 const In = (values) => ({ values });
 const generatePayosOrderCode = () => Date.now() * 1000 + randomInt(1000);
+const orderConstants = await load('../src/modules/order/constants/order.constant.ts');
+const eventConstants = await load('../src/modules/event/constants/event-type.constant.ts');
+async function createOrdersFromSnapshots(manager, outboxService, input) {
+  const { checkoutId, buyerId, paymentMethod, paymentId = null, walletDebitId = null, actorId, snapshots, now } = input;
+  const orders = [];
+  for (const snapshot of snapshots) {
+    const coinDiscount = snapshot.coinDiscount ?? 0;
+    const order = await manager.save(
+      Order,
+      manager.create(Order, {
+        checkoutOrderId: snapshot.checkoutOrderId,
+        checkoutId,
+        buyerId,
+        shopId: snapshot.shopId,
+        shopName: snapshot.shopName,
+        paymentMethod,
+        paymentId,
+        walletDebitId,
+        subtotal: snapshot.subtotal,
+        shippingFee: snapshot.shippingFee,
+        coinDiscount,
+        total: snapshot.subtotal + snapshot.shippingFee - coinDiscount,
+        address: snapshot.address,
+        items: snapshot.items,
+        status: orderConstants.ORDER_STATUS.PENDING,
+        commissionBasisPoints: orderConstants.ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS,
+        sellerConfirmBy: new Date(now.getTime() + orderConstants.ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS),
+      }),
+    );
+    await manager.save(OrderEvent, manager.create(OrderEvent, { orderId: order.id, action: orderConstants.ORDER_EVENT_ACTION.PAID, actorId, reason: null, createdAt: now }));
+    await outboxService.record(manager, { eventType: eventConstants.EVENT_TYPES.ORDER_CREATED, resourceId: order.id, payload: { orderId: order.id, buyerId: order.buyerId, shopId: order.shopId } });
+    await manager.update(Product, { id: In(snapshot.items.map((i) => i.productId)), reservationId: checkoutId, status: 'HELD' }, { status: 'SOLD', heldUntil: null, reservationId: null, soldOrderId: order.id, soldAt: now });
+    orders.push(order);
+  }
+  return orders;
+}
+async function clearCheckoutCartItems(manager, buyerId, productIds) {
+  const cart = await manager.findOneBy(Cart, { userId: buyerId });
+  if (cart && productIds.length > 0) await manager.delete(CartItem, { cartId: cart.id, productId: In(productIds) });
+}
 const deps = {
   ms,
   randomUUID,
   generatePayosOrderCode,
+  createOrdersFromSnapshots,
+  clearCheckoutCartItems,
   In,
   ...policy,
   ...(await load('../src/modules/payment/constants/payment.constant.ts')),

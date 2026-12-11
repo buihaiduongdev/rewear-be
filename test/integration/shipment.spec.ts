@@ -7,7 +7,6 @@ import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
 import { ShippingService } from '@/infrastructure/shipping';
 import { Category } from '@/modules/category/entities';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
@@ -50,7 +49,6 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
     orders = new OrderService(
       db,
       new WalletService(db),
-      new CodPolicy(db),
       outbox,
       new CoinService(db),
     );

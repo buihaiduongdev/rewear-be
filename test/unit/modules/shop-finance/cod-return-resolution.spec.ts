@@ -3,9 +3,6 @@ import { randomUUID } from 'node:crypto';
 import type { DataSource, EntityManager } from 'typeorm';
 
 import { CodService } from '@/modules/cod/cod.service';
-import { COD_RESTRICTION_CAUSE } from '@/modules/cod/constants/cod.constant';
-import { CodRestriction } from '@/modules/cod/entities';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { Order } from '@/modules/order/entities';
 import type { OrderService } from '@/modules/order/order.service';
 import type { PaymentPricing } from '@/modules/payment/payment.pricing';
@@ -63,40 +60,6 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
     await expect(
       service.recordCodShippingDebit(manager, order, 30000),
     ).rejects.toThrow('reconciliation');
-  });
-
-  it('blocks new COD orders via CodRestriction on buyer-fault failed COD delivery', async () => {
-    const restrictions: CodRestriction[] = [];
-    const now = new Date('2026-11-25T10:00:00.000Z');
-    const manager = {
-      find: jest.fn(async (entity) =>
-        entity === CodRestriction ? restrictions : [],
-      ),
-      create: jest.fn((_entity, data) => ({ id: randomUUID(), ...data })),
-      save: jest.fn(async (_entity, row) => {
-        restrictions.push(row);
-        return row;
-      }),
-    } as unknown as EntityManager;
-
-    const policy = new CodPolicy({} as DataSource);
-    const buyerId = randomUUID();
-    const created = await policy.recordFailedDelivery(
-      manager,
-      { buyerId },
-      now,
-    );
-
-    expect(created).toMatchObject({
-      buyerId,
-      cause: COD_RESTRICTION_CAUSE.FAILED_DELIVERY,
-    });
-    expect(created.blockedUntil?.getTime()).toBe(
-      now.getTime() + 24 * 60 * 60 * 1000,
-    );
-    await expect(
-      policy.assertCanPlace(manager, buyerId, 1, now),
-    ).rejects.toThrow('COD is temporarily restricted');
   });
 
   it('deducts shippingDebit from unpaid available settlements without letting already-paid settlements absorb it', async () => {
@@ -184,7 +147,6 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
         transaction: (fn: (m: EntityManager) => unknown) => fn(manager),
       } as unknown as DataSource,
       {} as PaymentPricing,
-      {} as CodPolicy,
       { record: jest.fn() } as never,
       {} as never,
       orderService,

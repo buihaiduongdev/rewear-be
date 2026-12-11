@@ -1,7 +1,6 @@
-import { forwardRef, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { CodModule } from '@/modules/cod/cod.module';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { WalletModule } from '@/modules/wallet/wallet.module';
@@ -19,7 +18,6 @@ import { OrderWorker } from './order.worker';
 @Module({
   imports: [
     WalletModule,
-    forwardRef(() => CodModule),
     TypeOrmModule.forFeature([
       Order,
       OrderEvent,

@@ -17,7 +17,6 @@ import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
 import { CodService } from '@/modules/cod/cod.service';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import {
   CoinAccount,
@@ -57,7 +56,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
   beforeAll(async () => {
     database = await createTestDatabase();
     const db = database.dataSource;
-    const policy = new CodPolicy(db);
     const pricing = new PaymentPricing(
       new ShippingQuoteService(
         db.getRepository(Checkout),
@@ -66,11 +64,10 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     );
     const outbox = new OutboxService();
     const coins = new CoinService(db);
-    orders = new OrderService(db, new WalletService(db), policy, outbox, coins);
+    orders = new OrderService(db, new WalletService(db), outbox, coins);
     cod = new CodService(
       db,
       pricing,
-      policy,
       outbox,
       coins,
       orders,
@@ -309,33 +306,6 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     ).toBe(1);
   });
 
-  it('blocks a fourth pending checkout without changing existing stock or orders', async () => {
-    const first = await fixture();
-    await cod.place(first.buyer.id, first.checkout.id, {
-      expectedTotal: 230000,
-    });
-    for (let i = 0; i < 2; i++) {
-      const f = await fixture(first.buyer);
-      await cod.place(f.buyer.id, f.checkout.id, { expectedTotal: 230000 });
-    }
-    const fourth = await fixture(first.buyer);
-    await expect(
-      cod.place(fourth.buyer.id, fourth.checkout.id, { expectedTotal: 230000 }),
-    ).rejects.toThrow('COD limit reached');
-    expect(
-      await first.db
-        .getRepository(Order)
-        .countBy({ buyerId: first.buyer.id, paymentMethod: 'COD' }),
-    ).toBe(3);
-    expect(
-      (
-        await first.db
-          .getRepository(Product)
-          .findOneByOrFail({ id: fourth.product.id })
-      ).reservationId,
-    ).toBe(fourth.checkout.id);
-  });
-
   it('blocks COD while an earlier PayOS attempt is unresolved', async () => {
     const f = await fixture();
     await f.db.getRepository(PaymentAttempt).save({
@@ -355,53 +325,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     ).toBe(0);
   });
 
-  it('permits twenty pending items and refuses a twenty-first without changing the new checkout', async () => {
-    const f = await fixture();
-    const source = await f.db
-      .getRepository(CheckoutOrder)
-      .findOneByOrFail({ checkoutId: f.checkout.id });
-
-    const extras = await f.db.getRepository(Product).save(
-      Array.from({ length: 19 }, () =>
-        new ProductFactory().build({
-          shopId: f.shop.id,
-          categoryId: f.product.categoryId!,
-          status: ProductStatus.HELD,
-          reservationId: f.checkout.id,
-          heldUntil: f.checkout.expiresAt,
-        }),
-      ),
-    );
-    await f.db.getRepository(ProductModeration).save(
-      extras.map((product) => ({
-        productId: product.id,
-        version: 1,
-        reason: null,
-      })),
-    );
-    source.items = [f.product, ...extras].map((product) => ({
-      ...source.items[0],
-      productId: product.id,
-    }));
-    source.subtotal = 4000000;
-    await f.db.getRepository(CheckoutOrder).save(source);
-    await f.db.getRepository(Checkout).update(f.checkout.id, {
-      requestedProductIds: source.items.map((item) => item.productId),
-    });
-    const placed = await cod.place(f.buyer.id, f.checkout.id, {
-      expectedTotal: 4030000,
-    });
-    expect(placed[0].items).toHaveLength(20);
-    const next = await fixture(f.buyer);
-    await expect(
-      cod.place(f.buyer.id, next.checkout.id, { expectedTotal: 230000 }),
-    ).rejects.toThrow('COD limit reached');
-    expect(
-      await f.db.getRepository(Order).countBy({ checkoutId: next.checkout.id }),
-    ).toBe(0);
-  });
-
-  it('limits active COD checkouts to five after pending orders have been accepted', async () => {
+  it('limits active COD orders to five', async () => {
     const first = await fixture();
     for (let i = 0; i < 5; i++) {
       const f = i === 0 ? first : await fixture(first.buyer);
@@ -497,22 +421,5 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     expect(savedProduct.reservedOrderId).toBeNull();
     const wallet = await new WalletService(f.db).mine(f.buyer.id, {});
     expect(wallet.balance).toBe(0);
-  });
-
-  it('counts self-cancelled checkouts once and restricts new COD after five while allowing old-order reads', async () => {
-    const first = await fixture();
-    for (let i = 0; i < 5; i++) {
-      const f = i === 0 ? first : await fixture(first.buyer);
-      const [order] = await cod.place(f.buyer.id, f.checkout.id, {
-        expectedTotal: 230000,
-      });
-      await orders.cancelCodPending(f.buyer.id, order.id);
-      await orders.cancelCodPending(f.buyer.id, order.id);
-    }
-    const next = await fixture(first.buyer);
-    await expect(
-      cod.place(first.buyer.id, next.checkout.id, { expectedTotal: 230000 }),
-    ).rejects.toThrow('COD is temporarily restricted');
-    expect(await orders.buyerList(first.buyer.id, {})).toHaveLength(5);
   });
 });

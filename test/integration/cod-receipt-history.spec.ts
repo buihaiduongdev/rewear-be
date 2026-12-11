@@ -21,7 +21,6 @@ import { CodReceiptService } from '@/modules/cod/cod-receipt.service';
 import { CodController } from '@/modules/cod/cod.controller';
 import { CodService } from '@/modules/cod/cod.service';
 import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { ConfigService } from '@/modules/config';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
@@ -66,7 +65,6 @@ describe('COD receipt history HTTP (PostgreSQL)', () => {
         },
         { provide: AuthorizationService, useValue: {} },
         { provide: CodService, useValue: {} },
-        { provide: CodPolicy, useValue: {} },
         { provide: OrderService, useValue: {} },
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: PermissionGuard },

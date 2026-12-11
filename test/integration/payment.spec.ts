@@ -15,7 +15,6 @@ import { Category } from '@/modules/category/entities';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
@@ -381,7 +380,6 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     const orders = new OrderService(
       db,
       new WalletService(db),
-      new CodPolicy(db),
       new OutboxService(),
       new CoinService(db),
     );
