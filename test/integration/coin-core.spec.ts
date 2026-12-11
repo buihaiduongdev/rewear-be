@@ -2,12 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import {
   CoinService,
+  consumeOrderCoins,
   verifiedOrderCoinDebit,
 } from '@/modules/coins/coin.service';
 import {
   CoinAccount,
   CoinOrderDebit,
-  CoinPurchaseReward,
   CoinReservation,
 } from '@/modules/coins/entities';
 import type { Order } from '@/modules/order/entities';
@@ -45,7 +45,7 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
 
     await expect(
       database.dataSource.transaction((manager) =>
-        coins.reserveCheckoutCoins(manager, checkout, 50, randomUUID(), now),
+        coins.reserveCheckoutCoins(manager, checkout, 50, now),
       ),
     ).rejects.toThrow('Insufficient');
 
@@ -53,12 +53,12 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
 
     await expect(
       database.dataSource.transaction((manager) =>
-        coins.reserveCheckoutCoins(manager, checkout, 101, randomUUID(), now),
+        coins.reserveCheckoutCoins(manager, checkout, 101, now),
       ),
     ).rejects.toThrow('10%');
 
     await database.dataSource.transaction((manager) =>
-      coins.reserveCheckoutCoins(manager, checkout, 50, randomUUID(), now),
+      coins.reserveCheckoutCoins(manager, checkout, 50, now),
     );
 
     const order = {
@@ -118,22 +118,16 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
       coinDiscount: 200,
     };
     await database.dataSource.transaction(async (manager) => {
-      await coins.reserveCheckoutCoins(
-        manager,
-        checkout,
-        200,
-        randomUUID(),
-        now,
-      );
+      await coins.reserveCheckoutCoins(manager, checkout, 200, now);
       await coins.commitCodCoins(manager, checkout.id, [codOrder], now);
     });
 
     const [d1, d2] = await Promise.all([
       database.dataSource.transaction((manager) =>
-        coins.consumeOrderCoins(manager, codOrder, now),
+        consumeOrderCoins(manager, codOrder, now),
       ),
       database.dataSource.transaction((manager) =>
-        coins.consumeOrderCoins(manager, codOrder, now),
+        consumeOrderCoins(manager, codOrder, now),
       ),
     ]);
     expect(d1?.id).toBe(d2?.id);
@@ -155,10 +149,10 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     };
 
     await database.dataSource.transaction((manager) =>
-      coins.reserveCheckoutCoins(manager, checkout, 30, randomUUID(), now),
+      coins.reserveCheckoutCoins(manager, checkout, 30, now),
     );
     await database.dataSource.transaction((manager) =>
-      coins.reserveCheckoutCoins(manager, checkout, 60, randomUUID(), now),
+      coins.reserveCheckoutCoins(manager, checkout, 60, now),
     );
 
     const held = await database.dataSource.manager.findBy(CoinReservation, {
@@ -170,7 +164,7 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     expect(held[0].expiresAt?.getTime()).toBe(checkout.expiresAt.getTime());
 
     await database.dataSource.transaction((manager) =>
-      coins.releaseCheckoutCoins(manager, checkout.id, now),
+      coins.releaseCheckoutCoins(manager, checkout.id),
     );
     expect(
       await database.dataSource.manager.findOneByOrFail(CoinAccount, {
@@ -195,13 +189,7 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     };
 
     await database.dataSource.transaction(async (manager) => {
-      await coins.reserveCheckoutCoins(
-        manager,
-        checkout,
-        100,
-        randomUUID(),
-        now,
-      );
+      await coins.reserveCheckoutCoins(manager, checkout, 100, now);
       await coins.commitCodCoins(manager, checkout.id, [order], now);
       expect(
         await manager.findOneByOrFail(CoinReservation, {
@@ -210,7 +198,7 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
         }),
       ).toMatchObject({ amount: 100, expiresAt: null });
 
-      await coins.releaseOrderCoins(manager, order, 'BUYER_CHANGE', now);
+      await coins.releaseOrderCoins(manager, order);
     });
 
     expect(
@@ -218,39 +206,5 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
         userId: buyerId,
       }),
     ).toMatchObject({ balance: 100, heldBalance: 0 });
-  });
-
-  it('claws back available coins up to zero without disturbing active checkout holds', async () => {
-    const buyerId = randomUUID();
-    const reward = await grant(buyerId, 100);
-    const checkout = {
-      id: randomUUID(),
-      buyerId,
-      subtotal: 1000,
-      expiresAt: new Date(now.getTime() + 600_000),
-    };
-
-    await database.dataSource.transaction(async (manager) => {
-      await coins.reserveCheckoutCoins(
-        manager,
-        checkout,
-        70,
-        randomUUID(),
-        now,
-      );
-      const deducted = await coins.clawbackCoins(manager, buyerId, 100);
-      expect(deducted).toBe(30);
-    });
-
-    expect(
-      await database.dataSource.manager.findOneByOrFail(CoinAccount, {
-        userId: buyerId,
-      }),
-    ).toMatchObject({ balance: 0, heldBalance: 70 });
-    expect(
-      await database.dataSource.manager.findOneByOrFail(CoinPurchaseReward, {
-        id: reward.id,
-      }),
-    ).toMatchObject({ grantedAmount: 100, entitlement: 100 });
   });
 });

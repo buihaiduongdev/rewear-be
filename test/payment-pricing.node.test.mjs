@@ -4,6 +4,8 @@ import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
 import { isDeepStrictEqual } from 'node:util';
 
+import z from 'zod';
+
 import { loadTypeScriptModule } from './support/typescript-module-loader.mjs';
 
 const constants = await loadTypeScriptModule(
@@ -17,25 +19,18 @@ const coinConstants = await loadTypeScriptModule(
 );
 const coinSource = (
   await readFile(
-    new URL('../src/modules/coins/coin.service.ts', import.meta.url),
+    new URL('../src/modules/coins/schemas/coin.schema.ts', import.meta.url),
     'utf8',
   )
-)
-  .replace(/^import[\s\S]*?from ['"][^'"]+['"];\s*/gm, '')
-  .replace(/@Injectable\(\)/g, '');
-globalThis.__coinServiceTestDependencies = {
+).replace(/^import[\s\S]*?from ['"][^'"]+['"];\s*/gm, '');
+globalThis.__coinSchemaTestDependencies = {
   ...coinConstants,
-  BadRequestException: Error,
   ConflictException: Error,
-  In: (values) => ({ values }),
-  Order: class {},
-  CoinAccount: class {},
-  CoinOrderDebit: class {},
-  CoinPurchaseReward: class {},
-  CoinReservation: class {},
+  dateTimeSchema: z.string(),
+  z,
 };
 const { allocateCoins } = await import(
-  `data:text/javascript;base64,${Buffer.from(`const { ${Object.keys(globalThis.__coinServiceTestDependencies).join(', ')} } = globalThis.__coinServiceTestDependencies;\n${stripTypeScriptTypes(coinSource, { mode: 'transform' })}\n//# sourceURL=coin-service-under-test.js`).toString('base64')}`
+  `data:text/javascript;base64,${Buffer.from(`const { ${Object.keys(globalThis.__coinSchemaTestDependencies).join(', ')} } = globalThis.__coinSchemaTestDependencies;\n${stripTypeScriptTypes(coinSource, { mode: 'transform' })}\n//# sourceURL=coin-schema-under-test.js`).toString('base64')}`
 );
 let quote;
 globalThis.__paymentPricingDependencies = {

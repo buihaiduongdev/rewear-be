@@ -8,7 +8,7 @@ import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import type { ShippingQuoteResult } from '@/modules/checkout/schemas/shipping-quote.schema';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
-import { allocateCoins } from '@/modules/coins/coin.service';
+import { allocateCoins } from '@/modules/coins/schemas/coin.schema';
 
 import { SHIPPING_QUOTE_STATUS } from '../checkout/constants/shipping-quote.constant';
 import type { PaymentOrderSnapshot } from './schemas/payment.schema';

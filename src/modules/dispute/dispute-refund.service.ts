@@ -3,7 +3,6 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
-import { adjustPurchaseReward } from '@/modules/coins/coin-reward.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
@@ -223,7 +222,6 @@ export class DisputeRefundService {
     if (allocation.amount > 0) {
       await this.creditBuyerWallet(manager, order.buyerId, allocation.amount);
     }
-    await adjustPurchaseReward(manager, order, now);
 
     issue.status = DISPUTE_ISSUE_STATE.RESOLVED_REFUND;
     await manager.save(issue);

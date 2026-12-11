@@ -21,41 +21,6 @@ import type {
   CoinOrder,
 } from './schemas/coin.schema';
 
-export const COIN_DISCOUNT_DIVISOR = COIN_POLICY.SUBTOTAL_LIMIT_DIVISOR;
-
-export function allocateCoins(
-  rows: { id: string; amount: number }[],
-  amount: number,
-  cap = true,
-): Map<string, number> {
-  const total = rows.reduce((sum, row) => sum + BigInt(row.amount), 0n);
-  if (
-    !Number.isSafeInteger(amount) ||
-    amount < 0 ||
-    BigInt(amount) > (cap ? total / BigInt(COIN_DISCOUNT_DIVISOR) : total)
-  )
-    throw new ConflictException('Coins exceed item subtotal limit');
-  const parts = rows.map((row) => ({
-    id: row.id,
-    value: total ? (BigInt(amount) * BigInt(row.amount)) / total : 0n,
-    remainder: total ? (BigInt(amount) * BigInt(row.amount)) % total : 0n,
-  }));
-  let left = BigInt(amount) - parts.reduce((sum, row) => sum + row.value, 0n);
-  parts.sort((a, b) =>
-    a.remainder === b.remainder
-      ? a.id.localeCompare(b.id)
-      : a.remainder > b.remainder
-        ? -1
-        : 1,
-  );
-  for (const row of parts) {
-    if (left <= 0n) break;
-    row.value++;
-    left--;
-  }
-  return new Map(parts.map((row) => [row.id, Number(row.value)]));
-}
-
 export async function verifiedOrderCoinDebit(
   manager: EntityManager,
   order: Order,
@@ -65,20 +30,6 @@ export async function verifiedOrderCoinDebit(
   if (!Number.isSafeInteger(amount) || amount < 0) return false;
   const debit = await manager.findOneBy(CoinOrderDebit, { orderId: order.id });
   return !!debit && debit.amount === amount && debit.buyerId === order.buyerId;
-}
-
-function assertCoinTransaction(manager: EntityManager) {
-  if (!manager.queryRunner?.isTransactionActive)
-    throw new Error('Coin mutations require caller transaction');
-}
-
-function assertValidCoinAmount(amount: number) {
-  if (
-    !Number.isSafeInteger(amount) ||
-    amount < 0 ||
-    amount > COIN_POLICY.MAX_POSTGRES_AMOUNT
-  )
-    throw new BadRequestException('Invalid coin amount');
 }
 
 async function lockCoinAccount(manager: EntityManager, userId: string) {
@@ -95,51 +46,12 @@ async function lockCoinAccount(manager: EntityManager, userId: string) {
   });
 }
 
-export async function releaseCheckoutCoins(
-  manager: EntityManager,
-  checkoutId: string,
-  _now?: Date,
-) {
-  assertCoinTransaction(manager);
-  const rows = await manager.find(CoinReservation, {
-    where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
-    lock: { mode: 'pessimistic_write' },
-  });
-  if (!rows.length) return;
-  for (const row of rows) {
-    const account = await lockCoinAccount(manager, row.buyerId);
-    account.heldBalance -= row.amount;
-    account.balance += row.amount;
-    await manager.save(CoinAccount, account);
-  }
-  await manager.remove(CoinReservation, rows);
-}
-
-export async function clawbackCoins(
-  manager: EntityManager,
-  buyerId: string,
-  amount: number,
-) {
-  assertCoinTransaction(manager);
-  assertValidCoinAmount(amount);
-  if (!amount) return 0;
-  const account = await lockCoinAccount(manager, buyerId);
-  const deducted = Math.min(account.balance, amount);
-  if (deducted > 0) {
-    account.balance -= deducted;
-    await manager.save(CoinAccount, account);
-  }
-  return deducted;
-}
-
 export async function consumeOrderCoins(
   manager: EntityManager,
   order: CoinOrder,
   now: Date,
 ) {
-  assertCoinTransaction(manager);
   const amount = order.coinDiscount ?? 0;
-  assertValidCoinAmount(amount);
   const rows = await manager.find(CoinReservation, {
     where: {
       orderId: order.id,
@@ -223,11 +135,8 @@ export class CoinService {
     manager: EntityManager,
     checkout: CoinCheckout,
     amount: number,
-    _requestId: string,
     now: Date,
   ) {
-    assertCoinTransaction(manager);
-    assertValidCoinAmount(amount);
     if (!checkout.expiresAt || checkout.expiresAt <= now)
       throw new BadRequestException('Checkout expired');
     const orders =
@@ -239,7 +148,7 @@ export class CoinService {
       orders.reduce((sum, order) => sum + order.subtotal, 0);
     if (amount > Math.floor(subtotal / COIN_POLICY.SUBTOTAL_LIMIT_DIVISOR))
       throw new BadRequestException('Coins exceed 10% of merchandise subtotal');
-    await this.releaseCheckoutCoins(manager, checkout.id, now);
+    await this.releaseCheckoutCoins(manager, checkout.id);
     if (amount === 0) return [];
     const account = await lockCoinAccount(manager, checkout.buyerId);
     if (account.balance < amount)
@@ -261,8 +170,19 @@ export class CoinService {
     return [reservation];
   }
 
-  releaseCheckoutCoins(manager: EntityManager, checkoutId: string, now?: Date) {
-    return releaseCheckoutCoins(manager, checkoutId, now);
+  async releaseCheckoutCoins(manager: EntityManager, checkoutId: string) {
+    const rows = await manager.find(CoinReservation, {
+      where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!rows.length) return;
+    for (const row of rows) {
+      const account = await lockCoinAccount(manager, row.buyerId);
+      account.heldBalance -= row.amount;
+      account.balance += row.amount;
+      await manager.save(CoinAccount, account);
+    }
+    await manager.remove(CoinReservation, rows);
   }
 
   async consumeCheckoutCoins(
@@ -271,7 +191,6 @@ export class CoinService {
     orders: CoinOrder[],
     now: Date,
   ) {
-    assertCoinTransaction(manager);
     const rows = await manager.find(CoinReservation, {
       where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
       lock: { mode: 'pessimistic_write' },
@@ -303,7 +222,6 @@ export class CoinService {
 
     for (const order of orders) {
       const amount = order.coinDiscount ?? 0;
-      assertValidCoinAmount(amount);
       if (!amount) continue;
       await manager.save(
         CoinOrderDebit,
@@ -322,7 +240,6 @@ export class CoinService {
     orders: CoinOrder[],
     now: Date,
   ) {
-    assertCoinTransaction(manager);
     const rows = await manager.find(CoinReservation, {
       where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
       lock: { mode: 'pessimistic_write' },
@@ -334,19 +251,17 @@ export class CoinService {
     if (!rows.length) {
       if (expected === 0) return;
       const orderIds = orders.map((order) => order.id);
-      const [committed, debits] = await Promise.all([
-        manager.findBy(CoinReservation, {
-          checkoutId,
-          orderId: In(orderIds),
-          state: In([
-            COIN_RESERVATION_STATE.COD,
-            COIN_RESERVATION_STATE.RELEASED,
-          ]),
-        }),
-        manager.findBy(CoinOrderDebit, {
-          orderId: In(orderIds),
-        }),
-      ]);
+      const committed = await manager.findBy(CoinReservation, {
+        checkoutId,
+        orderId: In(orderIds),
+        state: In([
+          COIN_RESERVATION_STATE.COD,
+          COIN_RESERVATION_STATE.RELEASED,
+        ]),
+      });
+      const debits = await manager.findBy(CoinOrderDebit, {
+        orderId: In(orderIds),
+      });
       const total =
         committed.reduce((sum, row) => sum + row.amount, 0) +
         debits.reduce((sum, row) => sum + row.amount, 0);
@@ -369,7 +284,6 @@ export class CoinService {
     await manager.remove(CoinReservation, rows);
     for (const order of orders) {
       const amount = order.coinDiscount ?? 0;
-      assertValidCoinAmount(amount);
       if (!amount) continue;
       await manager.save(
         CoinReservation,
@@ -398,17 +312,7 @@ export class CoinService {
       throw new BadRequestException('Coin debit proof mismatch');
   }
 
-  async consumeOrderCoins(manager: EntityManager, order: CoinOrder, now: Date) {
-    return consumeOrderCoins(manager, order, now);
-  }
-
-  async releaseOrderCoins(
-    manager: EntityManager,
-    order: CoinOrder,
-    _cause?: string,
-    _now?: Date,
-  ) {
-    assertCoinTransaction(manager);
+  async releaseOrderCoins(manager: EntityManager, order: CoinOrder) {
     const rows = await manager.find(CoinReservation, {
       where: { orderId: order.id, state: COIN_RESERVATION_STATE.COD },
       lock: { mode: 'pessimistic_write' },
@@ -430,8 +334,6 @@ export class CoinService {
     amount: number,
     now: Date = new Date(),
   ) {
-    assertCoinTransaction(manager);
-    assertValidCoinAmount(amount);
     const account = await lockCoinAccount(manager, buyerId);
     const prior = await manager.findOneBy(CoinPurchaseReward, { orderId });
     if (prior) {
@@ -439,11 +341,6 @@ export class CoinService {
         throw new BadRequestException('Purchase grant amount changed');
       return prior;
     }
-    if (
-      account.balance + account.heldBalance + amount >
-      COIN_POLICY.MAX_POSTGRES_AMOUNT
-    )
-      throw new BadRequestException('Coin balance limit exceeded');
     account.balance += amount;
     await manager.save(CoinAccount, account);
     return manager.save(
@@ -457,9 +354,5 @@ export class CoinService {
         evaluatedAt: now,
       }),
     );
-  }
-
-  clawbackCoins(manager: EntityManager, buyerId: string, amount: number) {
-    return clawbackCoins(manager, buyerId, amount);
   }
 }

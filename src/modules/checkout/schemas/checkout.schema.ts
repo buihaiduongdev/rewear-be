@@ -3,7 +3,7 @@ import z from 'zod';
 import { MONEY_CURRENCY } from '@/common/constants/money.constant';
 import { dateTimeSchema } from '@/common/schemas';
 import { resolvedShippingPackageSchema } from '@/common/schemas/shipping-package.schema';
-import { allocateCoins } from '@/modules/coins/coin.service';
+import { allocateCoins } from '@/modules/coins/schemas/coin.schema';
 
 import {
   CHECKOUT_MAX_ITEMS,

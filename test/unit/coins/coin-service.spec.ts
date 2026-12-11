@@ -2,34 +2,27 @@ import { randomUUID } from 'node:crypto';
 
 import type { DataSource, EntityManager } from 'typeorm';
 
-import {
-  adjustPurchaseReward,
-  CoinRewardService,
-} from '@/modules/coins/coin-reward.service';
+import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinRewardWorker } from '@/modules/coins/coin-reward.worker';
 import {
   CoinService,
+  consumeOrderCoins,
   verifiedOrderCoinDebit,
 } from '@/modules/coins/coin.service';
-import { COIN_POLICY } from '@/modules/coins/constants/coin.constant';
 import {
   CoinAccount,
   CoinOrderDebit,
   CoinPurchaseReward,
   CoinReservation,
 } from '@/modules/coins/entities';
-import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { ORDER_POLICY } from '@/modules/order/constants/order.constant';
 import type { Order } from '@/modules/order/entities';
-import { WalletCredit } from '@/modules/wallet/entities';
 
 function createInMemoryManager() {
   const accounts = new Map<string, CoinAccount>();
   const reservations: CoinReservation[] = [];
   const debits: CoinOrderDebit[] = [];
   const rewards: CoinPurchaseReward[] = [];
-  const disputeRefunds: DisputeRefundCredit[] = [];
-  const walletCredits: WalletCredit[] = [];
 
   const matchWhere = (row: Record<string, any>, where: Record<string, any>) =>
     Object.entries(where).every(([k, v]) => {
@@ -115,8 +108,6 @@ function createInMemoryManager() {
         return debits.find((r) => matchWhere(r, where)) ?? null;
       if (entity === CoinPurchaseReward)
         return rewards.find((r) => matchWhere(r, where)) ?? null;
-      if (entity === WalletCredit)
-        return walletCredits.find((r) => matchWhere(r, where)) ?? null;
       return null;
     },
     find: async (entity: unknown, opts: { where: any }) => {
@@ -129,8 +120,6 @@ function createInMemoryManager() {
         return reservations.filter((r) => matchWhere(r, where));
       if (entity === CoinOrderDebit)
         return debits.filter((r) => matchWhere(r, where));
-      if (entity === DisputeRefundCredit)
-        return disputeRefunds.filter((r) => matchWhere(r, where));
       return [];
     },
   };
@@ -141,11 +130,10 @@ function createInMemoryManager() {
     reservations,
     debits,
     rewards,
-    disputeRefunds,
   };
 }
 
-describe('CoinService flat balance, hold, debit, and reward clawback', () => {
+describe('CoinService flat balance, hold, debit, and purchase rewards', () => {
   const coins = new CoinService({} as DataSource);
   const now = new Date('2026-11-25T00:00:00Z');
 
@@ -163,16 +151,6 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
     );
     expect(store.accounts.get(buyerId)?.balance).toBe(500);
 
-    await expect(
-      coins.grantPurchaseReward(
-        store.manager,
-        buyerId,
-        randomUUID(),
-        COIN_POLICY.MAX_POSTGRES_AMOUNT,
-        now,
-      ),
-    ).rejects.toThrow('limit exceeded');
-
     const checkout = {
       id: randomUUID(),
       buyerId,
@@ -181,22 +159,10 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
     };
 
     await expect(
-      coins.reserveCheckoutCoins(
-        store.manager,
-        checkout,
-        401,
-        randomUUID(),
-        now,
-      ),
+      coins.reserveCheckoutCoins(store.manager, checkout, 401, now),
     ).rejects.toThrow('10%');
 
-    await coins.reserveCheckoutCoins(
-      store.manager,
-      checkout,
-      400,
-      randomUUID(),
-      now,
-    );
+    await coins.reserveCheckoutCoins(store.manager, checkout, 400, now);
     expect(store.accounts.get(buyerId)).toMatchObject({
       balance: 100,
       heldBalance: 400,
@@ -243,13 +209,7 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       coinDiscount: 300,
     };
 
-    await coins.reserveCheckoutCoins(
-      store.manager,
-      checkout,
-      300,
-      randomUUID(),
-      now,
-    );
+    await coins.reserveCheckoutCoins(store.manager, checkout, 300, now);
     await coins.commitCodCoins(store.manager, checkout.id, [codOrder], now);
     expect(store.reservations).toEqual([
       expect.objectContaining({
@@ -260,41 +220,12 @@ describe('CoinService flat balance, hold, debit, and reward clawback', () => {
       }),
     ]);
 
-    const firstDebit = await coins.consumeOrderCoins(
-      store.manager,
-      codOrder,
-      now,
-    );
+    const firstDebit = await consumeOrderCoins(store.manager, codOrder, now);
     expect(store.reservations).toHaveLength(0);
-    const replayDebit = await coins.consumeOrderCoins(
-      store.manager,
-      codOrder,
-      now,
-    );
+    const replayDebit = await consumeOrderCoins(store.manager, codOrder, now);
     expect(replayDebit?.id).toBe(firstDebit?.id);
-
-    store.disputeRefunds.push({
-      orderId: rewardedOrderId,
-      amount: 60000,
-    } as DisputeRefundCredit);
-
-    const adjusted = await adjustPurchaseReward(
-      store.manager,
-      {
-        id: rewardedOrderId,
-        buyerId,
-        subtotal: 100000,
-        coinDiscount: 0,
-      } as Order,
-      now,
-    );
-    expect(adjusted).toMatchObject({
-      grantedAmount: 500,
-      entitlement: 200,
-      recoveredAmount: 200,
-    });
     expect(store.accounts.get(buyerId)).toMatchObject({
-      balance: 0,
+      balance: 200,
       heldBalance: 0,
     });
   });
