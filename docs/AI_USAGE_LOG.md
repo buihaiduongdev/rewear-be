@@ -1666,4 +1666,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Chốt chủ trương bỏ cơ chế hold ví 2 bước (vì Rewear chỉ hỗ trợ thanh toán full bằng ví ngay trong cùng DB PostgreSQL) và review kết quả kiểm thử cùng phạm vi thay đổi contract Frontend.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 386 test pass), `test:integration` thật với PostgreSQL cho 4 bộ `wallet-checkout`, `wallet-payout-accounting`, `payment`, `cod` (36/36 pass), `knip` (0 issue) và `slop-lint` (`eslint(complexity)` giảm từ 9 xuống 8).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** Branch `refactor/wallet-one-step-checkout`.
+- **Minh chứng:** PR #112, branch `refactor/wallet-one-step-checkout`, commit `4600c84`.

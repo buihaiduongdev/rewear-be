@@ -70,10 +70,7 @@ export class WalletCheckoutService {
   async pay(buyerId: string, checkoutId: string, input: WalletCheckoutInput) {
     const quote = await this.paymentPricing.quote(buyerId, checkoutId);
     const debit = await this.db.transaction(async (manager) => {
-      const [{ now: ts }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(ts);
+      const now = new Date();
       await manager.findOne(User, {
         where: { id: buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -279,8 +276,7 @@ export class WalletCheckoutService {
     ) {
       throw new ConflictException('Checkout stock is no longer reserved');
     }
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-    const current = new Date(now);
+    const current = new Date();
     const shopIds = [...new Set(orders.map((row) => row.shopId))].sort();
     const shops = shopIds.length
       ? await manager.find(Shop, {
