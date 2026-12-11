@@ -422,4 +422,19 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     const wallet = await new WalletService(f.db).mine(f.buyer.id, {});
     expect(wallet.balance).toBe(0);
   });
+
+  it('blocks new COD orders for 48 hours after five buyer-cancelled COD orders', async () => {
+    const first = await fixture();
+    for (let i = 0; i < 5; i++) {
+      const f = i === 0 ? first : await fixture(first.buyer);
+      const [order] = await cod.place(f.buyer.id, f.checkout.id, {
+        expectedTotal: 230000,
+      });
+      await orders.cancelCodPending(f.buyer.id, order.id);
+    }
+    const next = await fixture(first.buyer);
+    await expect(
+      cod.place(first.buyer.id, next.checkout.id, { expectedTotal: 230000 }),
+    ).rejects.toThrow('COD is temporarily restricted');
+  });
 });
