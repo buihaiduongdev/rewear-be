@@ -28,7 +28,7 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
-import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
+import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { Product } from '@/modules/product/entities';
@@ -38,6 +38,7 @@ import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service'
 import { ShopMember } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
+import { WalletCredit } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
@@ -438,7 +439,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       pricing,
       new OutboxService(),
       new CoinService(f.db),
-      {} as never,
+      new WalletService(f.db),
     );
     const failed = await payments.create(f.buyer.id, f.checkout.id, {
       requestId: randomUUID(),
@@ -458,7 +459,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       providerTransId: 'FT987654321',
     });
     expect(
-      await f.db.getRepository(PaymentRefund).countBy({ paymentId: failed.id }),
+      await f.db.getRepository(WalletCredit).countBy({ paymentId: failed.id }),
     ).toBe(1);
     expect(
       (await f.db.getRepository(Product).findOneByOrFail({ id: f.product.id }))
@@ -469,7 +470,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
         .status,
     ).toBe('pending');
     expect((await new WalletService(f.db).mine(f.buyer.id, {})).balance).toBe(
-      0,
+      230000,
     );
   });
 

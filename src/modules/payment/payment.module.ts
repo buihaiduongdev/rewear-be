@@ -6,7 +6,7 @@ import { CheckoutModule } from '@/modules/checkout/checkout.module';
 import { Order } from '@/modules/order/entities';
 import { WalletModule } from '@/modules/wallet/wallet.module';
 
-import { PaymentAttempt, PaymentRefund } from './entities';
+import { PaymentAttempt } from './entities';
 import { PaymentController } from './payment.controller';
 import { PaymentPricing } from './payment.pricing';
 import { PaymentService } from './payment.service';
@@ -17,7 +17,7 @@ import { PaymentWorker } from './payment.worker';
     PaymentGatewayModule,
     CheckoutModule,
     forwardRef(() => WalletModule),
-    TypeOrmModule.forFeature([PaymentAttempt, PaymentRefund, Order]),
+    TypeOrmModule.forFeature([PaymentAttempt, Order]),
   ],
   controllers: [PaymentController],
   providers: [PaymentPricing, PaymentService, PaymentWorker],

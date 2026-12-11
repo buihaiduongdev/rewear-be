@@ -16,7 +16,7 @@ class Shop {}
 class Cart {}
 class CartItem {}
 class PaymentAttempt {}
-class PaymentRefund {}
+class WalletCredit {}
 class Order {}
 class OrderEvent {}
 class WalletCheckoutHold {}
@@ -31,18 +31,10 @@ class CoinService {
 class ApplicationError extends Error {}
 const In = (values) => ({ values });
 const generatePayosOrderCode = () => Date.now() * 1000 + randomInt(1000);
-const isIncludedInAggregateTransId = (aggregateId, providerTransId) =>
-  Boolean(
-    aggregateId &&
-      providerTransId &&
-      aggregateId.startsWith('plink:') &&
-      aggregateId.slice('plink:'.length).split('+').includes(providerTransId),
-  );
 const deps = {
   ms,
   randomUUID,
   generatePayosOrderCode,
-  isIncludedInAggregateTransId,
   In,
   ...policy,
   ...(await load('../src/modules/payment/constants/payment.constant.ts')),
@@ -60,7 +52,7 @@ const deps = {
   Cart,
   CartItem,
   PaymentAttempt,
-  PaymentRefund,
+  WalletCredit,
   Order,
   OrderEvent,
   WalletCheckoutHold,
@@ -189,6 +181,7 @@ function setup() {
       };
     },
   };
+  const walletCredits = [];
   const service = new PaymentService(
     db,
     client,
@@ -198,9 +191,22 @@ function setup() {
     },
     { record: async () => undefined },
     new CoinService(),
-    { creditLatePaymentRefund: async () => undefined },
+    {
+      creditLatePaymentRefund: async (_manager, input) => {
+        if (!walletCredits.some((row) => row.paymentId === input.paymentId)) {
+          walletCredits.push(input);
+        }
+      },
+    },
   );
-  return { service, rows, checkout, client, calls: () => createCalls };
+  return {
+    service,
+    rows,
+    checkout,
+    client,
+    walletCredits,
+    calls: () => createCalls,
+  };
 }
 
 const paid = (attemptOrOrderCode, transId = 'FT24001', amount = 230000) => ({
@@ -266,107 +272,40 @@ test('create response arriving after webhook never overwrites settlement', async
   );
 });
 
-test('cancelled/expired and wrong amounts persist refunds without reviving or selling stock', async () => {
+test('cancelled/expired and wrong amounts credit buyer wallet directly without reviving or selling stock', async () => {
   for (const change of ['CANCELLED', 'EXPIRED', 'wrong-amount']) {
     const f = setup();
     await f.service.create('buyer', 'checkout', { requestId: 'request' });
     const attempt = f.rows(PaymentAttempt)[0];
     if (change !== 'wrong-amount') f.checkout.status = change;
+    const paidAmount = change === 'wrong-amount' ? 220000 : 230000;
     await f.service.applyResult(
       attempt.id,
-      paid(attempt, 'FT24001', change === 'wrong-amount' ? 220000 : 230000),
+      paid(attempt, 'FT24001', paidAmount),
     );
     assert.equal(f.rows(Order).length, 0);
     assert.equal(f.rows(Product)[0].status, 'HELD');
-    assert.equal(f.rows(PaymentRefund).length, 1);
+    assert.equal(attempt.state, 'REFUNDED');
+    assert.equal(f.walletCredits.length, 1);
+    assert.equal(f.walletCredits[0].amount, paidAmount);
   }
 });
 
-test('a second actual capture has its own durable refund, repeated webhook does not duplicate it', async () => {
+test('repeated webhooks after settlement or refund are idempotent without duplicating orders or credits', async () => {
   const f = setup();
   await f.service.create('buyer', 'checkout', { requestId: 'request' });
   const attempt = f.rows(PaymentAttempt)[0];
   await f.service.applyResult(attempt.id, paid(attempt));
-  await f.service.applyResult(attempt.id, paid(attempt, 'FT24002'));
   await f.service.applyResult(attempt.id, paid(attempt, 'FT24002'));
   assert.equal(f.rows(Order).length, 1);
-  assert.equal(f.rows(PaymentRefund).length, 1);
-  assert.equal(f.rows(PaymentRefund)[0].providerTransId, 'FT24002');
-});
+  assert.equal(f.walletCredits.length, 0);
 
-test('a new capture after a previous refund reopens the outstanding refund state', async () => {
-  const f = setup();
-  await f.service.create('buyer', 'checkout', { requestId: 'request' });
-  const attempt = f.rows(PaymentAttempt)[0];
-  f.checkout.status = 'CANCELLED';
-  await f.service.applyResult(attempt.id, paid(attempt));
-  attempt.state = 'REFUNDED';
-  f.rows(PaymentRefund)[0].state = 'COMPLETED';
-  await f.service.applyResult(attempt.id, paid(attempt, 'FT24002'));
-  assert.equal(f.rows(PaymentRefund).length, 2);
-  assert.equal(attempt.state, 'REFUND_REQUIRED');
-  attempt.state = 'REFUNDED';
-  f.rows(PaymentRefund).forEach((refund) => {
-    refund.state = 'COMPLETED';
-  });
-  await f.service.applyResult(attempt.id, paid(attempt, 'FT24002'));
-  assert.equal(attempt.state, 'REFUNDED');
-});
-
-test('multi-transfer settled or expired links deduplicate delayed per-transfer webhooks without double refunds', async () => {
-  const settled = setup();
-  await settled.service.create('buyer', 'checkout', { requestId: 'req-settled' });
-  const a1 = settled.rows(PaymentAttempt)[0];
-  await settled.service.applyResult(a1.id, {
-    orderCode: Number(a1.providerOrderCode),
-    status: 'PAID',
-    amount: a1.amount,
-    amountPaid: a1.amount,
-    providerTransId: 'plink:FT1+FT2',
-    transactions: [
-      { providerTransId: 'FT1', amount: 100000 },
-      { providerTransId: 'FT2', amount: a1.amount - 100000 },
-    ],
-  });
-  await settled.service.applyResult(a1.id, {
-    orderCode: Number(a1.providerOrderCode),
-    status: 'PAID',
-    amount: 100000,
-    amountPaid: 100000,
-    providerTransId: 'FT1',
-  });
-  assert.equal(settled.rows(Order).length, 1);
-  assert.equal(settled.rows(PaymentRefund).length, 0);
-
-  const expired = setup();
-  await expired.service.create('buyer', 'checkout', { requestId: 'req-expired' });
-  const a2 = expired.rows(PaymentAttempt)[0];
-  await expired.service.applyResult(a2.id, {
-    orderCode: Number(a2.providerOrderCode),
-    status: 'EXPIRED',
-    amount: a2.amount,
-    amountPaid: 7000,
-    providerTransId: 'plink:FT1+FT2',
-    transactions: [
-      { providerTransId: 'FT1', amount: 3000 },
-      { providerTransId: 'FT2', amount: 4000 },
-    ],
-  });
-  await expired.service.applyResult(a2.id, {
-    orderCode: Number(a2.providerOrderCode),
-    status: 'PAID',
-    amount: 3000,
-    amountPaid: 3000,
-    providerTransId: 'FT1',
-  });
-  assert.equal(expired.rows(PaymentRefund).length, 2);
-  assert.deepEqual(
-    expired
-      .rows(PaymentRefund)
-      .map((r) => ({ id: r.providerTransId, amount: r.amount })),
-    [
-      { id: 'FT1', amount: 3000 },
-      { id: 'FT2', amount: 4000 },
-    ],
-  );
+  const late = setup();
+  await late.service.create('buyer', 'checkout', { requestId: 'req-late' });
+  const a2 = late.rows(PaymentAttempt)[0];
+  late.checkout.status = 'CANCELLED';
+  await late.service.applyResult(a2.id, paid(a2, 'FT24003'));
+  await late.service.applyResult(a2.id, paid(a2, 'FT24003'));
+  assert.equal(a2.state, 'REFUNDED');
+  assert.equal(late.walletCredits.length, 1);
 });

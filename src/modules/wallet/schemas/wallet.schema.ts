@@ -56,7 +56,7 @@ export const walletViewSchema = z.object({
     z.object({
       id: z.uuid(),
       orderId: z.uuid().nullable(),
-      paymentRefundId: z.uuid().nullable().optional(),
+      paymentId: z.uuid().nullable().optional(),
       amount: vndAmountSchema.positive(),
       reason: z.enum(WALLET_CREDIT_REASON),
       createdAt: dateTimeSchema,

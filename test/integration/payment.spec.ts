@@ -21,7 +21,7 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
-import { PaymentAttempt, PaymentRefund } from '@/modules/payment/entities';
+import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
 import { Product } from '@/modules/product/entities';
@@ -30,6 +30,7 @@ import { PickupLocation } from '@/modules/shipment/entities/pickup-location.enti
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
+import { WalletCredit } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
@@ -58,7 +59,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       ),
       new OutboxService(),
       new CoinService(database.dataSource),
-      {} as never,
+      new WalletService(database.dataSource),
     );
   });
   afterAll(async () => {
@@ -254,7 +255,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       await db.getRepository(Order).countBy({ paymentId: payment.id }),
     ).toBe(0);
     expect(
-      await db.getRepository(PaymentRefund).countBy({ paymentId: payment.id }),
+      await db.getRepository(WalletCredit).countBy({ paymentId: payment.id }),
     ).toBe(1);
     expect(
       (await db.getRepository(Product).findOneByOrFail({ id: product.id }))
@@ -286,7 +287,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     expect(
       (
         await db
-          .getRepository(PaymentRefund)
+          .getRepository(WalletCredit)
           .findOneByOrFail({ paymentId: payment.id })
       ).amount,
     ).toBe(220000);
@@ -296,7 +297,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
           .getRepository(PaymentAttempt)
           .findOneByOrFail({ id: payment.id })
       ).state,
-    ).toBe('REFUND_REQUIRED');
+    ).toBe('REFUNDED');
     expect(
       await db.getRepository(Order).countBy({ paymentId: payment.id }),
     ).toBe(0);
@@ -393,7 +394,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       (await db.getRepository(Order).findOneByOrFail({ id: order.id })).status,
     ).toBe('cancelled');
     expect(
-      await db.getRepository(PaymentRefund).countBy({ paymentId: payment.id }),
+      await db.getRepository(WalletCredit).countBy({ paymentId: payment.id }),
     ).toBe(0);
     expect(
       (await db.getRepository(Product).findOneByOrFail({ id: product.id }))

@@ -1643,3 +1643,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:unit` (65 suite, 391 test), `knip` (0 issue) và `slop-lint` (giảm `jscpd` từ 17 xuống 8, tổng còn 22 issue) đạt 100%; các luồng tích hợp và E2E chờ CI kiểm tra trên PR.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện giữ lại một method wrapper thừa chỉ gọi lại helper trong service xử lý tranh chấp; đã xóa và gọi trực tiếp helper theo review.
 - **Minh chứng:** PR #110, branch `refactor/dedup-order-utils`, commit `a85a15c`.
+
+### 2026-12-11 — Tinh gọn module payment, bỏ PaymentRefund và hoàn ví trực tiếp trong webhook
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ bảng `PaymentRefund`, luồng hàng đợi/lease retry hoàn tiền muộn và 2 API Admin refund thừa (tàn dư từ MoMo), chuyển sang cộng thẳng vào ví người mua ngay trong transaction webhook/reconcile PayOS, đồng thời làm mỏng `PaymentService`/`PaymentWorker` và cắt vòng phụ thuộc `payment <-> wallet`.
+- **Prompt chính:** Cắt bỏ phần xử lý hoàn tiền thanh toán muộn rườm rà (`PaymentRefund`, nửa sau `PaymentWorker` và 2 endpoint Admin refund), cộng trực tiếp vào ví buyer ngay khi PayOS báo thanh toán muộn trên checkout đã hết hạn, tách `verifiedPayosCapture` ra khỏi `PaymentService` và bỏ so khớp `JSON.stringify` dễ gãy, kiểm chứng bằng unit/integration test thật với PostgreSQL và smoke test gọi API PayOS thật rồi mở PR.
+- **Đầu ra AI được sử dụng:** Xóa entity `PaymentRefund`, gỡ 2 endpoint và schema Admin refund, rút gọn `PaymentWorker` chỉ giữ phần đối chiếu `PaymentAttempt`, chuyển `PaymentService.applyResult` sang cộng thẳng ví nội bộ qua `WalletCredit.paymentId` (unique chống cộng trùng), tách `payment-capture.helper.ts`, cập nhật các bộ kiểm thử và ghi chú đồng bộ Frontend.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát kiến trúc 5 module tiền, quyết định cắt bỏ `PaymentRefund`, yêu cầu tách `verifiedPayosCapture` ra khỏi `PaymentService` và bỏ 2 dòng so khớp `JSON.stringify` trên `items`/`address`, cung cấp cấu hình `.env` thực tế để smoke test PayOS.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 387 test pass), `test:integration` thật với PostgreSQL (26 suite, 156 test pass), `knip` (0 issue), `slop-lint` (giảm từ 22 xuống 19 issue, bỏ vòng `payment <-> wallet`) và smoke test gọi PayOS thật (`createPaymentLink` → `getPaymentLink` → `cancelPaymentLink`).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu còn giữ `verifiedPayosCapture` export trực tiếp trong `PaymentService` (gây vòng phụ thuộc với `WalletService`) và còn 2 chỗ test integration cũ truyền mock rỗng cho `WalletService`; đã tách helper và cập nhật đầy đủ.
+- **Minh chứng:** PR #111, branch `refactor/simplify-payment-module`, commit `0f92a4e`.

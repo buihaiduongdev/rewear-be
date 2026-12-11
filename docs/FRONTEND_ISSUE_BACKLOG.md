@@ -21,3 +21,8 @@ Danh sách các thay đổi API từ `rewear-be` cần tạo issue cho `rewear-f
 
 - Backend đã bỏ route `POST /checkouts/:id/payments/momo`, `POST /payments/momo/ipn`, enum `PAYMENT_PROVIDER.MOMO`, `ORDER_PAYMENT_METHOD.MOMO`, và `PAYMENT_REFUND_RESOLUTION.MOMO_REFUND`.
 - Generate lại Orval và gỡ lựa chọn/UI thanh toán MoMo trong `CheckoutPage.tsx`, `checkout-payment.api.ts`, `use-online-checkout-payment.ts`, `payment-session.ts`, `payment-rejection.ts`, `admin-refunds-api.ts`.
+
+## Bỏ `PaymentRefund` & hoàn tiền thanh toán muộn trực tiếp vào ví (`refactor/simplify-payment-module`)
+- Gỡ màn Admin xử lý hoàn tiền thanh toán muộn (`GET /admin/payments/refunds`, `POST /admin/payments/refunds/:id/resolve`, `admin-refunds-api.ts`, `use-admin-payment-refunds.ts`) vì webhook PayOS tự cộng thẳng vào ví buyer ngay trong transaction.
+- Cập nhật `PaymentReturnPage.tsx` không đọc `payment.refunds` (dùng thẳng `payment.state === 'REFUNDED'`).
+- Đổi field `paymentRefundId` → `paymentId` trong `wallet-api.ts` (lịch sử `WalletCredit`).

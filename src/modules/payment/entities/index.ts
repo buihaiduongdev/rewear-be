@@ -1,2 +1,1 @@
-export * from './payment-attempt.entity';
-export * from './payment-refund.entity';
+export { PaymentAttempt } from './payment-attempt.entity';
