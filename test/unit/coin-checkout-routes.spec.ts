@@ -8,7 +8,6 @@ import { CheckoutService } from '@/modules/checkout/checkout.service';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import type { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CodService } from '@/modules/cod/cod.service';
-import type { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import type { OutboxService } from '@/modules/event/outbox.service';
 import { Order } from '@/modules/order/entities';
@@ -149,7 +148,6 @@ describe('coin checkout payment routes', () => {
     const service = new CodService(
       {} as DataSource,
       {} as PaymentPricing,
-      {} as CodPolicy,
       { record: jest.fn() } as unknown as OutboxService,
       new CoinService({} as DataSource),
       {} as never,

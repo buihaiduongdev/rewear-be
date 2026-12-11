@@ -1667,3 +1667,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 386 test pass), `test:integration` thật với PostgreSQL cho 4 bộ `wallet-checkout`, `wallet-payout-accounting`, `payment`, `cod` (36/36 pass), `knip` (0 issue) và `slop-lint` (`eslint(complexity)` giảm từ 9 xuống 8).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #112, branch `refactor/wallet-one-step-checkout`, commit `4600c84`.
+
+### 2026-12-11 — Bỏ cơ chế chấm điểm cấm COD phức tạp và gom helper tạo đơn hàng dùng chung
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Cắt bỏ hệ thống chấm điểm/cấm COD phức tạp (`CodPolicy`, `CodRestriction`, `CodBuyerCancellation` và 2 API `/cod/restrictions/*`), thay bằng kiểm tra giới hạn đơn COD đang hoạt động gọn trong `CodService`, bỏ `forwardRef` giữa `CodModule` và `OrderModule`, đồng thời gom logic tạo đơn hàng từ checkout dùng chung cho cả PayOS, COD và Wallet.
+- **Prompt chính:** Cắt bỏ `CodPolicy`, 2 bảng `CodRestriction`/`CodBuyerCancellation` và 2 API restrictions không dùng ở FE; giữ kiểm tra cơ bản tối đa 5 đơn COD đang hoạt động và hạn mức 50 triệu, bỏ `clock_timestamp()` trong `cod`, tách helper tạo `Order` dùng chung cho PayOS/COD/Wallet để khử trùng lặp `jscpd`, kiểm chứng toàn bộ và mở PR riêng.
+- **Đầu ra AI được sử dụng:** Xóa `cod.policy.ts`, `cod-restriction.entity.ts` và `cod-buyer-cancellation.entity.ts`, gỡ 2 endpoint restrictions khỏi `CodController`, gỡ `CodPolicy` và `forwardRef` khỏi `OrderModule`/`OrderService`, tạo `checkout-order-creation.helper.ts` dùng chung ở `CodService`/`PaymentService`/`WalletCheckoutService`, cập nhật bộ kiểm thử unit/integration liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu xác nhận FE không có màn hình gọi `/cod/restrictions/*`, chốt giữ giới hạn đơn COD tối giản (tối đa 5 đơn đang hoạt động và 50 triệu/đơn) và review phạm vi khử trùng lặp tạo đơn.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 385 test pass), 6 bộ `test:integration` thật với PostgreSQL (`cod`, `wallet-checkout`, `order`, `seed`, `shipment`, `payment`: 49/49 pass), `knip` (0 issue) và `slop-lint` (`jscpd` giảm từ 10 xuống 6, bỏ sạch `no-db-clock-query` tại `cod` và `wallet`).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #114, branch `refactor/simplify-cod-and-order-creation`, commit `33675e0`.

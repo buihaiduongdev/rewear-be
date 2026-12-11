@@ -10,7 +10,6 @@ import { Category } from '@/modules/category/entities';
 import { ChatService } from '@/modules/chat/chat.service';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout, CheckoutOrder } from '@/modules/checkout/entities';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxEvent } from '@/modules/event/entities/outbox-event.entity';
@@ -227,7 +226,6 @@ describe('Seed data (PostgreSQL)', () => {
     const orderService = new OrderService(
       db,
       new WalletService(db),
-      new CodPolicy(db),
       outbox,
       new CoinService(db),
     );

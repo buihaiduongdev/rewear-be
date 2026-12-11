@@ -1,8 +1,6 @@
 import {
   ConflictException,
   ForbiddenException,
-  forwardRef,
-  Inject,
   Injectable,
   Logger,
 } from '@nestjs/common';
@@ -10,7 +8,6 @@ import {
 import { DataSource, EntityManager, In } from 'typeorm';
 
 import { Category } from '@/modules/category/entities';
-import { CodPolicy } from '@/modules/cod/policies/cod.policy';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Product } from '@/modules/product/entities';
@@ -63,8 +60,6 @@ export class OrderService {
   constructor(
     private readonly db: DataSource,
     private readonly walletService: WalletService,
-    @Inject(forwardRef(() => CodPolicy))
-    private readonly codPolicy: CodPolicy,
     private readonly outboxService: OutboxService,
     private readonly coinService: CoinService,
   ) {}
@@ -252,8 +247,6 @@ export class OrderService {
           expired ? null : buyerId,
           expired ? null : 'Buyer changed their mind',
         );
-        if (!expired)
-          await this.codPolicy.recordBuyerCancellation(manager, order, now);
         return order;
       }
       const shipment = await manager.findOne(Shipment, {
@@ -271,7 +264,6 @@ export class OrderService {
       if (!shipment) {
         order.cancelState = ORDER_CANCEL_STATE.APPROVED;
         await this.cancelCodVerified(manager, order, now);
-        await this.codPolicy.recordBuyerCancellation(manager, order, now);
         return order;
       }
       if (order.cancelState === ORDER_CANCEL_STATE.APPROVED) return order;
@@ -290,7 +282,6 @@ export class OrderService {
         reason: 'Buyer requested pre-handover cancellation',
         now,
       });
-      await this.codPolicy.recordBuyerCancellation(manager, order, now);
       return order;
     });
     return this.detail(this.db.manager, order);

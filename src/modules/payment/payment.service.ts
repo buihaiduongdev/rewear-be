@@ -19,19 +19,16 @@ import {
   type PaymentLinkResult,
   type PaymentWebhookResult,
 } from '@/infrastructure/payment';
-import { Cart, CartItem } from '@/modules/cart/entities';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CoinService } from '@/modules/coins/coin.service';
-import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
-  ORDER_EVENT_ACTION,
-  ORDER_PAYMENT_METHOD,
-  ORDER_POLICY,
-  ORDER_STATUS,
-} from '@/modules/order/constants/order.constant';
-import { Order, OrderEvent } from '@/modules/order/entities';
+  clearCheckoutCartItems,
+  createOrdersFromSnapshots,
+} from '@/modules/order/checkout-order-creation.helper';
+import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
+import { Order } from '@/modules/order/entities';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
@@ -482,71 +479,19 @@ export class PaymentService {
     expectedIds: string[],
     now: Date,
   ) {
-    for (const snapshot of attempt.orders) {
-      const order = await manager.save(
-        manager.create(Order, {
-          checkoutOrderId: snapshot.checkoutOrderId,
-          checkoutId: checkout.id,
-          paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
-          paymentId: attempt.id,
-          buyerId: attempt.buyerId,
-          shopId: snapshot.shopId,
-          shopName: snapshot.shopName,
-          subtotal: snapshot.subtotal,
-          shippingFee: snapshot.shippingFee,
-          coinDiscount: snapshot.coinDiscount ?? 0,
-          total:
-            snapshot.subtotal +
-            snapshot.shippingFee -
-            (snapshot.coinDiscount ?? 0),
-          address: snapshot.address,
-          items: snapshot.items,
-          status: ORDER_STATUS.PENDING,
-          commissionBasisPoints: ORDER_POLICY.DEFAULT_COMMISSION_BASIS_POINTS,
-          sellerConfirmBy: new Date(
-            now.getTime() + ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS,
-          ),
-        }),
-      );
-      await manager.save(
-        OrderEvent,
-        manager.create(OrderEvent, {
-          orderId: order.id,
-          action: ORDER_EVENT_ACTION.PAID,
-          actorId: null,
-          reason: null,
-          createdAt: now,
-        }),
-      );
-      await this.outboxService.record(manager, {
-        eventType: EVENT_TYPES.ORDER_CREATED,
-        resourceId: order.id,
-        payload: {
-          orderId: order.id,
-          buyerId: order.buyerId,
-          shopId: order.shopId,
-        },
-      });
-      await manager.update(
-        Product,
-        {
-          id: In(snapshot.items.map((item) => item.productId)),
-          reservationId: checkout.id,
-          status: ProductStatus.HELD,
-        },
-        {
-          status: ProductStatus.SOLD,
-          heldUntil: null,
-          reservationId: null,
-          soldOrderId: order.id,
-          soldAt: now,
-        },
-      );
-    }
-
-    const createdOrders = await manager.find(Order, {
-      where: { checkoutId: checkout.id },
-    });
+    const createdOrders = await createOrdersFromSnapshots(
+      manager,
+      this.outboxService,
+      {
+        checkoutId: checkout.id,
+        buyerId: attempt.buyerId,
+        paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
+        paymentId: attempt.id,
+        actorId: null,
+        snapshots: attempt.orders,
+        now,
+      },
+    );
     await this.coinService.consumeCheckoutCoins(
       manager,
       checkout.id,
@@ -555,15 +500,7 @@ export class PaymentService {
     );
     checkout.status = CHECKOUT_STATUS.COMPLETED;
     await manager.save(checkout);
-    const cart = await manager.findOneBy(Cart, {
-      userId: attempt.buyerId,
-    });
-    if (cart) {
-      await manager.delete(CartItem, {
-        cartId: cart.id,
-        productId: In(expectedIds),
-      });
-    }
+    await clearCheckoutCartItems(manager, attempt.buyerId, expectedIds);
   }
 
   private lockProducts(manager: EntityManager, checkout: Checkout) {
