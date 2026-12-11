@@ -198,10 +198,7 @@ export class DisputeService {
     data: OpenDisputeIssueInput,
   ) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId, buyerId },
         lock: { mode: 'pessimistic_write' },
@@ -304,10 +301,7 @@ export class DisputeService {
 
   async reply(userId: string, issueId: string, data: DisputeReplyInput) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
       const { party } = await assertDisputeParty(
         manager,
@@ -346,10 +340,7 @@ export class DisputeService {
     const parsed = disputeUploadSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid evidence');
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId },
         lock: { mode: 'pessimistic_write' },

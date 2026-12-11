@@ -74,11 +74,6 @@ export class ShipmentService {
     private readonly outboxService: OutboxService,
   ) {}
 
-  private async now(manager: EntityManager) {
-    const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-    return new Date(now);
-  }
-
   private assertBookable(order: Order, now: Date) {
     const bookingBlocked =
       order.status !== ORDER_STATUS.PREPARING ||
@@ -125,7 +120,7 @@ export class ShipmentService {
       });
       const existing = await manager.findOneBy(Shipment, { orderId: id });
       if (existing) return { row: existing, send: false };
-      const now = await this.now(manager);
+      const now = new Date();
       this.assertBookable(order, now);
       const row = await manager.save(
         Shipment,
@@ -176,7 +171,7 @@ export class ShipmentService {
             row.state = SHIPMENT_STATE.BOOKED;
           }
         }
-        row.nextQueryAt = await this.now(manager);
+        row.nextQueryAt = new Date();
         await manager.save(row);
       });
     } catch {
@@ -201,7 +196,7 @@ export class ShipmentService {
       });
       const existing = await manager.findOneBy(Shipment, { orderId: id });
       if (existing) return { existing };
-      this.assertBookable(order, await this.now(manager));
+      this.assertBookable(order, new Date());
       const pickup = await manager.findOneBy(PickupLocation, { shopId });
       const { input: quotedInput, reason } = buildCarrierQuoteInput(
         order,
@@ -280,7 +275,7 @@ export class ShipmentService {
         where: { id },
         lock: { mode: 'pessimistic_write' },
       });
-      const now = await this.now(manager);
+      const now = new Date();
       if (row.state === SHIPMENT_STATE.CANCELLED) {
         if (row.nextQueryAt) {
           row.nextQueryAt = null;
@@ -333,7 +328,7 @@ export class ShipmentService {
         where: { id },
         lock: { mode: 'pessimistic_write' },
       });
-      const now = await this.now(manager);
+      const now = new Date();
       const updatedAt = new Date(snapshot.updatedAt);
       row.nextQueryAt = new Date(
         now.getTime() + FULFILLMENT_POLICY.QUERY_INTERVAL_MS,
@@ -526,9 +521,9 @@ export class ShipmentService {
   }
 
   async run() {
-    const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
+    const now = new Date();
     const cutoff = new Date(
-      new Date(now).getTime() - FULFILLMENT_POLICY.UNKNOWN_ESCALATION_MS,
+      now.getTime() - FULFILLMENT_POLICY.UNKNOWN_ESCALATION_MS,
     );
     await this.db
       .getRepository(Shipment)

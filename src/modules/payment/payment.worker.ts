@@ -26,8 +26,7 @@ export class PaymentWorker {
     if (this.running) return;
     this.running = true;
     try {
-      const [{ now }] = await this.db.query('SELECT clock_timestamp() AS now');
-      const due = new Date(now);
+      const due = new Date();
       const attempts = await this.db.getRepository(PaymentAttempt).find({
         where: {
           state: In([

@@ -149,10 +149,9 @@ export class DisputeRefundService {
   }
 
   async execute(decisionId: string) {
-    return this.db.transaction(async (manager) => {
-      const [{ now }] = await manager.query('SELECT clock_timestamp() AS now');
-      return this.executeInTransaction(manager, decisionId, new Date(now));
-    });
+    return this.db.transaction((manager) =>
+      this.executeInTransaction(manager, decisionId, new Date()),
+    );
   }
 
   async executeInTransaction(

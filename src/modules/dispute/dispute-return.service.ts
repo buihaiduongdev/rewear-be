@@ -357,10 +357,7 @@ export class DisputeReturnService {
       if (row.state !== RETURN_STATE.WAITING_LABEL) {
         throw new ConflictException('Return is not waiting for label');
       }
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       row.labelCode = code;
       row.labelIssuedBy = adminId;
       row.instructions = instructions ?? RETURN_BOOKING_INSTRUCTIONS;
@@ -372,10 +369,7 @@ export class DisputeReturnService {
 
   async recordHandover(userId: string, id: string, admin = false) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const row = await this.lockOrderAndReturn(manager, id);
       if (!admin && row.buyerId !== userId) {
         throw new ForbiddenException(
@@ -402,10 +396,7 @@ export class DisputeReturnService {
     data: ReturnCarrierStatusInput,
   ) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const observedAt = data.observedAt ? new Date(data.observedAt) : now;
       const row = await this.lockOrderAndReturn(manager, id);
       if (!row.labelCode) {
@@ -445,10 +436,7 @@ export class DisputeReturnService {
 
   async confirmReceipt(userId: string, id: string) {
     return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+      const now = new Date();
       const row = await this.lockOrderAndReturn(manager, id);
       await assertShopOrderManager(manager, userId, row.shopId);
       if (row.state === RETURN_STATE.READY) return row;
@@ -491,10 +479,7 @@ export class DisputeReturnService {
     for (const candidate of overdue) {
       try {
         await this.db.transaction(async (manager) => {
-          const [{ now: clock }] = await manager.query(
-            'SELECT clock_timestamp() AS now',
-          );
-          const now = new Date(clock);
+          const now = new Date();
           const row = await this.lockOrderAndReturn(manager, candidate.id);
           if (
             row.state === RETURN_STATE.AWAITING_HANDOVER &&

@@ -214,7 +214,7 @@ export class ShopPayoutService {
           { isDefault: false },
         );
       const bank = existing ?? manager.create(ShopBankAccount, { shopId });
-      Object.assign(bank, {
+      manager.merge(ShopBankAccount, bank, {
         bankCode: data.bankCode,
         accountNumber: data.accountNumber,
         accountName: data.accountName,
