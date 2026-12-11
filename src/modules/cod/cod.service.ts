@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 
-import { DataSource, EntityManager, In, MoreThan, Not } from 'typeorm';
+import { DataSource, EntityManager, In, IsNull, MoreThan, Not } from 'typeorm';
 
 import { Category } from '@/modules/category/entities';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
@@ -134,7 +134,7 @@ export class CodService {
         checkout,
         snapshots,
       );
-      await this.assertCodEligibility(manager, buyerId, now);
+      await this.assertCodEligibility(manager, buyerId, snapshots.length, now);
       const orders = await this.createOrders(
         manager,
         buyerId,
@@ -194,6 +194,7 @@ export class CodService {
   private async assertCodEligibility(
     manager: EntityManager,
     buyerId: string,
+    newOrderCount: number,
     now: Date,
   ) {
     const recentCancelledCount = await manager.count(Order, {
@@ -212,10 +213,11 @@ export class CodService {
         'COD is temporarily restricted due to repeated cancellations; prepaid orders remain available',
       );
     }
-    const activeOrders = await manager.find(Order, {
+    const activeOrderCount = await manager.count(Order, {
       where: {
         buyerId,
         paymentMethod: ORDER_PAYMENT_METHOD.COD,
+        carrierReturnedAt: IsNull(),
         status: Not(
           In([
             ORDER_STATUS.DELIVERED,
@@ -225,10 +227,7 @@ export class CodService {
         ),
       },
     });
-    const activeCount = activeOrders.filter(
-      (order) => !order.carrierReturnedAt,
-    ).length;
-    if (activeCount >= COD_MAX_ACTIVE_ORDERS) {
+    if (activeOrderCount + newOrderCount > COD_MAX_ACTIVE_ORDERS) {
       throw new ConflictException('COD limit reached');
     }
   }
