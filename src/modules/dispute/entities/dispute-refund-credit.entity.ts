@@ -12,6 +12,10 @@ import { DisputeDecision } from './dispute-decision.entity';
   'CHK_dispute_refund_credit_money',
   '"amount" >= 0 AND "commissionReversed" >= 0 AND "sellerDebit" >= 0 AND "amount" = "commissionReversed" + "sellerDebit"',
 )
+@Check(
+  'CHK_dispute_refund_coin_amount',
+  '"coinAmount" >= 0 AND "coinAmount" <= "amount"',
+)
 export class DisputeRefundCredit extends BaseEntity {
   @Column('uuid')
   decisionId: string;
@@ -31,6 +35,9 @@ export class DisputeRefundCredit extends BaseEntity {
 
   @Column('integer')
   amount: number;
+
+  @Column('integer', { default: 0 })
+  coinAmount: number;
 
   @Column('integer')
   commissionReversed: number;

@@ -3,6 +3,8 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager } from 'typeorm';
 
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
+import { restoreSpentCoins } from '@/modules/coins/coin.service';
+import { allocateCoins } from '@/modules/coins/schemas/coin.schema';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
@@ -52,6 +54,39 @@ export function refundAllocation(
     commissionReversed,
     sellerDebit: entitlement - commissionReversed,
   };
+}
+
+function refundedItemCoins(
+  order: Order,
+  productId: string,
+  price: number,
+  entitlement: number,
+) {
+  const totalCoins = order.coinDiscount ?? 0;
+  if (!totalCoins) return 0;
+  const item = order.items.find((row) => row.productId === productId);
+  const storedCoins = order.items.reduce(
+    (sum, row) => sum + (row.coinDiscount ?? 0),
+    0,
+  );
+  if (
+    !item ||
+    item.price !== price ||
+    (storedCoins && storedCoins !== totalCoins)
+  )
+    throw new ConflictException(
+      'Refund coin allocation requires reconciliation',
+    );
+  const itemCoins = storedCoins
+    ? (item.coinDiscount ?? 0)
+    : (allocateCoins(
+        order.items.map((row) => ({ id: row.productId, amount: row.price })),
+        totalCoins,
+        false,
+      ).get(productId) ?? 0);
+  if (!Number.isSafeInteger(itemCoins) || itemCoins < 0 || itemCoins > price)
+    throw new ConflictException('Invalid item coin allocation');
+  return Number((BigInt(itemCoins) * BigInt(entitlement)) / BigInt(price));
 }
 
 export async function orderRefundDebit(
@@ -176,26 +211,11 @@ export class DisputeRefundService {
     }
     if (issue.status !== DISPUTE_ISSUE_STATE.AWAITING_EXECUTION) return null;
 
-    if (decision.finalOutcome === DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN) {
-      const returnCase = await manager.findOneBy(DisputeReturn, { decisionId });
-      if (!returnCase) return null;
-      if (
-        returnCase.state === RETURN_STATE.AWAITING_HANDOVER &&
-        !returnCase.handoverAt &&
-        returnCase.handoverBy &&
-        now > returnCase.handoverBy
-      ) {
-        returnCase.state = RETURN_STATE.EXPIRED;
-        await manager.save(returnCase);
-      }
-      if (returnCase.state === RETURN_STATE.EXPIRED) {
-        issue.status = DISPUTE_ISSUE_STATE.RESOLVED_NO_REFUND;
-        await manager.save(issue);
-        await restoreDisputeCaseIfClear(manager, issue.caseId);
-        return null;
-      }
-      if (returnCase.state !== RETURN_STATE.READY) return null;
-    }
+    if (
+      decision.finalOutcome === DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN &&
+      !(await this.isReturnReady(manager, decisionId, issue, now))
+    )
+      return null;
 
     const funding = await refundFunding(manager, order, now);
     if (!funding) return null;
@@ -205,6 +225,13 @@ export class DisputeRefundService {
       decision.finalRefundAmount,
       order.commissionBasisPoints,
     );
+    const coinAmount = refundedItemCoins(
+      order,
+      issue.productId,
+      decision.itemPrice,
+      allocation.amount,
+    );
+    const walletAmount = allocation.amount - coinAmount;
 
     const credit = await manager.save(
       DisputeRefundCredit,
@@ -214,13 +241,15 @@ export class DisputeRefundService {
         buyerId: order.buyerId,
         shopId: order.shopId,
         ...allocation,
+        coinAmount,
         createdAt: now,
       }),
     );
 
-    if (allocation.amount > 0) {
-      await this.creditBuyerWallet(manager, order.buyerId, allocation.amount);
+    if (walletAmount > 0) {
+      await this.creditBuyerWallet(manager, order.buyerId, walletAmount);
     }
+    await restoreSpentCoins(manager, order.buyerId, coinAmount);
 
     issue.status = DISPUTE_ISSUE_STATE.RESOLVED_REFUND;
     await manager.save(issue);
@@ -239,6 +268,31 @@ export class DisputeRefundService {
     });
     await restoreDisputeCaseIfClear(manager, issue.caseId);
     return credit;
+  }
+
+  private async isReturnReady(
+    manager: EntityManager,
+    decisionId: string,
+    issue: DisputeIssue,
+    now: Date,
+  ) {
+    const returnCase = await manager.findOneBy(DisputeReturn, { decisionId });
+    if (!returnCase) return false;
+    if (
+      returnCase.state === RETURN_STATE.AWAITING_HANDOVER &&
+      !returnCase.handoverAt &&
+      returnCase.handoverBy &&
+      now > returnCase.handoverBy
+    ) {
+      returnCase.state = RETURN_STATE.EXPIRED;
+      await manager.save(returnCase);
+    }
+    if (returnCase.state === RETURN_STATE.EXPIRED) {
+      issue.status = DISPUTE_ISSUE_STATE.RESOLVED_NO_REFUND;
+      await manager.save(issue);
+      await restoreDisputeCaseIfClear(manager, issue.caseId);
+    }
+    return returnCase.state === RETURN_STATE.READY;
   }
 
   private async creditBuyerWallet(

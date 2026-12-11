@@ -6,6 +6,7 @@ import {
 
 import { DataSource, EntityManager, In } from 'typeorm';
 
+import { MAX_VND_AMOUNT } from '@/common/constants/money.constant';
 import { Order } from '@/modules/order/entities';
 
 import { COIN_POLICY, COIN_RESERVATION_STATE } from './constants/coin.constant';
@@ -44,6 +45,20 @@ async function lockCoinAccount(manager: EntityManager, userId: string) {
     where: { userId },
     lock: { mode: 'pessimistic_write' },
   });
+}
+
+export async function restoreSpentCoins(
+  manager: EntityManager,
+  buyerId: string,
+  amount: number,
+) {
+  if (!amount) return;
+  const account = await lockCoinAccount(manager, buyerId);
+  const balance = account.balance + amount;
+  if (!Number.isSafeInteger(amount) || amount < 0 || balance > MAX_VND_AMOUNT)
+    throw new ConflictException('Coin refund exceeds safe balance');
+  account.balance = balance;
+  await manager.save(CoinAccount, account);
 }
 
 export async function consumeOrderCoins(

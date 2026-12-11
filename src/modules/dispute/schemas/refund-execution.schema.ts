@@ -10,6 +10,7 @@ export const refundCreditViewSchema = z.object({
   decisionId: z.uuid(),
   orderId: z.uuid(),
   amount: vndAmountSchema,
+  coinAmount: vndAmountSchema,
   commissionReversed: vndAmountSchema,
   sellerDebit: vndAmountSchema,
   createdAt: dateTimeSchema,

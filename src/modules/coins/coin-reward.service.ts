@@ -2,12 +2,16 @@ import { Injectable, Logger } from '@nestjs/common';
 
 import { DataSource } from 'typeorm';
 
+import { OPEN_DISPUTE_STATES } from '@/modules/dispute/constants/dispute.constant';
+import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
+import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import {
   ORDER_POLICY,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order } from '@/modules/order/entities';
+import { Order, OrderDeliveryVerification } from '@/modules/order/entities';
+import { hasVerifiedSettlementWindow } from '@/modules/order/order-delivery-verification';
 
 import { CoinService } from './coin.service';
 import { COIN_POLICY } from './constants/coin.constant';
@@ -46,11 +50,26 @@ export class CoinRewardService {
       const prior = await manager.findOneBy(CoinPurchaseReward, { orderId });
       if (prior) return prior;
       if (order.status !== ORDER_STATUS.COMPLETED) return null;
+      if (!order.disputeDeadlineAt || order.disputeDeadlineAt > now)
+        return null;
+      const verification = await manager.findOneBy(OrderDeliveryVerification, {
+        orderId,
+      });
+      if (!hasVerifiedSettlementWindow(order, verification)) return null;
+      const hasOpenDispute = await manager
+        .createQueryBuilder(DisputeIssue, 'issue')
+        .innerJoin(DisputeCase, 'dispute', 'dispute.id = issue.caseId')
+        .where('dispute.orderId = :orderId', { orderId })
+        .andWhere('issue.status IN (:...states)', {
+          states: [...OPEN_DISPUTE_STATES],
+        })
+        .getExists();
+      if (hasOpenDispute) return null;
       const refunds = await manager.findBy(DisputeRefundCredit, { orderId });
       const target = purchaseRewardAmount(
         order.subtotal,
         order.coinDiscount ?? 0,
-        refunds.reduce((sum, row) => sum + row.amount, 0),
+        refunds.reduce((sum, row) => sum + row.amount - row.coinAmount, 0),
       );
       if (!target) return null;
       return this.coinService.grantPurchaseReward(
@@ -69,6 +88,7 @@ export class CoinRewardService {
       .leftJoin(CoinPurchaseReward, 'reward', 'reward.orderId = o.id')
       .select('o.id', 'id')
       .where('o.status = :status', { status: ORDER_STATUS.COMPLETED })
+      .andWhere('o."disputeDeadlineAt" <= :now', { now: new Date() })
       .andWhere('reward.id IS NULL')
       .andWhere('o.subtotal - COALESCE(o."coinDiscount", 0) >= :minSubtotal', {
         minSubtotal: COIN_POLICY.PURCHASE_REWARD_DIVISOR,

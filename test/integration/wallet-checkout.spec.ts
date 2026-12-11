@@ -306,7 +306,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     ).toMatchObject({ amount: 20000 });
   });
 
-  it('credits gross cancellation money once while consumed coins remain spent', async () => {
+  it('returns the paid cash and restores consumed coins once', async () => {
     const { db, buyer, checkout } = await fixture();
     await fund(buyer.id);
     await coinSelection(buyer.id, checkout.id);
@@ -321,43 +321,16 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       const first = await refunds.creditCancellation(manager, order);
       const replay = await refunds.creditCancellation(manager, order);
       expect(first?.id).toBe(replay?.id);
-      expect(first).toMatchObject({ amount: 230000 });
+      expect(first).toMatchObject({ amount: 210000 });
     });
     expect(
       await db
         .getRepository(WalletAccount)
         .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 250000 });
+    ).toMatchObject({ balance: 230000 });
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 0 });
-  });
-
-  it('credits gross wallet cancellation with coins once and leaves consumed coins spent', async () => {
-    const { db, buyer, checkout } = await fixture();
-    await fund(buyer.id);
-    await coinSelection(buyer.id, checkout.id);
-    await wallet.pay(buyer.id, checkout.id, {
-      expectedTotal: 210000,
-    });
-    const order = await db
-      .getRepository(Order)
-      .findOneByOrFail({ checkoutId: checkout.id });
-    const credits = new WalletService(db);
-    await db.transaction(async (manager) => {
-      const first = await credits.creditCancellation(manager, order);
-      const second = await credits.creditCancellation(manager, order);
-      expect(first?.id).toBe(second?.id);
-      expect(first).toMatchObject({ amount: 230000 });
-    });
-    expect(
-      await db
-        .getRepository(WalletAccount)
-        .findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 250000 });
-    expect(
-      await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 0 });
+    ).toMatchObject({ balance: 20000, heldBalance: 0 });
   });
 
   it.each(['cancel', 'expire'] as const)(
