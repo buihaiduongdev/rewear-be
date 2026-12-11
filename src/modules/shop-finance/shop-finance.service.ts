@@ -20,6 +20,7 @@ import { ShopMemberRole } from '@/modules/shop/enums';
 import { SHOP_LEDGER_ENTRY_TYPE } from './constants/payout.constant';
 import { ShopLedgerEntry, ShopSettlement } from './entities';
 import { readPayoutSources } from './payout-sources';
+import { readPendingCod } from './pending-cod';
 
 @Injectable()
 export class ShopFinanceService {
@@ -74,11 +75,13 @@ export class ShopFinanceService {
     });
     if (!owner)
       throw new ForbiddenException('Shop finance Owner access required');
-    const [totals, history] = await Promise.all([
+    const offset = data.offset ?? 0;
+    const [totals, history, pendingCod] = await Promise.all([
       this.readTotals(manager, shopId),
-      this.readHistory(manager, shopId, data.offset ?? 0),
+      this.readHistory(manager, shopId, offset),
+      readPendingCod(manager, shopId, offset, 100),
     ]);
-    return { shopId, ...totals, ...history };
+    return { shopId, ...totals, ...history, pendingCod };
   }
 
   private async readTotals(manager: EntityManager, shopId: string) {

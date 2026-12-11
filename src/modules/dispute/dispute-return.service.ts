@@ -3,11 +3,13 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
 
 import { ShippingService } from '@/infrastructure/shipping';
+import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
 import { shipmentPayloadSchema } from '@/infrastructure/shipping/provider/ghn/schemas/ghn-shipping.schema';
 import { Order } from '@/modules/order/entities';
 import { assertShopOrderManager } from '@/modules/order/order.service';
@@ -35,6 +37,9 @@ import type {
   ReturnLabelInput,
   ReturnParcelInput,
 } from './schemas/dispute.schema';
+
+const GHN_RETURN_CANCELED =
+  'GHN return shipment was canceled. Provide a new manual waybill.';
 
 export function reverseReturnPayload(
   forward: Record<string, unknown>,
@@ -119,7 +124,7 @@ export class DisputeReturnService {
 
   constructor(
     private readonly db: DataSource,
-    private readonly ghnShipmentClient: ShippingService,
+    private readonly shippingService: ShippingService,
     private readonly disputeRefundService: DisputeRefundService,
   ) {}
 
@@ -176,41 +181,181 @@ export class DisputeReturnService {
     return row;
   }
 
-  async createLabel(_adminId: string, id: string, data: ReturnLabelInput) {
-    let bookedCode = data.waybillCode;
+  async createLabel(adminId: string, id: string, data: ReturnLabelInput) {
+    const runner = this.db.createQueryRunner();
+    const returnId = id.toLowerCase();
+    const lockKey = `dispute-return-label:${returnId}`;
+    try {
+      const [{ locked }] = await runner.query(
+        'SELECT pg_try_advisory_lock(hashtextextended($1, 0)) AS locked',
+        [lockKey],
+      );
+      if (!locked) {
+        throw new ConflictException(
+          'A return label request is already in progress',
+        );
+      }
+      try {
+        // The shop pin commits before contacting GHN. Keep the label requests
+        // serialized across that commit and the carrier response.
+        return await this.createLabelUnderLock(
+          runner.manager,
+          adminId,
+          returnId,
+          data,
+        );
+      } finally {
+        await runner.query(
+          'SELECT pg_advisory_unlock(hashtextextended($1, 0))',
+          [lockKey],
+        );
+      }
+    } finally {
+      await runner.release();
+    }
+  }
 
-    if (!bookedCode && data.parcel) {
-      const target = await this.db.manager.findOneByOrFail(DisputeReturn, {
+  private async createLabelUnderLock(
+    manager: EntityManager,
+    adminId: string,
+    id: string,
+    data: ReturnLabelInput,
+  ) {
+    if (data.waybillCode) {
+      const row = await manager.findOneByOrFail(DisputeReturn, { id });
+      if (!row.labelCode && row.ghnBookingShopId !== null) {
+        let canceledWaybill = row.ghnCanceledWaybillCode;
+        if (!canceledWaybill) {
+          const known = await this.findKnownGhnReturn(
+            manager,
+            id,
+            row.ghnBookingShopId,
+          );
+          if (known?.status === SHIPMENT_STATUS.CANCEL) {
+            canceledWaybill = known.orderCode;
+          }
+        }
+        if (!canceledWaybill) {
+          throw new ConflictException(
+            'A GHN booking was started. Retry GHN booking to recover the tracking code.',
+          );
+        }
+        if (data.waybillCode === canceledWaybill) {
+          throw new ConflictException(GHN_RETURN_CANCELED);
+        }
+      }
+      return this.installLabel(
+        manager,
+        adminId,
         id,
-      });
-      if (target.state !== RETURN_STATE.WAITING_LABEL) {
+        data.waybillCode,
+        data.instructions,
+      );
+    }
+    if (!data.parcel) throw new ConflictException('Return parcel is required');
+    const booking = await this.prepareGhnBooking(manager, id, data.parcel);
+    if (booking.existing) return booking.existing;
+    const { accountId, payload, retry } = booking;
+    const known = retry
+      ? await this.findKnownGhnReturn(manager, id, accountId)
+      : null;
+    if (known?.status === SHIPMENT_STATUS.CANCEL) {
+      throw new ConflictException(GHN_RETURN_CANCELED);
+    }
+    const waybill =
+      known?.orderCode ??
+      (await this.shippingService.create(payload, accountId)).orderCode;
+    return this.installLabel(manager, adminId, id, waybill, data.instructions);
+  }
+
+  private async findKnownGhnReturn(
+    manager: EntityManager,
+    id: string,
+    accountId: number,
+  ) {
+    const known = await this.shippingService
+      .query(id, accountId)
+      .catch(() => null);
+    if (
+      known &&
+      (known.clientCode !== id ||
+        known.shopId !== accountId ||
+        known.codAmount !== RETURN_POLICY.COD_AMOUNT ||
+        known.paymentType !== RETURN_POLICY.PAYMENT_TYPE)
+    ) {
+      throw new ConflictException('GHN return shipment requires review');
+    }
+    if (known?.status === SHIPMENT_STATUS.CANCEL) {
+      await manager.update(
+        DisputeReturn,
+        { id },
+        { ghnCanceledWaybillCode: known.orderCode },
+      );
+    }
+    return known;
+  }
+
+  private async prepareGhnBooking(
+    session: EntityManager,
+    id: string,
+    parcel: ReturnParcelInput,
+  ) {
+    return session.transaction(async (manager) => {
+      const row = await this.lockOrderAndReturn(manager, id);
+      if (row.labelCode) return { existing: row };
+      if (row.state !== RETURN_STATE.WAITING_LABEL) {
         throw new ConflictException('Return is not waiting for label');
       }
-      const forward = await this.db.manager.findOneByOrFail(Shipment, {
-        orderId: target.orderId,
+      if (row.ghnCanceledWaybillCode) {
+        throw new ConflictException(GHN_RETURN_CANCELED);
+      }
+      const forward = await manager.findOneByOrFail(Shipment, {
+        orderId: row.orderId,
       });
-      const created = await this.ghnShipmentClient.create(
-        reverseReturnPayload(forward.payload, target.id, data.parcel),
-        forward.input.carrierShopId,
-      );
-      bookedCode = created.orderCode;
-    }
+      const accountId =
+        row.ghnBookingShopId ??
+        forward.input.carrierShopId ??
+        ('ghnShopId' in forward.input ? forward.input.ghnShopId : undefined);
+      if (
+        typeof accountId !== 'number' ||
+        !Number.isSafeInteger(accountId) ||
+        accountId <= 0
+      ) {
+        throw new ServiceUnavailableException('GHN_BOOKING_UNAVAILABLE');
+      }
+      const payload = reverseReturnPayload(forward.payload, row.id, parcel);
+      const retry = row.ghnBookingShopId !== null;
+      if (!retry) {
+        row.ghnBookingShopId = accountId;
+        await manager.save(row);
+      }
+      return { accountId, payload, retry };
+    });
+  }
 
-    return this.db.transaction(async (manager) => {
-      const [{ now: clock }] = await manager.query(
-        'SELECT clock_timestamp() AS now',
-      );
-      const now = new Date(clock);
+  private async installLabel(
+    session: EntityManager,
+    adminId: string,
+    id: string,
+    code: string,
+    instructions: string | undefined,
+  ) {
+    return session.transaction(async (manager) => {
       const row = await this.lockOrderAndReturn(manager, id);
       if (row.labelCode) {
-        if (row.labelCode === bookedCode) return row;
+        if (row.labelCode === code) return row;
         throw new ConflictException('Return label already installed');
       }
       if (row.state !== RETURN_STATE.WAITING_LABEL) {
         throw new ConflictException('Return is not waiting for label');
       }
-      row.labelCode = bookedCode!;
-      row.instructions = data.instructions ?? RETURN_BOOKING_INSTRUCTIONS;
+      const [{ now: clock }] = await manager.query(
+        'SELECT clock_timestamp() AS now',
+      );
+      const now = new Date(clock);
+      row.labelCode = code;
+      row.labelIssuedBy = adminId;
+      row.instructions = instructions ?? RETURN_BOOKING_INSTRUCTIONS;
       row.handoverBy = new Date(now.getTime() + RETURN_POLICY.HANDOVER_MS);
       row.state = RETURN_STATE.AWAITING_HANDOVER;
       return manager.save(row);
