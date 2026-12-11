@@ -12,6 +12,7 @@ import type { WalletCreditReason } from '../schemas/wallet.schema';
 @Index(['paymentId'], { unique: true })
 @Index(['userId', 'createdAt'])
 @Check('CHK_wallet_credit_positive', '"amount" > 0')
+@Check('CHK_wallet_credit_coin_nonnegative', '"coinAmount" >= 0')
 export class WalletCredit extends BaseEntity {
   @Column('uuid')
   userId: string;
@@ -32,6 +33,9 @@ export class WalletCredit extends BaseEntity {
 
   @Column('integer')
   amount: number;
+
+  @Column('integer', { default: 0 })
+  coinAmount: number;
 
   @Column({
     type: 'varchar',

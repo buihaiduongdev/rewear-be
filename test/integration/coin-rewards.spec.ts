@@ -152,6 +152,28 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     ).toMatchObject({ balance: 500 });
   });
 
+  it('waits for the full verified window and for pending disputes to close', async () => {
+    const f = await fixture();
+    const deadline = new Date(f.deliveredAt.getTime() + ms('72h'));
+    await f.db.getRepository(Order).update(f.order.id, {
+      disputeDeadlineAt: new Date(Date.now() + ms('1h')),
+    });
+    expect(await f.service.evaluate(f.order.id)).toBeNull();
+    await f.db.getRepository(Order).update(f.order.id, {
+      disputeDeadlineAt: deadline,
+    });
+    await f.db.getRepository(DisputeIssue).update(f.issue.id, {
+      status: 'AWAITING_EXECUTION',
+    });
+    expect(await f.service.evaluate(f.order.id)).toBeNull();
+    await f.db.getRepository(DisputeIssue).update(f.issue.id, {
+      status: 'RESOLVED_NO_REFUND',
+    });
+    expect(await f.service.evaluate(f.order.id)).toMatchObject({
+      grantedAmount: 500,
+    });
+  });
+
   it('subtracts confirmed dispute refunds from reward calculation and stays idempotent', async () => {
     const f = await fixture();
     const now = new Date();

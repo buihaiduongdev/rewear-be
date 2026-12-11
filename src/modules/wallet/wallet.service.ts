@@ -6,7 +6,10 @@ import {
   MAX_VND_AMOUNT,
   MONEY_CURRENCY,
 } from '@/common/constants/money.constant';
-import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
+import {
+  restoreSpentCoins,
+  verifiedOrderCoinDebit,
+} from '@/modules/coins/coin.service';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
@@ -20,6 +23,20 @@ import {
   type WalletQueryInput,
 } from './schemas/wallet.schema';
 import { verifiedWalletCapture } from './wallet-capture.helper';
+
+function assertCancellationCreditMatches(credit: WalletCredit, order: Order) {
+  const coinAmount = order.coinDiscount ?? 0;
+  const matchesCashAndCoins =
+    credit.amount === order.total && credit.coinAmount === coinAmount;
+  const matchesLegacyGrossCredit =
+    credit.amount === order.total + coinAmount && !credit.coinAmount;
+  if (
+    credit.userId !== order.buyerId ||
+    credit.reason !== WALLET_CREDIT_REASON.ORDER_CANCELLED ||
+    (!matchesCashAndCoins && !matchesLegacyGrossCredit)
+  )
+    throw new ConflictException('Refund ledger requires reconciliation');
+}
 
 @Injectable()
 export class WalletService {
@@ -56,7 +73,8 @@ export class WalletService {
   async creditCancellation(manager: EntityManager, order: Order) {
     if (!orderRefundSchema.safeParse(order).success)
       throw new ConflictException('Invalid order refund amount');
-    const refundAmount = order.subtotal + order.shippingFee;
+    const refundAmount = order.total;
+    const coinAmount = order.coinDiscount ?? 0;
     if (refundAmount === 0) return null;
     if (await manager.existsBy(DisputeRefundCredit, { orderId: order.id }))
       throw new ConflictException(
@@ -83,8 +101,7 @@ export class WalletService {
       orderId: order.id,
     });
     if (existing) {
-      if (existing.userId !== order.buyerId || existing.amount !== refundAmount)
-        throw new ConflictException('Refund ledger requires reconciliation');
+      assertCancellationCreditMatches(existing, order);
       return existing;
     }
     const balance = account.balance + refundAmount;
@@ -97,11 +114,13 @@ export class WalletService {
         orderId: order.id,
         paymentId: null,
         amount: refundAmount,
+        coinAmount,
         reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
       }),
     );
     account.balance = balance;
     await manager.save(account);
+    await restoreSpentCoins(manager, order.buyerId, coinAmount);
     return credit;
   }
 

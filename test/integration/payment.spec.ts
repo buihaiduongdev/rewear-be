@@ -16,6 +16,7 @@ import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
 import { CoinService } from '@/modules/coins/coin.service';
+import { CoinAccount } from '@/modules/coins/entities';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
@@ -29,7 +30,7 @@ import { PickupLocation } from '@/modules/shipment/entities/pickup-location.enti
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
-import { WalletCredit } from '@/modules/wallet/entities';
+import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
@@ -225,6 +226,64 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
         await db.getRepository(Order).findOneByOrFail({ paymentId: payment.id })
       ).sellerConfirmBy.getTime(),
     ).toBeGreaterThan(Date.now() + 86300000);
+  });
+
+  it('refunds net PayOS cash and restores spent coins once', async () => {
+    const { db, buyer, checkout } = await fixture();
+    const coins = new CoinService(db);
+    await db.transaction(async (manager) => {
+      const now = new Date();
+      await coins.grantPurchaseReward(
+        manager,
+        buyer.id,
+        randomUUID(),
+        5000,
+        now,
+      );
+      await coins.reserveCheckoutCoins(
+        manager,
+        { ...checkout, subtotal: 200000 },
+        5000,
+        now,
+      );
+      await manager.update(Checkout, checkout.id, { coinDiscount: 5000 });
+    });
+    const payment = await service.create(buyer.id, checkout.id, {
+      requestId: randomUUID(),
+    });
+    expect(payment.amount).toBe(225000);
+    const attempt = await db.getRepository(PaymentAttempt).findOneByOrFail({
+      id: payment.id,
+    });
+    await service.webhook({
+      orderCode: Number(attempt.providerOrderCode),
+      amount: 225000,
+      code: '00',
+      desc: 'success',
+      reference: 'PAYOS-COIN-REFUND',
+      paymentLinkId: 'plink-1',
+      description: `RW ${payment.id.slice(0, 8)}`,
+      isTestPing: false,
+    });
+    const order = await db.getRepository(Order).findOneByOrFail({
+      paymentId: payment.id,
+    });
+    const wallet = new WalletService(db);
+    const [first, retry] = await Promise.all([
+      db.transaction((manager) => wallet.creditCancellation(manager, order)),
+      db.transaction((manager) => wallet.creditCancellation(manager, order)),
+    ]);
+    expect(first).toMatchObject({
+      id: retry?.id,
+      amount: 225000,
+      coinAmount: 5000,
+    });
+    expect(
+      await db.getRepository(WalletAccount).findOneBy({ userId: buyer.id }),
+    ).toMatchObject({ balance: 225000 });
+    expect(
+      await db.getRepository(CoinAccount).findOneBy({ userId: buyer.id }),
+    ).toMatchObject({ balance: 5000, heldBalance: 0 });
   });
 
   it('late success creates a refund obligation and never revives checkout or consumes released stock', async () => {
