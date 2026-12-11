@@ -317,7 +317,8 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
         .update(f.payment.id, { capturedAmount: 1 });
     if (change === 'snapshot')
       await f.db.getRepository(Order).update(f.order.id, {
-        subtotal: f.order.subtotal + 1,
+        shippingFee: f.order.shippingFee + 1,
+        total: f.order.total + 1,
       });
     if (change === 'commission')
       await f.db
