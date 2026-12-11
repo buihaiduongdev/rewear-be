@@ -15,8 +15,8 @@ import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenti
 import { User } from '@/modules/user/entities';
 
 import {
-  type ReserveWalletCheckoutInput,
-  reserveWalletCheckoutSchema,
+  type WalletCheckoutInput,
+  walletCheckoutInputSchema,
   walletCheckoutViewSchema,
   type WalletQueryInput,
   walletQuerySchema,
@@ -47,41 +47,11 @@ export class WalletController {
   @Post('checkouts/:id/payments/wallet')
   @HttpCode(200)
   @Serialize(walletCheckoutViewSchema)
-  reserve(
+  pay(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: reserveWalletCheckoutSchema })
-    input: ReserveWalletCheckoutInput,
+    @Body({ schema: walletCheckoutInputSchema }) input: WalletCheckoutInput,
   ) {
-    return this.walletCheckoutService.reserve(user.id, id, input);
-  }
-
-  @Get('wallet/checkouts/:id')
-  @Serialize(walletCheckoutViewSchema)
-  find(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-  ) {
-    return this.walletCheckoutService.findMine(user.id, id);
-  }
-
-  @Post('wallet/checkouts/:id/confirm')
-  @HttpCode(200)
-  @Serialize(walletCheckoutViewSchema)
-  confirm(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-  ) {
-    return this.walletCheckoutService.confirm(user.id, id);
-  }
-
-  @Post('wallet/checkouts/:id/release')
-  @HttpCode(200)
-  @Serialize(walletCheckoutViewSchema)
-  release(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-  ) {
-    return this.walletCheckoutService.release(user.id, id);
+    return this.walletCheckoutService.pay(user.id, id, input);
   }
 }

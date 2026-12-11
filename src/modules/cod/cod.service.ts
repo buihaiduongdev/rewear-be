@@ -33,8 +33,6 @@ import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service'
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
-import { WALLET_HOLD_STATE } from '@/modules/wallet/constants/wallet.constant';
-import { WalletCheckoutHold } from '@/modules/wallet/entities';
 
 import { COD_FAULT_PARTY } from './constants/cod.constant';
 import { CodPolicy } from './policies/cod.policy';
@@ -105,15 +103,6 @@ export class CodService {
       }
       if (checkout.status !== CHECKOUT_STATUS.HELD)
         throw new ConflictException('An active checkout is required');
-      if (
-        await manager.existsBy(WalletCheckoutHold, {
-          checkoutId,
-          state: WALLET_HOLD_STATE.HELD,
-        })
-      )
-        throw new ConflictException(
-          'Release wallet reservation before choosing COD',
-        );
       const attempts = await manager.find(PaymentAttempt, {
         where: { checkoutId },
       });

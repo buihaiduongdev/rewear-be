@@ -81,7 +81,6 @@ describe('Wallet and payout source accounting (PostgreSQL)', () => {
     const view = await wallet.mine(f.buyer.id, {});
     expect(view).toMatchObject({
       balance: f.order.total,
-      heldBalance: 0,
     });
   });
   async function settlementFixture() {

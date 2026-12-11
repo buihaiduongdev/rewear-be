@@ -12,7 +12,6 @@ import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
-import { WalletCheckoutHold } from '@/modules/wallet/entities';
 
 function createLatePaymentFixture() {
   const now = new Date('2026-12-11T10:00:00.000Z');
@@ -63,7 +62,6 @@ function createLatePaymentFixture() {
       return [];
     }),
     existsBy: jest.fn(async (entity: unknown) => {
-      if (entity === WalletCheckoutHold) return false;
       if (entity === Order) return false;
       return false;
     }),

@@ -261,8 +261,7 @@ export class DisputeRefundService {
       lock: { mode: 'pessimistic_write' },
     });
     const balance = account.balance + amount;
-    const held = account.heldBalance ?? 0;
-    if (!walletBalanceSchema.safeParse(balance + held).success) {
+    if (!walletBalanceSchema.safeParse(balance).success) {
       throw new ConflictException('Wallet refund exceeds safe balance');
     }
     account.balance = balance;

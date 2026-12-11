@@ -11,15 +11,10 @@ import {
 } from '@/common/schemas/money.schema';
 import { refundCreditViewSchema } from '@/modules/dispute/schemas/refund-execution.schema';
 
-import {
-  WALLET_CREDIT_REASON,
-  WALLET_HOLD_STATE,
-} from '../constants/wallet.constant';
+import { WALLET_CREDIT_REASON } from '../constants/wallet.constant';
 
 export type WalletCreditReason =
   (typeof WALLET_CREDIT_REASON)[keyof typeof WALLET_CREDIT_REASON];
-export type WalletHoldState =
-  (typeof WALLET_HOLD_STATE)[keyof typeof WALLET_HOLD_STATE];
 
 export const walletBalanceSchema = safeBalanceSchema;
 
@@ -49,7 +44,6 @@ export type WalletQueryInput = z.infer<typeof walletQuerySchema>;
 
 export const walletViewSchema = z.object({
   balance: walletBalanceSchema,
-  heldBalance: walletBalanceSchema,
   disputeRefunds: z.array(refundCreditViewSchema),
   currency: z.literal(MONEY_CURRENCY.VND),
   credits: z.array(
@@ -64,19 +58,14 @@ export const walletViewSchema = z.object({
   ),
 });
 
-export const reserveWalletCheckoutSchema = z.strictObject({
+export const walletCheckoutInputSchema = z.strictObject({
   expectedTotal: z.number().int().positive().max(MAX_VND_AMOUNT),
 });
-export type ReserveWalletCheckoutInput = z.infer<
-  typeof reserveWalletCheckoutSchema
->;
+export type WalletCheckoutInput = z.infer<typeof walletCheckoutInputSchema>;
 
 export const walletCheckoutViewSchema = z.object({
   id: z.uuid(),
   checkoutId: z.uuid(),
   amount: z.number().int().positive(),
-  state: z.enum(WALLET_HOLD_STATE),
-  expiresAt: dateTimeSchema,
-  capturedAt: dateTimeSchema.nullable(),
-  releasedAt: dateTimeSchema.nullable(),
+  paidAt: dateTimeSchema,
 });

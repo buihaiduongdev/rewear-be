@@ -1,30 +1,14 @@
-import {
-  Check,
-  Column,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  OneToOne,
-} from 'typeorm';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
+import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { User } from '@/modules/user/entities';
 
-import { WalletCheckoutHold } from './wallet-checkout-hold.entity';
-
 @Entity('wallet_debits')
-@Index(['holdId'], { unique: true })
+@Index(['checkoutId'], { unique: true })
 @Check('CHK_wallet_debit_amount', '"amount" > 0')
 export class WalletDebit extends BaseEntity {
-  @Column('uuid')
-  holdId: string;
-
-  @OneToOne(() => WalletCheckoutHold, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'holdId' })
-  hold: WalletCheckoutHold;
-
   @Column('uuid')
   buyerId: string;
 
@@ -41,4 +25,7 @@ export class WalletDebit extends BaseEntity {
 
   @Column('integer')
   amount: number;
+
+  @Column('jsonb', { default: () => "'[]'::jsonb" })
+  orders: PaymentOrderSnapshot[];
 }

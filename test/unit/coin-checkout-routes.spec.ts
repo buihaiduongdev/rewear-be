@@ -15,7 +15,6 @@ import { Order } from '@/modules/order/entities';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import type { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
-import { WalletCheckoutHold } from '@/modules/wallet/entities';
 import { WalletCheckoutService } from '@/modules/wallet/wallet-checkout.service';
 
 jest.mock('@/modules/cart', () => ({ CartService: class {} }));
@@ -85,31 +84,30 @@ describe('coin checkout payment routes', () => {
     expect(row.expiresAt).toBe(expires);
     expect(row.coinDiscount).toBe(500);
   });
-  it.each([PaymentAttempt, WalletCheckoutHold])(
-    'blocks selection while a provider attempt or wallet hold is unresolved',
-    async (entity) => {
-      const row = checkout();
-      const manager = managerFor(row);
-      manager.existsBy.mockImplementation(async (token) => token === entity);
-      const reserve = jest
-        .spyOn(CoinService.prototype, 'reserveCheckoutCoins')
-        .mockResolvedValue([]);
-      const db = {
-        transaction: (fn: (manager: unknown) => unknown) => fn(manager),
-      };
-      await expect(
-        new CheckoutService(
-          { manager: db } as unknown as Repository<Checkout>,
-          {} as CartService,
-          new CoinService(db as unknown as DataSource),
-        ).selectCoins(row.buyerId, row.id, {
-          requestId: randomUUID(),
-          amount: 0,
-        }),
-      ).rejects.toThrow('Resolve payment');
-      expect(reserve).not.toHaveBeenCalled();
-    },
-  );
+  it('blocks selection while a provider attempt is unresolved', async () => {
+    const row = checkout();
+    const manager = managerFor(row);
+    manager.existsBy.mockImplementation(
+      async (token) => token === PaymentAttempt,
+    );
+    const reserve = jest
+      .spyOn(CoinService.prototype, 'reserveCheckoutCoins')
+      .mockResolvedValue([]);
+    const db = {
+      transaction: (fn: (manager: unknown) => unknown) => fn(manager),
+    };
+    await expect(
+      new CheckoutService(
+        { manager: db } as unknown as Repository<Checkout>,
+        {} as CartService,
+        new CoinService(db as unknown as DataSource),
+      ).selectCoins(row.buyerId, row.id, {
+        requestId: randomUUID(),
+        amount: 0,
+      }),
+    ).rejects.toThrow('Resolve payment');
+    expect(reserve).not.toHaveBeenCalled();
+  });
   it('PayOS rejects net amount below minimum without silently reducing selected coins', async () => {
     const row = checkout();
     row.coinDiscount = 100;
@@ -190,8 +188,9 @@ describe('coin checkout payment routes', () => {
     );
     await (service as any).createOrders(
       manager,
-      { checkoutId: row.id, buyerId: row.buyerId, orders: [snapshot] },
+      row.buyerId,
       row,
+      [snapshot],
       { id: randomUUID() },
       now,
     );
