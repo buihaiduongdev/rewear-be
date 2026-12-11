@@ -3,38 +3,13 @@ import { MediaType } from '@/modules/media/enums';
 import { PAYOUT_STATUS } from '@/modules/shop-finance/constants/payout.constant';
 import { ShopPayout } from '@/modules/shop-finance/entities';
 import { ShopPayoutService } from '@/modules/shop-finance/shop-payout.service';
-import { User } from '@/modules/user/entities';
-import { UserRole, UserStatus } from '@/modules/user/enums';
 
 const ADMIN_ID = '99999999-9999-4999-8999-999999999999';
 const PAYOUT_ID = '11111111-1111-4111-8111-111111111111';
 const MEDIA_ID = '22222222-2222-4222-8222-222222222222';
 
-describe('payout service authorization and UNC receipt attachment', () => {
-  it('denies former owners before returning private bank data', async () => {
-    const manager = {
-      findOneBy: async () => null,
-    };
-    const db = { manager };
-    const service = new ShopPayoutService(
-      db as never,
-      {} as never,
-      {} as never,
-    );
-    await expect(service.ownerView('former', 'shop')).rejects.toThrow(
-      'Current active Shop Owner required',
-    );
-  });
-
-  it('creates a private receipt upload ticket for active admins', async () => {
-    const manager = {
-      findOneBy: jest.fn(
-        async (entity: unknown, where: Record<string, unknown>) =>
-          entity === User && where.id === ADMIN_ID
-            ? { id: ADMIN_ID, role: UserRole.ADMIN, status: UserStatus.ACTIVE }
-            : null,
-      ),
-    };
+describe('payout service UNC receipt attachment', () => {
+  it('creates a private receipt upload ticket', async () => {
     const mediaService = {
       createUploadTicket: jest.fn().mockResolvedValue({
         id: MEDIA_ID,
@@ -44,7 +19,7 @@ describe('payout service authorization and UNC receipt attachment', () => {
       }),
     };
     const service = new ShopPayoutService(
-      { manager } as never,
+      {} as never,
       mediaService as never,
       {} as never,
     );
@@ -62,7 +37,6 @@ describe('payout service authorization and UNC receipt attachment', () => {
   });
 
   it('attaches verified UNC image receipt on succeed and keeps text-only evidence backward-compatible', async () => {
-    const now = new Date('2026-11-26T10:00:00.000Z');
     const payout: Partial<ShopPayout> = {
       id: PAYOUT_ID,
       shopId: '33333333-3333-4333-8333-333333333333',
@@ -88,16 +62,8 @@ describe('payout service authorization and UNC receipt attachment', () => {
     };
 
     const manager = {
-      query: jest.fn(async () => [{ now }]),
       findOneBy: jest.fn(
         async (entity: unknown, where: Record<string, unknown>) => {
-          if (entity === User && where.id === ADMIN_ID) {
-            return {
-              id: ADMIN_ID,
-              role: UserRole.ADMIN,
-              status: UserStatus.ACTIVE,
-            };
-          }
           if (entity === ShopPayout && where.id === PAYOUT_ID) return payout;
           if (entity === Media && where.id === MEDIA_ID) return media;
           return null;
@@ -176,13 +142,12 @@ describe('payout service authorization and UNC receipt attachment', () => {
     ).rejects.toThrow('Conflicting bank result');
 
     // Admin receipt download returns signed URL
-    const download = await service.getReceiptDownload(ADMIN_ID, PAYOUT_ID);
+    const download = await service.getReceiptDownload(PAYOUT_ID);
     expect(download.mediaId).toBe(MEDIA_ID);
     expect(download.url).toBe('https://r2.example/signed/unc-receipt.png');
   });
 
   it('rejects non-image media when attaching a payout receipt', async () => {
-    const now = new Date('2026-11-26T10:00:00.000Z');
     const payout: Partial<ShopPayout> = {
       id: PAYOUT_ID,
       status: PAYOUT_STATUS.PROCESSING,
@@ -194,12 +159,6 @@ describe('payout service authorization and UNC receipt attachment', () => {
       },
     };
     const manager = {
-      query: jest.fn(async () => [{ now }]),
-      findOneBy: jest.fn(async () => ({
-        id: ADMIN_ID,
-        role: UserRole.ADMIN,
-        status: UserStatus.ACTIVE,
-      })),
       findOneOrFail: jest.fn(async () => payout),
       save: jest.fn(async (v: unknown) => v),
     };

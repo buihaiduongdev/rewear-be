@@ -177,11 +177,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       .findBy({ orderId: f.order.id });
     expect(rows).toHaveLength(1);
     expect(rows[0].amount).toBe(194000);
-    const view = await new ShopFinanceService(f.db).view(
-      f.buyer.id,
-      f.shop.id,
-      {},
-    );
+    const view = await new ShopFinanceService(f.db).view(f.shop.id, {});
     expect(view).toMatchObject({ held: 0, available: 194000, receivable: 0 });
     expect(view.settlements).toHaveLength(1);
   });
@@ -308,15 +304,13 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     const early = await payosFixture(ms('1h'));
     await service.settleOrder(early.order.id);
     const finance = new ShopFinanceService(early.db);
-    expect(await finance.view(early.buyer.id, early.shop.id, {})).toMatchObject(
-      {
-        held: 194000,
-        available: 0,
-      },
-    );
+    expect(await finance.view(early.shop.id, {})).toMatchObject({
+      held: 194000,
+      available: 0,
+    });
     const due = await payosFixture();
     await service.settleOrder(due.order.id);
-    expect(await finance.view(due.buyer.id, due.shop.id, {})).toMatchObject({
+    expect(await finance.view(due.shop.id, {})).toMatchObject({
       held: 0,
       available: 194000,
     });
@@ -369,7 +363,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     await service.verifyDelivery(adminId, f.order.id, f.verification);
     await service.settleOrder(f.order.id);
     const finance = new ShopFinanceService(f.db);
-    expect(await finance.view(f.buyer.id, f.shop.id, {})).toMatchObject({
+    expect(await finance.view(f.shop.id, {})).toMatchObject({
       available: 194000,
       held: 0,
     });

@@ -9,7 +9,6 @@ import {
   ShopBankAccount,
   ShopLedgerEntry,
   ShopPayout,
-  ShopPayoutAllocation,
   ShopSettlement,
 } from './entities';
 import { ShopFinanceController } from './shop-finance.controller';
@@ -26,7 +25,6 @@ import { ShopPayoutService } from './shop-payout.service';
       ShopSettlement,
       ShopBankAccount,
       ShopPayout,
-      ShopPayoutAllocation,
     ]),
   ],
   providers: [ShopFinanceService, ShopPayoutService],

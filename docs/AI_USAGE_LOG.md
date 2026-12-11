@@ -1692,3 +1692,16 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (65 suite, 385 test pass), toàn bộ `test:integration` thật với PostgreSQL (27 suite, 153 test pass) và `slop-lint` (`no-module-cycle` giảm từ 2 xuống **0** trên toàn bộ 548 file).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #116, branch `refactor/simplify-coin-rewards`.
+
+
+### 2026-12-11 — Đơn giản hóa tính số dư rút tiền Shop, bỏ phân bổ theo từng đơn và dọn kiểm tra quyền trùng lặp
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ bảng phân bổ rút tiền theo từng đơn hàng (`ShopPayoutAllocation`) và truy vấn SQL CTE phức tạp trong phân hệ tài chính shop, chuyển sang tính số dư rút được và công nợ trên tổng số dư cấp shop; bỏ các kiểm tra quyền quản trị/chủ shop lặp lại trong service khi Guard ở controller đã đảm nhiệm, thay truy vấn `clock_timestamp()` bằng `new Date()` và hạ độ phức tạp hàm xác nhận chuyển khoản.
+- **Prompt chính:** Cắt bỏ `ShopPayoutAllocation` và truy vấn phân bổ nguồn rút tiền theo từng đơn, thay bằng phép tổng số dư cấp shop (`available`, `paidOut`, `payoutLocked`, `paidOutDebt`, `shippingDebit`), gỡ `assertAdmin`/`assertOwner` lặp lại trong service, bỏ `SELECT clock_timestamp()`, làm gọn hàm xác nhận chuyển khoản để hết cảnh báo complexity, giữ nguyên contract API cho Frontend, kiểm chứng toàn bộ và mở PR.
+- **Đầu ra AI được sử dụng:** Xóa entity phân bổ rút tiền và module truy vấn CTE cũ, thêm hàm tổng hợp số dư cấp shop (`readShopPayoutBalance`) không phụ thuộc sang phân hệ tranh chấp, viết gọn dịch vụ rút tiền và controller, tách nhỏ phần kiểm tra idempotent/biên lai UNC trong luồng xác nhận chuyển khoản và cập nhật các bộ kiểm thử đơn vị/tích hợp liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát nguyên nhân thiết kế cũ, xác nhận Frontend không hiển thị phân bổ theo từng đơn và chốt phương án gộp tổng số dư cấp shop.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (64 suite, 379 test pass), toàn bộ `test:integration` thật với PostgreSQL (27 suite, 153 test pass) và `slop-lint` (`eslint(complexity)` giảm từ 8 xuống 7, `no-db-clock-query` giảm từ 24 xuống 23, `no-module-cycle` giữ 0).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #117, branch `refactor/simplify-shop-finance`.

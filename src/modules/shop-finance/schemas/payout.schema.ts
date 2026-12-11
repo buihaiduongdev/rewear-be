@@ -3,18 +3,9 @@ import z from 'zod';
 import { dateTimeSchema } from '@/common/schemas';
 import { vndAmountSchema } from '@/common/schemas/money.schema';
 
-import {
-  PAYOUT_SOURCE_KIND,
-  PAYOUT_STATUS,
-} from '../constants/payout.constant';
+import { PAYOUT_STATUS } from '../constants/payout.constant';
 
 export type PayoutStatus = (typeof PAYOUT_STATUS)[keyof typeof PAYOUT_STATUS];
-export type PayoutSource = {
-  kind: (typeof PAYOUT_SOURCE_KIND)[keyof typeof PAYOUT_SOURCE_KIND];
-  sourceId: string;
-  orderId: string;
-  amount: number;
-};
 
 const text = z.string().trim().min(1).max(2000);
 
