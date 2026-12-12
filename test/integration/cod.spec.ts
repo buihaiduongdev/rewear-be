@@ -341,7 +341,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     const next = await fixture(first.buyer);
     await expect(
       cod.place(first.buyer.id, next.checkout.id, { expectedTotal: 230000 }),
-    ).rejects.toThrow('COD limit reached');
+    ).rejects.toThrow('Active order limit reached');
   });
 
   async function multiShopCheckout(activeOrders: number) {
@@ -371,7 +371,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     const { buyer, checkout, db } = await multiShopCheckout(4);
     await expect(
       cod.place(buyer.id, checkout.id, { expectedTotal: 460000 }),
-    ).rejects.toThrow('COD limit reached');
+    ).rejects.toThrow('Active order limit reached');
     expect(
       await db.getRepository(Order).countBy({ checkoutId: checkout.id }),
     ).toBe(0);

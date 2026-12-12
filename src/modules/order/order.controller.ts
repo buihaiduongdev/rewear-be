@@ -16,6 +16,7 @@ import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenti
 import { RequirePermission } from '@/modules/authorization/decorators/permission.decorator';
 import { User } from '@/modules/user/entities';
 
+import { ORDER_PAYMENT_METHOD } from './constants/order.constant';
 import { OrderService } from './order.service';
 import {
   acceptOrderSchema,
@@ -51,6 +52,38 @@ export class OrderController {
     @Param('id', { schema: uuidSchema }) id: string,
   ) {
     return this.orderService.buyerDetail(user.id, id);
+  }
+
+  @AuthenticatedAccess()
+  @Post('orders/:id/wallet/cancel')
+  @HttpCode(200)
+  @Serialize(orderSchema)
+  cancelWalletOrder(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: acceptOrderSchema }) _input: Record<string, never>,
+  ) {
+    return this.orderService.cancelBuyerOrder(
+      user.id,
+      id,
+      ORDER_PAYMENT_METHOD.WALLET,
+    );
+  }
+
+  @AuthenticatedAccess()
+  @Post('orders/:id/payos/cancel')
+  @HttpCode(200)
+  @Serialize(orderSchema)
+  cancelPayosOrder(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: acceptOrderSchema }) _input: Record<string, never>,
+  ) {
+    return this.orderService.cancelBuyerOrder(
+      user.id,
+      id,
+      ORDER_PAYMENT_METHOD.PAYOS,
+    );
   }
 
   @RequirePermission(SHOP_PERMISSIONS.ORDER_VIEW)

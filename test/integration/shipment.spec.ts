@@ -290,36 +290,54 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
     ).toBe('CARRIER_DATA_MISMATCH');
   });
 
-  it('does not unlock booked COD stock until the carrier confirms cancelled', async () => {
-    const f = await fixture();
-    const booked = await shipments.create(
-      f.owner.id,
-      f.shop.id,
-      f.order.id,
-      {},
-    );
-    await orders.cancelCodPending(f.buyer.id, f.order.id);
-    await due(booked.id);
-    await shipments.reconcile(booked.id);
-    expect(
-      (await f.db.getRepository(Product).findOneByOrFail({ id: f.product.id }))
-        .status,
-    ).toBe(ProductStatus.HELD);
-    status = 'cancel';
-    await due(booked.id);
-    await shipments.reconcile(booked.id);
-    expect(
-      (await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }))
-        .status,
-    ).toBe('cancelled');
-    expect(
-      (await f.db.getRepository(Product).findOneByOrFail({ id: f.product.id }))
-        .status,
-    ).toBe(ProductStatus.ACTIVE);
-    expect((await new WalletService(f.db).mine(f.buyer.id, {})).balance).toBe(
-      0,
-    );
-  });
+  it.each(['carrierShopId', 'ghnShopId'] as const)(
+    'keeps booked COD stock held until carrier cancellation with %s',
+    async (shopIdKey) => {
+      const f = await fixture();
+      const booked = await shipments.create(
+        f.owner.id,
+        f.shop.id,
+        f.order.id,
+        {},
+      );
+      if (shopIdKey === 'ghnShopId') {
+        const repository = f.db.getRepository(Shipment);
+        const row = await repository.findOneByOrFail({ id: booked.id });
+        const { carrierShopId, ...input } = row.input;
+        await repository.update(booked.id, {
+          input: { ...input, ghnShopId: carrierShopId },
+        });
+      }
+      await orders.cancelCodPending(f.buyer.id, f.order.id);
+      await due(booked.id);
+      await shipments.reconcile(booked.id);
+      expect(client.cancel).toHaveBeenCalledWith(carrierCode, f.ghnShopId);
+      expect(
+        (
+          await f.db
+            .getRepository(Product)
+            .findOneByOrFail({ id: f.product.id })
+        ).status,
+      ).toBe(ProductStatus.HELD);
+      status = 'cancel';
+      await due(booked.id);
+      await shipments.reconcile(booked.id);
+      expect(
+        (await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }))
+          .status,
+      ).toBe('cancelled');
+      expect(
+        (
+          await f.db
+            .getRepository(Product)
+            .findOneByOrFail({ id: f.product.id })
+        ).status,
+      ).toBe(ProductStatus.ACTIVE);
+      expect((await new WalletService(f.db).mine(f.buyer.id, {})).balance).toBe(
+        0,
+      );
+    },
+  );
 
   it('cancels unbooked preparing COD order immediately before carrier pickup', async () => {
     const f = await fixture();

@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 
-import { DataSource, EntityManager, In, IsNull, MoreThan, Not } from 'typeorm';
+import { DataSource, EntityManager, In } from 'typeorm';
 
 import { Category } from '@/modules/category/entities';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
@@ -17,6 +17,7 @@ import {
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
+import { assertOrderPlacementLimits } from '@/modules/order/order-placement-limits';
 import { OrderService } from '@/modules/order/order.service';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
@@ -30,12 +31,7 @@ import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 
-import {
-  COD_CANCELLATION_WINDOW_MS,
-  COD_FAULT_PARTY,
-  COD_MAX_ACTIVE_ORDERS,
-  COD_MAX_BUYER_CANCELLATIONS,
-} from './constants/cod.constant';
+import { COD_FAULT_PARTY } from './constants/cod.constant';
 import {
   codOrderTotalSchema,
   type PlaceCodInput,
@@ -134,7 +130,13 @@ export class CodService {
         checkout,
         snapshots,
       );
-      await this.assertCodEligibility(manager, buyerId, snapshots.length, now);
+      await assertOrderPlacementLimits(
+        manager,
+        buyerId,
+        ORDER_PAYMENT_METHOD.COD,
+        snapshots.length,
+        now,
+      );
       const orders = await this.createOrders(
         manager,
         buyerId,
@@ -189,47 +191,6 @@ export class CodService {
       }
       return order;
     });
-  }
-
-  private async assertCodEligibility(
-    manager: EntityManager,
-    buyerId: string,
-    newOrderCount: number,
-    now: Date,
-  ) {
-    const recentCancelledCount = await manager.count(Order, {
-      where: {
-        buyerId,
-        paymentMethod: ORDER_PAYMENT_METHOD.COD,
-        status: ORDER_STATUS.CANCELLED,
-        cancellationReason: ORDER_CANCELLATION_REASON.BUYER_CANCELLED,
-        cancelledAt: MoreThan(
-          new Date(now.getTime() - COD_CANCELLATION_WINDOW_MS),
-        ),
-      },
-    });
-    if (recentCancelledCount >= COD_MAX_BUYER_CANCELLATIONS) {
-      throw new ConflictException(
-        'COD is temporarily restricted due to repeated cancellations; prepaid orders remain available',
-      );
-    }
-    const activeOrderCount = await manager.count(Order, {
-      where: {
-        buyerId,
-        paymentMethod: ORDER_PAYMENT_METHOD.COD,
-        carrierReturnedAt: IsNull(),
-        status: Not(
-          In([
-            ORDER_STATUS.DELIVERED,
-            ORDER_STATUS.COMPLETED,
-            ORDER_STATUS.CANCELLED,
-          ]),
-        ),
-      },
-    });
-    if (activeOrderCount + newOrderCount > COD_MAX_ACTIVE_ORDERS) {
-      throw new ConflictException('COD limit reached');
-    }
   }
 
   private async validateReservedStock(
