@@ -20,8 +20,8 @@ export class OrderDeliveryVerification extends BaseEntity {
   @Column('timestamptz')
   disputeDeadlineAt: Date;
 
-  @Column('uuid')
-  actorId: string;
+  @Column('uuid', { nullable: true })
+  actorId: string | null;
 
   @Column('text')
   reason: string;
