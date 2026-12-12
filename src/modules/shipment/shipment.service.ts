@@ -152,7 +152,7 @@ export class ShipmentService {
     try {
       const response = await this.carrier.create(
         shipment.payload,
-        shipment.input.carrierShopId,
+        shipment.carrierShopId,
       );
       await this.db.transaction(async (manager) => {
         const row = await manager.findOneOrFail(Shipment, {
@@ -240,7 +240,7 @@ export class ShipmentService {
       .findOneByOrFail({ orderId });
     if (!row.orderCode || row.state !== SHIPMENT_STATE.BOOKED)
       throw new ConflictException('Confirmed carrier booking is required');
-    return this.carrier.print(row.orderCode, row.input.carrierShopId);
+    return this.carrier.print(row.orderCode, row.carrierShopId);
   }
 
   async webhook(input: GhnWebhookInput) {
@@ -250,13 +250,20 @@ export class ShipmentService {
         : { orderCode: input.OrderCode },
     });
     if (!row) return { synced: false };
+    if (input.Status === SHIPMENT_STATUS.CANCEL) {
+      await this.reconcile(row.id);
+      const updated = await this.db
+        .getRepository(Shipment)
+        .findOneByOrFail({ id: row.id });
+      return { synced: updated.state === SHIPMENT_STATE.CANCELLED };
+    }
     const now = new Date().toISOString();
     const codDelivered =
       input.Status === SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
     await this.apply(row.id, {
       orderCode: row.orderCode ?? input.OrderCode,
       clientCode: row.id,
-      shopId: row.input.carrierShopId ?? 0,
+      shopId: row.carrierShopId ?? 0,
       status: input.Status,
       updatedAt: now,
       codAmount: row.codAmount,
@@ -292,7 +299,7 @@ export class ShipmentService {
     });
     if (!lease) return;
     try {
-      let snapshot = await this.carrier.query(id, lease.input.carrierShopId);
+      let snapshot = await this.carrier.query(id, lease.carrierShopId);
       const cancellation = await this.apply(id, snapshot);
       if (
         cancellation &&
@@ -302,14 +309,10 @@ export class ShipmentService {
         if (cancellation === SHIPMENT_RECOVERY_ACTION.RETURN)
           await this.carrier.requestReturn(
             snapshot.orderCode,
-            lease.input.carrierShopId,
+            lease.carrierShopId,
           );
-        else
-          await this.carrier.cancel(
-            snapshot.orderCode,
-            lease.input.carrierShopId,
-          );
-        snapshot = await this.carrier.query(id, lease.input.carrierShopId);
+        else await this.carrier.cancel(snapshot.orderCode, lease.carrierShopId);
+        snapshot = await this.carrier.query(id, lease.carrierShopId);
         await this.apply(id, snapshot);
       }
     } catch {
@@ -333,14 +336,12 @@ export class ShipmentService {
       row.nextQueryAt = new Date(
         now.getTime() + FULFILLMENT_POLICY.QUERY_INTERVAL_MS,
       );
-      const carrierDataMismatch =
-        snapshot.clientCode !== id ||
-        (row.orderCode && row.orderCode !== snapshot.orderCode) ||
-        snapshot.codAmount !== row.codAmount ||
-        snapshot.paymentType !== 1 ||
-        !Number.isFinite(updatedAt.getTime()) ||
-        updatedAt.getTime() >
-          now.getTime() + FULFILLMENT_POLICY.PROVIDER_CLOCK_TOLERANCE_MS;
+      const carrierDataMismatch = this.hasCarrierDataMismatch(
+        row,
+        snapshot,
+        now,
+        updatedAt,
+      );
       if (carrierDataMismatch) {
         row.reviewReason = SHIPMENT_REVIEW_REASON.CARRIER_DATA_MISMATCH;
         await manager.save(row);
@@ -352,41 +353,10 @@ export class ShipmentService {
       }
       this.observeCarrierSnapshot(row, order, snapshot, now, updatedAt);
       await this.applyCarrierStatus(manager, row, order, snapshot, now);
-      if (
-        row.cancelRequestedAt &&
-        now.getTime() - row.cancelRequestedAt.getTime() >=
-          FULFILLMENT_POLICY.UNKNOWN_ESCALATION_MS &&
-        row.state !== SHIPMENT_STATE.CANCELLED
-      ) {
-        row.reviewReason ??=
-          SHIPMENT_REVIEW_REASON.CANCELLATION_UNRESOLVED_30_MINUTES;
-      }
-      const deliveredTerminal =
-        (order.status === ORDER_STATUS.DELIVERED ||
-          order.status === ORDER_STATUS.COMPLETED) &&
-        (order.paymentMethod !== ORDER_PAYMENT_METHOD.COD ||
-          Boolean(row.codCollectedAt && row.carrierTransferredAt));
-      if (
-        row.state === SHIPMENT_STATE.CANCELLED ||
-        order.status === ORDER_STATUS.CANCELLED ||
-        deliveredTerminal
-      ) {
-        row.nextQueryAt = null;
-      }
+      this.updateReconciliationSchedule(row, order, now);
       await manager.save(order);
       await manager.save(row);
-      if (
-        row.returnRequestedAt &&
-        !row.codCollectedAt &&
-        !row.carrierTransferredAt &&
-        snapshot.status !== SHIPMENT_STATUS.DELIVERED
-      )
-        return SHIPMENT_RECOVERY_ACTION.RETURN;
-      const cancellationRequired =
-        row.state === SHIPMENT_STATE.CANCEL_PENDING &&
-        !row.pickedObservedAt &&
-        order.cancelState === ORDER_CANCEL_STATE.APPROVED;
-      return cancellationRequired ? SHIPMENT_RECOVERY_ACTION.CANCEL : false;
+      return this.getRecoveryAction(row, order, snapshot);
     });
   }
 
@@ -401,28 +371,7 @@ export class ShipmentService {
       snapshot.status === SHIPMENT_STATUS.DELIVERED &&
       !deliveryTerminalStatuses.includes(order.status)
     ) {
-      order.status = ORDER_STATUS.DELIVERED;
-      order.deliveryObservedAt ??= now;
-      await this.event(manager, order.id, ORDER_EVENT_ACTION.DELIVERED, now);
-      if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD) {
-        const itemIds = order.items.map((item) => item.productId);
-        if (itemIds.length > 0) {
-          await manager.update(
-            Product,
-            {
-              id: In(itemIds),
-              reservedOrderId: order.id,
-              status: ProductStatus.HELD,
-            },
-            {
-              status: ProductStatus.SOLD,
-              reservedOrderId: null,
-              soldOrderId: order.id,
-              soldAt: now,
-            },
-          );
-        }
-      }
+      await this.markDelivered(manager, order, now);
     } else if (
       returning.has(snapshot.status) &&
       !returnTerminalStatuses.includes(order.status)
@@ -440,21 +389,7 @@ export class ShipmentService {
       order.status = ORDER_STATUS.SHIPPING;
       await this.event(manager, order.id, ORDER_EVENT_ACTION.SHIPPING, now);
     } else if (snapshot.status === SHIPMENT_STATUS.CANCEL) {
-      const cancellationVerified =
-        row.cancelRequestedAt &&
-        !row.pickedObservedAt &&
-        !row.codCollectedAt &&
-        !row.carrierTransferredAt &&
-        order.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
-        order.cancelState === ORDER_CANCEL_STATE.APPROVED;
-      if (cancellationVerified) {
-        await this.orderService.cancelCodVerified(manager, order, now);
-        row.state = SHIPMENT_STATE.CANCELLED;
-        row.nextQueryAt = null;
-      } else {
-        row.reviewReason ??=
-          SHIPMENT_REVIEW_REASON.UNEXPECTED_CARRIER_CANCELLATION;
-      }
+      await this.applyCarrierCancellation(manager, row, order, now);
     } else if (incidentStatuses.has(snapshot.status)) {
       row.reviewReason = SHIPMENT_REVIEW_REASON.CARRIER_INCIDENT;
     }
@@ -483,25 +418,135 @@ export class ShipmentService {
       snapshot.status === SHIPMENT_STATUS.DELIVERED ||
       inTransit.has(snapshot.status) ||
       returning.has(snapshot.status);
-    if (pickupObserved) {
-      row.pickedObservedAt ??= now;
-      if (
-        row.cancelRequestedAt &&
-        order.cancelState === ORDER_CANCEL_STATE.APPROVED
-      ) {
-        row.returnRequestedAt ??= now;
-        row.reviewReason = SHIPMENT_REVIEW_REASON.PICKED_DURING_CANCELLATION;
-      }
-      if (order.cancelState && order.cancelState !== ORDER_CANCEL_STATE.CLOSED)
-        row.reviewReason = SHIPMENT_REVIEW_REASON.PICKED_DURING_CANCELLATION;
-      if (
-        order.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
-        order.handoverBy &&
-        row.pickedObservedAt > order.handoverBy &&
-        !order.deliveryObservedAt
-      )
-        order.handoverReviewRequired = true;
+    if (pickupObserved) this.observePickup(row, order, now);
+  }
+
+  private hasCarrierDataMismatch(
+    row: Shipment,
+    snapshot: CarrierShipmentSnapshot,
+    now: Date,
+    updatedAt: Date,
+  ) {
+    return (
+      snapshot.clientCode !== row.id ||
+      (row.orderCode && row.orderCode !== snapshot.orderCode) ||
+      snapshot.codAmount !== row.codAmount ||
+      snapshot.paymentType !== 1 ||
+      !Number.isFinite(updatedAt.getTime()) ||
+      updatedAt.getTime() >
+        now.getTime() + FULFILLMENT_POLICY.PROVIDER_CLOCK_TOLERANCE_MS
+    );
+  }
+
+  private updateReconciliationSchedule(row: Shipment, order: Order, now: Date) {
+    if (
+      row.cancelRequestedAt &&
+      now.getTime() - row.cancelRequestedAt.getTime() >=
+        FULFILLMENT_POLICY.UNKNOWN_ESCALATION_MS &&
+      row.state !== SHIPMENT_STATE.CANCELLED
+    ) {
+      row.reviewReason ??=
+        SHIPMENT_REVIEW_REASON.CANCELLATION_UNRESOLVED_30_MINUTES;
     }
+    const deliveredTerminal =
+      (order.status === ORDER_STATUS.DELIVERED ||
+        order.status === ORDER_STATUS.COMPLETED) &&
+      (order.paymentMethod !== ORDER_PAYMENT_METHOD.COD ||
+        Boolean(row.codCollectedAt && row.carrierTransferredAt));
+    if (
+      row.state === SHIPMENT_STATE.CANCELLED ||
+      order.status === ORDER_STATUS.CANCELLED ||
+      deliveredTerminal
+    ) {
+      row.nextQueryAt = null;
+    }
+  }
+
+  private getRecoveryAction(
+    row: Shipment,
+    order: Order,
+    snapshot: CarrierShipmentSnapshot,
+  ) {
+    if (
+      row.returnRequestedAt &&
+      !row.codCollectedAt &&
+      !row.carrierTransferredAt &&
+      snapshot.status !== SHIPMENT_STATUS.DELIVERED
+    )
+      return SHIPMENT_RECOVERY_ACTION.RETURN;
+    const cancellationRequired =
+      row.state === SHIPMENT_STATE.CANCEL_PENDING &&
+      !row.pickedObservedAt &&
+      order.cancelState === ORDER_CANCEL_STATE.APPROVED;
+    return cancellationRequired ? SHIPMENT_RECOVERY_ACTION.CANCEL : false;
+  }
+
+  private async markDelivered(manager: EntityManager, order: Order, now: Date) {
+    order.status = ORDER_STATUS.DELIVERED;
+    order.deliveryObservedAt ??= now;
+    await this.event(manager, order.id, ORDER_EVENT_ACTION.DELIVERED, now);
+    if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD) {
+      const itemIds = order.items.map((item) => item.productId);
+      if (itemIds.length > 0) {
+        await manager.update(
+          Product,
+          {
+            id: In(itemIds),
+            reservedOrderId: order.id,
+            status: ProductStatus.HELD,
+          },
+          {
+            status: ProductStatus.SOLD,
+            reservedOrderId: null,
+            soldOrderId: order.id,
+            soldAt: now,
+          },
+        );
+      }
+    }
+  }
+
+  private async applyCarrierCancellation(
+    manager: EntityManager,
+    row: Shipment,
+    order: Order,
+    now: Date,
+  ) {
+    const cancellationVerified =
+      row.cancelRequestedAt &&
+      !row.pickedObservedAt &&
+      !row.codCollectedAt &&
+      !row.carrierTransferredAt &&
+      order.status === ORDER_STATUS.PREPARING &&
+      order.cancelState === ORDER_CANCEL_STATE.APPROVED;
+    if (cancellationVerified) {
+      await this.orderService.cancelBeforePickup(manager, order, now);
+      row.state = SHIPMENT_STATE.CANCELLED;
+      row.nextQueryAt = null;
+    } else {
+      row.reviewReason ??=
+        SHIPMENT_REVIEW_REASON.UNEXPECTED_CARRIER_CANCELLATION;
+    }
+  }
+
+  private observePickup(row: Shipment, order: Order, now: Date) {
+    row.pickedObservedAt ??= now;
+    if (
+      row.cancelRequestedAt &&
+      order.cancelState === ORDER_CANCEL_STATE.APPROVED
+    ) {
+      row.returnRequestedAt ??= now;
+      row.reviewReason = SHIPMENT_REVIEW_REASON.PICKED_DURING_CANCELLATION;
+    }
+    if (order.cancelState && order.cancelState !== ORDER_CANCEL_STATE.CLOSED)
+      row.reviewReason = SHIPMENT_REVIEW_REASON.PICKED_DURING_CANCELLATION;
+    if (
+      order.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
+      order.handoverBy &&
+      row.pickedObservedAt > order.handoverBy &&
+      !order.deliveryObservedAt
+    )
+      order.handoverReviewRequired = true;
   }
 
   private async event(

@@ -5,7 +5,6 @@ import {
   forwardRef,
   Inject,
   Injectable,
-  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -24,15 +23,21 @@ import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
+  assertActiveCheckoutShops,
   clearCheckoutCartItems,
   createOrdersFromSnapshots,
 } from '@/modules/order/checkout-order-creation.helper';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
+import {
+  assertOrderPlacementLimits,
+  getOrderPlacementRestriction,
+} from '@/modules/order/order-placement-limits';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
+import { User } from '@/modules/user/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
@@ -86,16 +91,20 @@ export class PaymentService {
     if (existing) return this.findMine(buyerId, existing.id);
 
     const quote = await this.paymentPricing.quote(buyerId, checkoutId);
-    const prepared = await this.db.transaction((manager) =>
-      this.prepareAttempt(
+    const prepared = await this.db.transaction(async (manager) => {
+      await manager.findOne(User, {
+        where: { id: buyerId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      return this.prepareAttempt(
         manager,
         buyerId,
         checkoutId,
         requestId,
         quote,
         provider,
-      ),
-    );
+      );
+    });
     if (!prepared.send) return this.findMine(buyerId, prepared.attempt.id);
 
     const { attempt, expiresAt } = prepared;
@@ -230,6 +239,12 @@ export class PaymentService {
       }
       if (SETTLED_ATTEMPT_STATES.includes(attempt.state)) return;
 
+      if (result.status === PAYOS_STATUS.PAID) {
+        await manager.findOne(User, {
+          where: { id: attempt.buyerId },
+          lock: { mode: 'pessimistic_write' },
+        });
+      }
       const checkout = await manager.findOneOrFail(Checkout, {
         where: { id: attempt.checkoutId },
         lock: { mode: 'pessimistic_write' },
@@ -373,6 +388,13 @@ export class PaymentService {
     ) {
       throw new ConflictException('Checkout total is outside PayOS limits');
     }
+    await assertOrderPlacementLimits(
+      manager,
+      buyerId,
+      ORDER_PAYMENT_METHOD.PAYOS,
+      orders.length,
+      now,
+    );
     const products = await this.lockProducts(manager, checkout);
     const expectedIds = orders.flatMap((order) =>
       order.items.map((item) => item.productId),
@@ -380,17 +402,7 @@ export class PaymentService {
     if (!this.ownsProducts(checkout, expectedIds, products)) {
       throw new ConflictException('Checkout stock is no longer reserved');
     }
-    const shopIds = [...new Set(orders.map((order) => order.shopId))].sort();
-    const shops = shopIds.length
-      ? await manager.find(Shop, {
-          where: { id: In(shopIds), status: ShopStatus.ACTIVE },
-          order: { id: 'ASC' },
-          lock: { mode: 'pessimistic_read' },
-        })
-      : [];
-    if (shops.length !== shopIds.length) {
-      throw new NotFoundException('Active shop not found');
-    }
+    await assertActiveCheckoutShops(manager, orders);
 
     const attempt = await manager.save(
       PaymentAttempt,
@@ -441,7 +453,7 @@ export class PaymentService {
     const expectedIds = attempt.orders.flatMap((order) =>
       order.items.map((item) => item.productId),
     );
-    return captureDisposition({
+    const disposition = captureDisposition({
       amount: result.amountPaid,
       expectedAmount: attempt.amount,
       status: result.status,
@@ -461,6 +473,16 @@ export class PaymentService {
         shopsActive &&
         this.ownsProducts(checkout, expectedIds, products),
     });
+    if (disposition !== PAYMENT_CAPTURE_DISPOSITION.SETTLE) return disposition;
+
+    const restriction = await getOrderPlacementRestriction(
+      manager,
+      attempt.buyerId,
+      ORDER_PAYMENT_METHOD.PAYOS,
+      attempt.orders.length,
+      now,
+    );
+    return restriction ? PAYMENT_CAPTURE_DISPOSITION.REFUND : disposition;
   }
 
   private async fulfilCapturedCheckout(

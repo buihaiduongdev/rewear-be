@@ -227,9 +227,17 @@ export class OrderService {
   }
 
   async cancelCodPending(buyerId: string, id: string) {
+    return this.cancelBuyerOrder(buyerId, id, ORDER_PAYMENT_METHOD.COD);
+  }
+
+  async cancelBuyerOrder(
+    buyerId: string,
+    id: string,
+    paymentMethod: Order['paymentMethod'],
+  ) {
     const order = await this.db.transaction(async (manager) => {
       const order = await manager.findOneOrFail(Order, {
-        where: { id, buyerId, paymentMethod: ORDER_PAYMENT_METHOD.COD },
+        where: { id, buyerId, paymentMethod },
         lock: { mode: 'pessimistic_write' },
       });
       if (order.status === ORDER_STATUS.CANCELLED) return order;
@@ -257,12 +265,12 @@ export class OrderService {
         shipment?.pickedObservedAt
       ) {
         throw new ConflictException(
-          'COD cancellation is only available before carrier pickup',
+          'Order cancellation is only available before carrier pickup',
         );
       }
       if (!shipment) {
         order.cancelState = ORDER_CANCEL_STATE.APPROVED;
-        await this.cancelCodVerified(manager, order, now);
+        await this.cancelBeforePickup(manager, order, now);
         return order;
       }
       if (order.cancelState === ORDER_CANCEL_STATE.APPROVED) return order;
@@ -286,14 +294,13 @@ export class OrderService {
     return this.detail(this.db.manager, order);
   }
 
-  async cancelCodVerified(manager: EntityManager, order: Order, now: Date) {
-    const codCancellationIsUnsafe =
-      order.paymentMethod !== ORDER_PAYMENT_METHOD.COD ||
-      order.status !== ORDER_STATUS.PREPARING ||
-      order.cancelState !== ORDER_CANCEL_STATE.APPROVED;
-    if (codCancellationIsUnsafe)
+  async cancelBeforePickup(manager: EntityManager, order: Order, now: Date) {
+    const canCancel =
+      order.status === ORDER_STATUS.PREPARING &&
+      order.cancelState === ORDER_CANCEL_STATE.APPROVED;
+    if (!canCancel)
       throw new ConflictException(
-        'COD cancellation requires approval and safe carrier state',
+        'Order cancellation requires approval and safe carrier state',
       );
     await this.cancel(
       manager,
@@ -415,39 +422,14 @@ export class OrderService {
 
     for (const id of ids) {
       const product = products.find((item) => item.id === id);
-      const codOwned =
-        order.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
-        product?.reservedOrderId === order.id &&
-        product.status === ProductStatus.HELD;
-      const requiresStockReview =
-        !product ||
-        (!codOwned && product.soldOrderId !== order.id) ||
-        (product.reservedOrderId && product.reservedOrderId !== order.id) ||
-        (product.soldOrderId && product.soldOrderId !== order.id) ||
-        product.reservationId ||
-        product.shopId !== order.shopId ||
-        (!codOwned && product.status === ProductStatus.HELD);
-      if (requiresStockReview) {
+      const update =
+        product &&
+        this.getStockReleaseUpdate(order, product, categories, shop, sellable);
+      if (!update) {
         review.push(id);
         continue;
       }
-      let targetStatus = product.status;
-      let clearTimestamps = false;
-      if (product.status === ProductStatus.SOLD || codOwned) {
-        const eligible =
-          sellable &&
-          shop?.status === ShopStatus.ACTIVE &&
-          product.categoryId &&
-          categories.get(product.categoryId)?.isActive;
-        targetStatus = eligible ? ProductStatus.ACTIVE : ProductStatus.INACTIVE;
-        clearTimestamps = true;
-      }
-      updates.push({
-        id: product.id,
-        status: targetStatus,
-        clearTimestamps,
-        clearReservedOrder: !!codOwned,
-      });
+      updates.push(update);
     }
 
     if (updates.length > 0) {
@@ -479,6 +461,56 @@ export class OrderService {
       );
     }
     return review;
+  }
+
+  private getStockReleaseUpdate(
+    order: Order,
+    product: Product,
+    categories: ReadonlyMap<string, Category>,
+    shop: Shop | null,
+    sellable: boolean,
+  ) {
+    const codOwned =
+      order.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
+      product.reservedOrderId === order.id &&
+      product.status === ProductStatus.HELD;
+    if (this.requiresStockReleaseReview(order, product, codOwned)) return null;
+
+    const clearTimestamps = product.status === ProductStatus.SOLD || codOwned;
+    const eligible =
+      sellable &&
+      shop?.status === ShopStatus.ACTIVE &&
+      Boolean(
+        product.categoryId && categories.get(product.categoryId)?.isActive,
+      );
+    const availableStatus = eligible
+      ? ProductStatus.ACTIVE
+      : ProductStatus.INACTIVE;
+    return {
+      id: product.id,
+      status: clearTimestamps ? availableStatus : product.status,
+      clearTimestamps,
+      clearReservedOrder: codOwned,
+    };
+  }
+
+  private requiresStockReleaseReview(
+    order: Order,
+    product: Product,
+    codOwned: boolean,
+  ) {
+    const soldOrderMismatch =
+      product.soldOrderId !== order.id &&
+      (!codOwned || Boolean(product.soldOrderId));
+    const reservedByAnotherOrder =
+      product.reservedOrderId && product.reservedOrderId !== order.id;
+    return (
+      soldOrderMismatch ||
+      reservedByAnotherOrder ||
+      product.reservationId ||
+      product.shopId !== order.shopId ||
+      (!codOwned && product.status === ProductStatus.HELD)
+    );
   }
 
   private async stockReleaseEligibility(

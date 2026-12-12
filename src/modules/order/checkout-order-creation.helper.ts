@@ -1,3 +1,5 @@
+import { NotFoundException } from '@nestjs/common';
+
 import { EntityManager, In } from 'typeorm';
 
 import { Cart, CartItem } from '@/modules/cart/entities';
@@ -6,6 +8,8 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
+import { Shop } from '@/modules/shop/entities';
+import { ShopStatus } from '@/modules/shop/enums';
 
 import {
   ORDER_EVENT_ACTION,
@@ -25,6 +29,21 @@ export interface CreateCheckoutOrdersInput {
   actorId: string | null;
   snapshots: PaymentOrderSnapshot[];
   now: Date;
+}
+
+export async function assertActiveCheckoutShops(
+  manager: EntityManager,
+  orders: readonly Pick<PaymentOrderSnapshot, 'shopId'>[],
+) {
+  const shopIds = [...new Set(orders.map((order) => order.shopId))].sort();
+  if (!shopIds.length) return;
+  const shops = await manager.find(Shop, {
+    where: { id: In(shopIds), status: ShopStatus.ACTIVE },
+    order: { id: 'ASC' },
+    lock: { mode: 'pessimistic_read' },
+  });
+  if (shops.length !== shopIds.length)
+    throw new NotFoundException('Active shop not found');
 }
 
 export async function createOrdersFromSnapshots(

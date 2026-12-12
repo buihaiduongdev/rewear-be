@@ -76,7 +76,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
   });
   afterAll(async () => database?.destroy());
 
-  async function fixture(existingBuyer?: User) {
+  async function fixture(existingBuyer?: User, existingCheckout?: Checkout) {
     const db = database.dataSource;
 
     const buyer =
@@ -144,10 +144,14 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       wardName: 'Ward',
     });
     const checkout = await db.getRepository(Checkout).save({
+      ...existingCheckout,
       buyerId: buyer.id,
-      requestId: randomUUID(),
-      addressId: randomUUID(),
-      requestedProductIds: [product.id],
+      requestId: existingCheckout?.requestId ?? randomUUID(),
+      addressId: existingCheckout?.addressId ?? randomUUID(),
+      requestedProductIds: [
+        ...(existingCheckout?.requestedProductIds ?? []),
+        product.id,
+      ],
       address,
       status: 'HELD',
       expiresAt: new Date(Date.now() + 600000),
@@ -337,7 +341,43 @@ describe('COD placement and reservations (PostgreSQL)', () => {
     const next = await fixture(first.buyer);
     await expect(
       cod.place(first.buyer.id, next.checkout.id, { expectedTotal: 230000 }),
-    ).rejects.toThrow('COD limit reached');
+    ).rejects.toThrow('Active order limit reached');
+  });
+
+  async function multiShopCheckout(activeOrders: number) {
+    const first = await fixture();
+    for (let i = 0; i < activeOrders; i++) {
+      const f = i === 0 ? first : await fixture(first.buyer);
+      await cod.place(f.buyer.id, f.checkout.id, { expectedTotal: 230000 });
+    }
+    const firstShop = await fixture(first.buyer);
+    return fixture(first.buyer, firstShop.checkout);
+  }
+
+  it('allows a two-shop COD checkout when the buyer has three active orders', async () => {
+    const { buyer, checkout, db } = await multiShopCheckout(3);
+    await expect(
+      cod.place(buyer.id, checkout.id, { expectedTotal: 460000 }),
+    ).resolves.toHaveLength(2);
+    expect(
+      await db.getRepository(Order).countBy({
+        buyerId: buyer.id,
+        paymentMethod: 'COD',
+      }),
+    ).toBe(5);
+  });
+
+  it('rejects a two-shop COD checkout when the buyer has four active orders', async () => {
+    const { buyer, checkout, db } = await multiShopCheckout(4);
+    await expect(
+      cod.place(buyer.id, checkout.id, { expectedTotal: 460000 }),
+    ).rejects.toThrow('Active order limit reached');
+    expect(
+      await db.getRepository(Order).countBy({ checkoutId: checkout.id }),
+    ).toBe(0);
+    expect(
+      await db.getRepository(Checkout).findOneBy({ id: checkout.id }),
+    ).toMatchObject({ status: 'HELD' });
   });
 
   it('refunds late PayOS capture after switching a failed attempt to COD without touching COD stock', async () => {

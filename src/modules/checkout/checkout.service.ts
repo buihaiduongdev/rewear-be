@@ -85,6 +85,21 @@ export class CheckoutService {
         );
       }
 
+      const active = await manager.findOne(Checkout, {
+        where: { buyerId, status: CHECKOUT_STATUS.HELD },
+        order: { createdAt: 'DESC', id: 'DESC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (active) {
+        throw new ConflictException({
+          statusCode: 409,
+          message:
+            'Resume or cancel your current checkout before starting another',
+          code: 'ACTIVE_CHECKOUT_EXISTS',
+          checkoutId: active.id,
+        });
+      }
+
       const snapshot = await this.snapshotAddress(
         manager,
         buyerId,
@@ -362,12 +377,18 @@ export class CheckoutService {
       });
       const now = new Date();
       if (checkout.status === CHECKOUT_STATUS.HELD) {
+        const expired = checkout.expiresAt && checkout.expiresAt <= now;
+        if (!expired) {
+          await this.assertNoActivePayment(
+            manager,
+            id,
+            'Cancel or resolve the current payment before releasing this checkout',
+          );
+        }
         await this.release(
           manager,
           checkout,
-          checkout.expiresAt && checkout.expiresAt <= now
-            ? CHECKOUT_STATUS.EXPIRED
-            : CHECKOUT_STATUS.CANCELLED,
+          expired ? CHECKOUT_STATUS.EXPIRED : CHECKOUT_STATUS.CANCELLED,
         );
       }
       return toCheckoutResponse(

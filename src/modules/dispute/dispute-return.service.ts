@@ -320,10 +320,7 @@ export class DisputeReturnService {
       const forward = await manager.findOneByOrFail(Shipment, {
         orderId: row.orderId,
       });
-      const accountId =
-        row.ghnBookingShopId ??
-        forward.input.carrierShopId ??
-        ('ghnShopId' in forward.input ? forward.input.ghnShopId : undefined);
+      const accountId = row.ghnBookingShopId ?? forward.carrierShopId;
       if (
         typeof accountId !== 'number' ||
         !Number.isSafeInteger(accountId) ||

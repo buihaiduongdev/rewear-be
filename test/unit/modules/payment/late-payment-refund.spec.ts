@@ -45,6 +45,7 @@ function createLatePaymentFixture() {
   };
   const manager = {
     query: jest.fn(async () => [{ now }]),
+    findOne: jest.fn(async () => null),
     findOneOrFail: jest.fn(async (entity: unknown) => {
       if (entity === PaymentAttempt) return attempt;
       if (entity === Checkout) return checkout;
