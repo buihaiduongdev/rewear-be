@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
+import { ServiceUnavailableException } from '@nestjs/common';
+
 import { ShippingService } from '@/infrastructure/shipping';
 import { CoinAccount, CoinOrderDebit } from '@/modules/coins/entities';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
@@ -8,6 +10,7 @@ import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { DisputeReturn } from '@/modules/dispute/entities/dispute-return.entity';
 import { Order } from '@/modules/order/entities';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { WalletAccount } from '@/modules/wallet/entities';
 
@@ -154,6 +157,47 @@ describe('Dispute return shipment tracking and wallet refund (PostgreSQL)', () =
         waybillCode: 'MANUAL-RETURN',
       }),
     ).rejects.toThrow('A GHN booking was started');
+  });
+
+  it('explains why a historical GHN shop is required and retains that shop', async () => {
+    const f = await disputeReturnFixture(database.dataSource);
+    await f.db.getRepository(PickupLocation).save({
+      shopId: f.shop.id,
+      ghnShopId: 8302,
+      ghnSyncStatus: 'CONNECTED',
+      contactName: 'QA shop',
+      phone: '0900000001',
+      addressLine1: 'QA street',
+      provinceId: 1,
+      provinceName: 'Province',
+      districtId: 2,
+      districtName: 'District',
+      wardCode: '0304',
+      wardName: 'Ward',
+    });
+    const create = jest
+      .fn()
+      .mockRejectedValue(
+        new ServiceUnavailableException('GHN_BOOKING_UNAVAILABLE'),
+      );
+    const service = new DisputeReturnService(
+      f.db,
+      { create } as unknown as ShippingService,
+      f.refunds,
+    );
+
+    await expect(
+      service.createLabel(f.admin.id, f.returned.id, parcel),
+    ).rejects.toThrow('This return is linked to original GHN shop 8301');
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledWith(expect.any(Object), 8301);
+    await expect(
+      f.db.getRepository(DisputeReturn).findOneByOrFail({ id: f.returned.id }),
+    ).resolves.toMatchObject({
+      ghnBookingShopId: 8301,
+      labelCode: null,
+      state: 'WAITING_LABEL',
+    });
   });
 
   it('serializes concurrent auto and manual label requests per return', async () => {
