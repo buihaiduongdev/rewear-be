@@ -38,7 +38,13 @@ describe('Follow Shop PostgreSQL', () => {
     ).rejects.toMatchObject({ code: '23502' });
     await expect(
       db.getRepository(Media).delete({ id: f.shop.logoMediaId }),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({
+      // PostgreSQL 18 reports ON DELETE RESTRICT as restrict_violation.
+      code: expect.stringMatching(/^(23503|23001)$/),
+    });
+    await expect(
+      db.getRepository(Media).existsBy({ id: f.shop.logoMediaId }),
+    ).resolves.toBe(true);
   });
   it('includes the followed shop logo', async () => {
     const db = database.dataSource;
