@@ -128,6 +128,7 @@ export const disputeIssueViewSchema = z.object({
   id: z.uuid(),
   caseId: z.uuid(),
   productId: z.uuid(),
+  productTitle: z.string().optional(),
   kind: disputeKindSchema,
   description: z.string(),
   evidenceIds: z.array(z.uuid()),

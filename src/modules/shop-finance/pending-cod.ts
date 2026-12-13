@@ -83,7 +83,10 @@ export async function readPendingCod(
   return orders.map((order) => {
     const shipment = shipmentByOrder.get(order.id);
     const verification = verificationByOrder.get(order.id) ?? null;
-    const receipt = receiptByOrder.get(order.id);
+    const receipt = receiptByOrder.get(order.id) ?? {
+      cashReceived: 0,
+      feeDeducted: 0,
+    };
     let reason: (typeof COD_HOLD_REASON)[keyof typeof COD_HOLD_REASON];
     if (disputeByOrder.has(order.id) || order.status === ORDER_STATUS.DISPUTE) {
       reason = COD_HOLD_REASON.DISPUTE_OPEN;
@@ -95,10 +98,7 @@ export async function readPendingCod(
       reason = COD_HOLD_REASON.DELIVERY_REVIEW;
     } else if (verification && verification.disputeDeadlineAt > now) {
       reason = COD_HOLD_REASON.WAITING_DISPUTE_WINDOW;
-    } else if (
-      !receipt ||
-      !matchesFullCodReceipt(order.total, shipment, receipt)
-    ) {
+    } else if (!matchesFullCodReceipt(order.total, shipment, receipt)) {
       reason = COD_HOLD_REASON.WAITING_COD_RECEIPT;
     } else {
       reason = COD_HOLD_REASON.WAITING_SETTLEMENT;
@@ -107,6 +107,9 @@ export async function readPendingCod(
       orderId: order.id,
       orderCode: order.orderCode,
       reason,
+      expectedCod: order.total,
+      cashReceived: receipt.cashReceived,
+      feeDeducted: receipt.feeDeducted,
       disputeDeadlineAt: verification?.disputeDeadlineAt ?? null,
     };
   });

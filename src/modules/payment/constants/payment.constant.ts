@@ -4,6 +4,11 @@ export const PAYMENT_PROVIDER = {
   PAYOS: 'PAYOS',
 } as const;
 
+export const PAYMENT_REFUND_STATUS = {
+  COMPLETED: 'COMPLETED',
+  REVIEW_REQUIRED: 'REVIEW_REQUIRED',
+} as const;
+
 export const PAYMENT_ATTEMPT_STATE = {
   CREATING: 'CREATING',
   PENDING: 'PENDING',

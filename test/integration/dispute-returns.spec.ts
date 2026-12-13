@@ -1,11 +1,14 @@
 import { randomUUID } from 'node:crypto';
 
 import { ShippingService } from '@/infrastructure/shipping';
+import { CoinAccount, CoinOrderDebit } from '@/modules/coins/entities';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { DisputeReturn } from '@/modules/dispute/entities/dispute-return.entity';
+import { Order } from '@/modules/order/entities';
+import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { WalletAccount } from '@/modules/wallet/entities';
 
 import { createTestDatabase, type TestDatabase } from '../support/database';
@@ -197,42 +200,73 @@ describe('Dispute return shipment tracking and wallet refund (PostgreSQL)', () =
     });
   });
 
-  it('tracks label -> buyer handover -> seller receipt confirmation and credits wallet once', async () => {
-    const f = await disputeReturnFixture(database.dataSource);
-    expect(f.returned.state).toBe('WAITING_LABEL');
-    expect(await f.refunds.execute(f.decision.id)).toBeNull();
+  it.each([0, 5000])(
+    'refunds cash and %i spent coins once after seller confirms receipt',
+    async (coinDiscount) => {
+      const f = await disputeReturnFixture(database.dataSource);
+      if (coinDiscount) {
+        await f.db.getRepository(Order).update(f.order.id, {
+          coinDiscount,
+          total: f.order.total - coinDiscount,
+          items: f.order.items.map((item) => ({ ...item, coinDiscount })),
+        });
+        await f.db
+          .getRepository(Shipment)
+          .update(f.shipment.id, { codAmount: f.order.total - coinDiscount });
+        await f.db.getRepository(CoinOrderDebit).save({
+          orderId: f.order.id,
+          buyerId: f.buyer.id,
+          amount: coinDiscount,
+        });
+      }
+      expect(f.returned.state).toBe('WAITING_LABEL');
+      expect(await f.refunds.execute(f.decision.id)).toBeNull();
 
-    const labeled = await f.returns.createLabel(f.admin.id, f.returned.id, {
-      waybillCode: `GHN-RET-${randomUUID().slice(0, 8)}`,
-    });
-    expect(labeled.state).toBe('AWAITING_HANDOVER');
-    expect(labeled.handoverBy).toBeInstanceOf(Date);
+      const labeled = await f.returns.createLabel(f.admin.id, f.returned.id, {
+        waybillCode: `GHN-RET-${randomUUID().slice(0, 8)}`,
+      });
+      expect(labeled.state).toBe('AWAITING_HANDOVER');
+      expect(labeled.handoverBy).toBeInstanceOf(Date);
+      expect(await f.refunds.execute(f.decision.id)).toBeNull();
 
-    const inTransit = await f.returns.recordHandover(f.buyer.id, f.returned.id);
-    expect(inTransit.state).toBe('IN_TRANSIT');
+      const inTransit = await f.returns.recordHandover(
+        f.buyer.id,
+        f.returned.id,
+      );
+      expect(inTransit.state).toBe('IN_TRANSIT');
+      expect(await f.refunds.execute(f.decision.id)).toBeNull();
 
-    await expect(
-      f.returns.confirmReceipt(f.buyer.id, f.returned.id),
-    ).rejects.toThrow('Shop order management access required');
+      await expect(
+        f.returns.confirmReceipt(f.buyer.id, f.returned.id),
+      ).rejects.toThrow('Shop order management access required');
 
-    const ready = await f.returns.confirmReceipt(f.owner.id, f.returned.id);
-    expect(ready.state).toBe('READY');
+      const ready = await f.returns.confirmReceipt(f.owner.id, f.returned.id);
+      expect(ready.state).toBe('READY');
+      await f.refunds.execute(f.decision.id);
 
-    expect(
-      await f.db
-        .getRepository(DisputeRefundCredit)
-        .countBy({ orderId: f.order.id }),
-    ).toBe(1);
-    expect(
-      await f.db
-        .getRepository(WalletAccount)
-        .findOneByOrFail({ userId: f.buyer.id }),
-    ).toMatchObject({ balance: 100001 });
-    expect(
-      (await f.db.getRepository(DisputeCase).findOneByOrFail({ id: f.row.id }))
-        .state,
-    ).toBe('CLOSED');
-  });
+      expect(
+        await f.db
+          .getRepository(DisputeRefundCredit)
+          .countBy({ orderId: f.order.id }),
+      ).toBe(1);
+      expect(
+        await f.db
+          .getRepository(WalletAccount)
+          .findOneByOrFail({ userId: f.buyer.id }),
+      ).toMatchObject({ balance: f.order.subtotal - coinDiscount });
+      const coinAccount = await f.db.getRepository(CoinAccount).findOneBy({
+        userId: f.buyer.id,
+      });
+      expect(coinAccount?.balance ?? 0).toBe(coinDiscount);
+      expect(
+        (
+          await f.db
+            .getRepository(DisputeCase)
+            .findOneByOrFail({ id: f.row.id })
+        ).state,
+      ).toBe('CLOSED');
+    },
+  );
 
   it('expires overdue unshipped returns without crediting buyer wallet', async () => {
     const f = await disputeReturnFixture(database.dataSource);

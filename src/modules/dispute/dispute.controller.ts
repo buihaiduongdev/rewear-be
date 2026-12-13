@@ -131,6 +131,16 @@ export class DisputeController {
     return this.disputeService.buyerList(user.id, input.offset);
   }
 
+  @Get('disputes/:id')
+  @Serialize(disputeCaseDetailSchema)
+  caseDetail(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Query({ schema: disputeListSchema }) input: { offset: number },
+  ) {
+    return this.disputeService.byCase(user.id, id, input.offset);
+  }
+
   @Get('shops/:shopId/disputes')
   @Serialize(disputeCaseListSchema)
   shop(

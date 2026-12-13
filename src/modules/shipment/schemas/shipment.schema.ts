@@ -34,6 +34,7 @@ export const shipmentViewSchema = z.object({
   orderId: z.uuid(),
   state: z.enum(SHIPMENT_STATE),
   orderCode: z.string().nullable(),
+  simulated: z.boolean(),
   codAmount: z.number().int().nonnegative(),
   carrierFee: z.number().int().nullable(),
   providerStatus: z.string().nullable(),
@@ -147,6 +148,7 @@ export function buildCarrierQuoteInput(
 export function toShipmentResponse(row: Shipment) {
   return {
     ...row,
+    simulated: row.payload.simulated === true,
     parcel: row.input.parcel,
     payload: undefined,
     input: undefined,

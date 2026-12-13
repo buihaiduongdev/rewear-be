@@ -431,6 +431,45 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     ).toBe(ProductStatus.ACTIVE);
   });
 
+  it('lists actual credits and uncredited captures requiring review in separate refund filters', async () => {
+    const { db, buyer, checkout } = await fixture();
+    const payment = await service.create(buyer.id, checkout.id, {
+      requestId: randomUUID(),
+    });
+    await db
+      .getRepository(PaymentAttempt)
+      .update(payment.id, { state: 'REFUND_REQUIRED' });
+    const review = await service.listRefunds('REVIEW_REQUIRED');
+    expect(review.refunds).toContainEqual(
+      expect.objectContaining({
+        paymentId: payment.id,
+        amount: null,
+        state: 'REVIEW_REQUIRED',
+      }),
+    );
+    expect((await service.listRefunds('COMPLETED')).refunds).not.toContainEqual(
+      expect.objectContaining({ paymentId: payment.id }),
+    );
+
+    await db.transaction((manager) =>
+      new WalletService(db).creditLatePaymentRefund(manager, {
+        userId: buyer.id,
+        paymentId: payment.id,
+        amount: 225000,
+      }),
+    );
+    expect((await service.listRefunds('COMPLETED')).refunds).toContainEqual(
+      expect.objectContaining({
+        paymentId: payment.id,
+        amount: 225000,
+        state: 'COMPLETED',
+      }),
+    );
+    expect(
+      (await service.listRefunds('REVIEW_REQUIRED')).refunds,
+    ).not.toContainEqual(expect.objectContaining({ paymentId: payment.id }));
+  });
+
   it('wrong amount queues actual captured amount for refund, unknown blocks retries and strangers cannot access', async () => {
     const { db, buyer, checkout } = await fixture();
     const payment = await service.create(buyer.id, checkout.id, {

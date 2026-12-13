@@ -56,9 +56,19 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
   async function fundedCodFixture(
     mode: 'EVIDENCE' | 'SIMULATION' = 'EVIDENCE',
     refundAmount?: number,
+    itemPrice?: number,
   ) {
     const db = database.dataSource;
     const f = await adjudicationFixture(db);
+    if (itemPrice !== undefined) {
+      f.order.subtotal = itemPrice;
+      f.order.total = itemPrice + f.order.shippingFee;
+      f.order.items = f.order.items.map((item) => ({
+        ...item,
+        price: itemPrice,
+      }));
+      await db.getRepository(Order).save(f.order);
+    }
     const shipment = await db.getRepository(Shipment).save({
       orderId: f.order.id,
       state: 'BOOKED',
@@ -82,41 +92,50 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     return { ...f, db, shipment, decision };
   }
 
-  it('splits a partial item refund between cash and the coins spent on that item', async () => {
-    const f = await fundedCodFixture('EVIDENCE', 40000);
-    const coinDiscount = 10000;
-    await f.db.getRepository(Order).update(f.order.id, {
-      coinDiscount,
-      total: f.order.total - coinDiscount,
-      items: f.order.items.map((item) => ({ ...item, coinDiscount })),
-    });
-    await f.db.getRepository(CoinOrderDebit).save({
-      orderId: f.order.id,
-      buyerId: f.buyer.id,
-      amount: coinDiscount,
-    });
-    await f.db.getRepository(Shipment).update(f.shipment.id, {
-      codAmount: f.order.total - coinDiscount,
-    });
-    await adjudication.refreshIssue(f.issue.id);
-    await refunds.execute(f.decision.id);
-    const coins = 3999;
-    expect(
-      await f.db.getRepository(CoinAccount).findOneBy({
-        userId: f.buyer.id,
-      }),
-    ).toMatchObject({ balance: coins });
-    expect(
-      await f.db.getRepository(WalletAccount).findOneBy({
-        userId: f.buyer.id,
-      }),
-    ).toMatchObject({ balance: 40000 - coins });
-    expect(
-      await f.db.getRepository(DisputeRefundCredit).findOneBy({
-        decisionId: f.decision.id,
-      }),
-    ).toMatchObject({ amount: 40000, coinAmount: coins, sellerDebit: 38800 });
-  });
+  it.each([
+    { itemPrice: 100001, refund: 40000, coinDiscount: 10000, coins: 3999 },
+    { itemPrice: 50000, refund: 20000, coinDiscount: 5000, coins: 2000 },
+  ])(
+    'splits a $refund refund on a $itemPrice item into cash and coins',
+    async ({ itemPrice, refund, coinDiscount, coins }) => {
+      const f = await fundedCodFixture('EVIDENCE', refund, itemPrice);
+      await f.db.getRepository(Order).update(f.order.id, {
+        coinDiscount,
+        total: f.order.total - coinDiscount,
+        items: f.order.items.map((item) => ({ ...item, coinDiscount })),
+      });
+      await f.db.getRepository(CoinOrderDebit).save({
+        orderId: f.order.id,
+        buyerId: f.buyer.id,
+        amount: coinDiscount,
+      });
+      await f.db.getRepository(Shipment).update(f.shipment.id, {
+        codAmount: f.order.total - coinDiscount,
+      });
+      await adjudication.refreshIssue(f.issue.id);
+      await refunds.execute(f.decision.id);
+      await refunds.execute(f.decision.id);
+      expect(
+        await f.db.getRepository(CoinAccount).findOneBy({
+          userId: f.buyer.id,
+        }),
+      ).toMatchObject({ balance: coins });
+      expect(
+        await f.db.getRepository(WalletAccount).findOneBy({
+          userId: f.buyer.id,
+        }),
+      ).toMatchObject({ balance: refund - coins });
+      expect(
+        await f.db.getRepository(DisputeRefundCredit).findOneBy({
+          decisionId: f.decision.id,
+        }),
+      ).toMatchObject({
+        amount: refund,
+        coinAmount: coins,
+        sellerDebit: refund * 0.97,
+      });
+    },
+  );
 
   it('automatically credits buyer wallet on finalization and is idempotent under concurrent execution', async () => {
     const f = await fundedCodFixture();

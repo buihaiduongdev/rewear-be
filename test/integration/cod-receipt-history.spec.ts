@@ -13,6 +13,7 @@ import { TransformInterceptor } from '@/common/interceptors/transform.intercepto
 import { createRequestValidationPipe } from '@/common/validation';
 import { ShopFactory } from '@/database/factories/shop.factory';
 import { UserFactory } from '@/database/factories/user.factory';
+import { StorageService } from '@/infrastructure/storage';
 import { JwtAuthGuard } from '@/modules/auth/guards';
 import { JwtStrategy } from '@/modules/auth/strategies/jwt.strategy';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
@@ -22,6 +23,8 @@ import { CodController } from '@/modules/cod/cod.controller';
 import { CodService } from '@/modules/cod/cod.service';
 import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
 import { ConfigService } from '@/modules/config';
+import { Media } from '@/modules/media/entities';
+import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
 import { OrderService } from '@/modules/order/order.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -31,6 +34,7 @@ import { UserRole, UserStatus } from '@/modules/user/enums';
 import { UserService } from '@/modules/user/user.service';
 
 import { createTestDatabase, type TestDatabase } from '../support/database';
+import { createPrivateMedia } from '../support/private-media';
 import { createShopWithLogo } from '../support/shop-fixture';
 
 describe('COD receipt history HTTP (PostgreSQL)', () => {
@@ -53,6 +57,20 @@ describe('COD receipt history HTTP (PostgreSQL)', () => {
         CodReceiptService,
         JwtStrategy,
         { provide: DataSource, useValue: db },
+        {
+          provide: StorageService,
+          useValue: {
+            createDownloadUrl: async () => ({
+              url: 'https://example.test/private-image',
+            }),
+          },
+        },
+        {
+          provide: MediaService,
+          useFactory: (storage: StorageService) =>
+            new MediaService(db.getRepository(Media), storage),
+          inject: [StorageService],
+        },
         {
           provide: ConfigService,
           useValue: { auth: { accessSecret: secret } },
@@ -163,10 +181,18 @@ describe('COD receipt history HTTP (PostgreSQL)', () => {
       bankReference: 'BANK-FINAL',
       evidence: 'Bank statement and carrier deduction',
     };
+    const media = await createPrivateMedia(db, admin.id);
+    await db.getRepository(Media).update(media.id, { isAttached: false });
+    const payload = { ...receipt, evidenceMediaId: media.id };
     await request(server)
       .post(`/api/admin/orders/${order.id}/cod/receipts`)
       .auth(token(admin), { type: 'bearer' })
-      .send(receipt)
+      .send(payload)
+      .expect(200);
+    await request(server)
+      .post(`/api/admin/orders/${order.id}/cod/receipts`)
+      .auth(token(admin), { type: 'bearer' })
+      .send(payload)
       .expect(200);
     const reconciled = await request(server)
       .get(pendingPath)
@@ -189,6 +215,19 @@ describe('COD receipt history HTTP (PostgreSQL)', () => {
       recordedAt: expect.stringMatching(/T.*Z$/),
       actorId: admin.id,
       actorName: admin.fullName,
+      hasEvidenceImage: true,
+    });
+    const evidencePath = `/api/admin/orders/cod/receipts/${items[0].id}/evidence`;
+    await request(server)
+      .get(evidencePath)
+      .auth(token(buyer), { type: 'bearer' })
+      .expect(403);
+    const evidence = await request(server)
+      .get(evidencePath)
+      .auth(token(admin), { type: 'bearer' })
+      .expect(200);
+    expect(evidence.body.data).toEqual({
+      url: 'https://example.test/private-image',
     });
     expect(items[1].bankReference).toBe('BANK-PARTIAL-99');
     const last = await request(server)

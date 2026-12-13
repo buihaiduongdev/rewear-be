@@ -1,8 +1,16 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { DataSource, EntityManager } from 'typeorm';
 
 import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
+import { StorageService } from '@/infrastructure/storage';
+import { MediaType } from '@/modules/media/enums';
+import { MediaService } from '@/modules/media/media.service';
 import {
   ORDER_PAYMENT_METHOD,
   ORDER_POLICY,
@@ -69,7 +77,11 @@ export async function hasFullCodReceipt(
 
 @Injectable()
 export class CodReceiptService {
-  constructor(private readonly db: DataSource) {}
+  constructor(
+    private readonly db: DataSource,
+    private readonly mediaService: MediaService,
+    private readonly storageService: StorageService,
+  ) {}
 
   async list(offset: number) {
     const pageSize = ORDER_POLICY.SETTLEMENT_BATCH_SIZE;
@@ -135,6 +147,7 @@ export class CodReceiptService {
       .addSelect('receipt.feeDeducted', 'feeDeducted')
       .addSelect('receipt.bankReference', 'bankReference')
       .addSelect('receipt.evidence', 'evidence')
+      .addSelect('receipt."evidenceMediaId" IS NOT NULL', 'hasEvidenceImage')
       .addSelect('receipt.createdAt', 'recordedAt')
       .addSelect('receipt.actorId', 'actorId')
       .addSelect('actor.fullName', 'actorName')
@@ -152,7 +165,20 @@ export class CodReceiptService {
     };
   }
 
+  async downloadEvidence(id: string) {
+    const receipt = await this.db.manager.findOneOrFail(CodReceipt, {
+      where: { id },
+      relations: { evidenceMedia: true },
+    });
+    const media = receipt.evidenceMedia;
+    if (!media || media.retiredAt || media.visibility !== 'private') {
+      throw new NotFoundException('COD receipt evidence image not found');
+    }
+    return this.storageService.createDownloadUrl(media.storageKey);
+  }
+
   async record(actorId: string, orderId: string, input: RecordCodReceiptInput) {
+    const evidenceMediaId = input.evidenceMediaId ?? null;
     return this.db.transaction(async (manager) => {
       const order = await manager.findOneOrFail(Order, {
         where: { id: orderId, paymentMethod: ORDER_PAYMENT_METHOD.COD },
@@ -173,7 +199,8 @@ export class CodReceiptService {
         const matches =
           previous.cashAmount === input.cashAmount &&
           previous.feeDeducted === input.feeDeducted &&
-          previous.evidence === input.evidence;
+          previous.evidence === input.evidence &&
+          previous.evidenceMediaId === evidenceMediaId;
         if (!matches)
           throw new ConflictException(
             'This bank reference already records a different COD receipt',
@@ -198,11 +225,28 @@ export class CodReceiptService {
         throw new ConflictException(
           'COD receipt exceeds the expected cash or verified carrier fee',
         );
+      await this.verifyEvidenceImage(manager, actorId, evidenceMediaId);
       await manager.save(
         CodReceipt,
         manager.create(CodReceipt, { ...input, orderId, actorId }),
       );
       return { ...summary, cashReceived, feeDeducted };
     });
+  }
+
+  private async verifyEvidenceImage(
+    manager: EntityManager,
+    actorId: string,
+    mediaId: string | null,
+  ) {
+    if (!mediaId) return;
+    const media = await this.mediaService.verifyMedia(
+      manager,
+      actorId,
+      mediaId,
+      'private',
+    );
+    if (media.mediaType !== MediaType.IMAGE)
+      throw new BadRequestException('COD receipt evidence must be an image');
   }
 }

@@ -38,6 +38,8 @@ import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
+import { WALLET_CREDIT_REASON } from '@/modules/wallet/constants/wallet.constant';
+import { WalletCredit } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
@@ -49,6 +51,7 @@ import {
   PAYMENT_PROVIDER,
   PAYMENT_PROVIDER_OUTCOME,
   PAYMENT_QUERY_LEASE_MS,
+  PAYMENT_REFUND_STATUS,
   PAYOS_STATUS,
   SETTLED_ATTEMPT_STATES,
 } from './constants/payment.constant';
@@ -63,6 +66,7 @@ import {
 import type {
   CreatePaymentInput,
   PaymentProvider,
+  PaymentRefundQuery,
 } from './schemas/payment.schema';
 
 @Injectable()
@@ -76,6 +80,50 @@ export class PaymentService {
     @Inject(forwardRef(() => WalletService))
     private readonly walletService: WalletService,
   ) {}
+
+  async listRefunds(state: PaymentRefundQuery['state']) {
+    const query = this.db
+      .getRepository(PaymentAttempt)
+      .createQueryBuilder('attempt')
+      .leftJoin(
+        WalletCredit,
+        'credit',
+        'credit.paymentId = attempt.id AND credit.reason = :reason',
+        {
+          reason: WALLET_CREDIT_REASON.LATE_PAYMENT_REFUND,
+        },
+      )
+      .where('(credit.id IS NOT NULL OR attempt.state = :reviewState)', {
+        reviewState: PAYMENT_ATTEMPT_STATE.REFUND_REQUIRED,
+      });
+    if (state) {
+      query.andWhere(
+        state === PAYMENT_REFUND_STATUS.COMPLETED
+          ? 'credit.id IS NOT NULL'
+          : 'credit.id IS NULL',
+      );
+    }
+    const refunds = await query
+      .select('attempt.id', 'paymentId')
+      .addSelect('attempt.checkoutId', 'checkoutId')
+      .addSelect('attempt.provider', 'provider')
+      .addSelect('attempt.providerTransId', 'providerTransId')
+      .addSelect('COALESCE(credit.amount, attempt.capturedAmount)', 'amount')
+      .addSelect('COALESCE(credit.createdAt, attempt.updatedAt)', 'createdAt')
+      .addSelect(
+        'CASE WHEN credit.id IS NULL THEN :review ELSE :complete END',
+        'state',
+      )
+      .setParameters({
+        review: PAYMENT_REFUND_STATUS.REVIEW_REQUIRED,
+        complete: PAYMENT_REFUND_STATUS.COMPLETED,
+      })
+      .orderBy('COALESCE(credit.createdAt, attempt.updatedAt)', 'DESC')
+      .addOrderBy('attempt.id', 'DESC')
+      .limit(100)
+      .getRawMany();
+    return { refunds };
+  }
 
   async create(
     buyerId: string,
