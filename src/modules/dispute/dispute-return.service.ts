@@ -13,6 +13,7 @@ import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constant
 import { shipmentPayloadSchema } from '@/infrastructure/shipping/provider/ghn/schemas/ghn-shipping.schema';
 import { Order } from '@/modules/order/entities';
 import { assertShopOrderManager } from '@/modules/order/order.service';
+import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 
 import {
@@ -234,7 +235,7 @@ export class DisputeReturnService {
     if (!data.parcel) throw new ConflictException('Return parcel is required');
     const booking = await this.prepareGhnBooking(manager, id, data.parcel);
     if (booking.existing) return booking.existing;
-    const { accountId, payload, retry } = booking;
+    const { accountId, retry } = booking;
     const known = retry
       ? await this.findKnownGhnReturn(manager, id, accountId)
       : null;
@@ -242,9 +243,31 @@ export class DisputeReturnService {
       throw new ConflictException(GHN_RETURN_CANCELED);
     }
     const waybill =
-      known?.orderCode ??
-      (await this.shippingService.create(payload, accountId)).orderCode;
+      known?.orderCode ?? (await this.createGhnWaybill(manager, booking));
     return this.installLabel(manager, adminId, id, waybill, data.instructions);
+  }
+
+  private async createGhnWaybill(
+    manager: EntityManager,
+    booking: {
+      accountId: number;
+      shopId: string;
+      payload: Readonly<Record<string, unknown>>;
+    },
+  ) {
+    const { accountId, shopId, payload } = booking;
+    try {
+      return (await this.shippingService.create(payload, accountId)).orderCode;
+    } catch (error) {
+      if (!(error instanceof ServiceUnavailableException)) throw error;
+      const pickup = await manager.findOneBy(PickupLocation, { shopId });
+      if (pickup?.ghnShopId && pickup.ghnShopId !== accountId) {
+        throw new ConflictException(
+          `This return is linked to original GHN shop ${accountId}. Verify the booking with GHN using that shop before issuing a different waybill.`,
+        );
+      }
+      throw error;
+    }
   }
 
   private async assertManualWaybillAllowed(
@@ -334,7 +357,7 @@ export class DisputeReturnService {
         row.ghnBookingShopId = accountId;
         await manager.save(row);
       }
-      return { accountId, payload, retry };
+      return { accountId, payload, retry, shopId: row.shopId };
     });
   }
 
