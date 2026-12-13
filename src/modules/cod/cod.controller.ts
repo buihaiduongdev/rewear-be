@@ -23,6 +23,7 @@ import { UserRole } from '@/modules/user/enums';
 import { CodReceiptService } from './cod-receipt.service';
 import { CodService } from './cod.service';
 import {
+  codReceiptEvidenceDownloadSchema,
   codReceiptHistorySchema,
   type CodReceiptListInput,
   codReceiptListInputSchema,
@@ -80,6 +81,14 @@ export class CodController {
     @Query({ schema: codReceiptListInputSchema }) input: CodReceiptListInput,
   ) {
     return this.codReceipts.listHistory(input.offset);
+  }
+
+  @AuthenticatedAccess()
+  @Get('admin/orders/cod/receipts/:id/evidence')
+  @Roles(UserRole.ADMIN)
+  @Serialize(codReceiptEvidenceDownloadSchema)
+  downloadReceiptEvidence(@Param('id', { schema: uuidSchema }) id: string) {
+    return this.codReceipts.downloadEvidence(id);
   }
 
   @AuthenticatedAccess()

@@ -9,6 +9,7 @@ export const recordCodReceiptSchema = z.strictObject({
   feeDeducted: vndAmountSchema,
   bankReference: trimmedTextSchema.min(1).max(200).toUpperCase(),
   evidence: trimmedTextSchema.min(1).max(2000),
+  evidenceMediaId: z.uuid().optional(),
 });
 export type RecordCodReceiptInput = z.output<typeof recordCodReceiptSchema>;
 
@@ -33,6 +34,7 @@ const codReceiptHistoryEntrySchema = z.object({
   feeDeducted: vndAmountSchema,
   bankReference: z.string(),
   evidence: z.string(),
+  hasEvidenceImage: z.boolean(),
   recordedAt: dateTimeSchema,
   actorId: z.uuid(),
   actorName: z.string().nullable(),
@@ -45,6 +47,8 @@ export type CodReceiptHistoryEntry = z.output<
 export const codReceiptHistorySchema = codReceiptQueueSchema.extend({
   items: z.array(codReceiptHistoryEntrySchema),
 });
+
+export const codReceiptEvidenceDownloadSchema = z.object({ url: z.url() });
 
 export const codReceiptListInputSchema = z.strictObject({
   offset: z.coerce.number().int().nonnegative().default(0),

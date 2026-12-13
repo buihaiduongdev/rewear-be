@@ -25,8 +25,8 @@ describe('dispute evidence shared media', () => {
     const manager = {
       query: jest.fn().mockResolvedValue([{ now: new Date() }]),
       findOneOrFail: jest.fn().mockResolvedValue({ id: 'o1', buyerId: 'u1' }),
-      findOneBy: jest.fn(async (entity: unknown) =>
-        entity === DisputeCase ? { id: 'c1', orderId: 'o1' } : null,
+      findBy: jest.fn(async (entity: unknown) =>
+        entity === DisputeCase ? [{ id: 'c1', orderId: 'o1' }] : [],
       ),
       find: jest.fn(async (entity: unknown) =>
         entity === DisputeIssue ? [{ id: 'i1', status: 'ACTIVE' }] : [],

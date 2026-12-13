@@ -97,9 +97,12 @@ export class ShopPayoutService {
       payouts: payouts.map(
         ({
           transferEvidence: _transferEvidence,
-          transferEvidenceMediaId: _transferEvidenceMediaId,
+          transferEvidenceMediaId,
           ...payout
-        }) => payout,
+        }) => ({
+          ...payout,
+          hasTransferReceipt: Boolean(transferEvidenceMediaId),
+        }),
       ),
     };
   }
@@ -132,9 +135,11 @@ export class ShopPayoutService {
     };
   }
 
-  async getReceiptDownload(payoutId: string) {
+  async getReceiptDownload(payoutId: string, shopId?: string) {
     const payout = await this.db.manager.findOneOrFail(ShopPayout, {
-      where: { id: payoutId },
+      where: shopId
+        ? { id: payoutId, shopId, status: PAYOUT_STATUS.SUCCEEDED }
+        : { id: payoutId },
       relations: { transferEvidenceMedia: true },
     });
     const media = payout.transferEvidenceMedia;

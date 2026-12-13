@@ -12,6 +12,7 @@ import {
   PAYMENT_CAPTURE_DISPOSITION,
   PAYMENT_PROVIDER,
   PAYMENT_PROVIDER_OUTCOME,
+  PAYMENT_REFUND_STATUS,
 } from '../constants/payment.constant';
 
 export type PaymentProvider =
@@ -45,6 +46,26 @@ export const paymentViewSchema = z.object({
   payUrl: z.url().nullable(),
   paidAt: dateTimeSchema.nullable(),
 });
+
+export const paymentRefundHistorySchema = z.object({
+  refunds: z.array(
+    z.object({
+      paymentId: z.uuid(),
+      checkoutId: z.uuid(),
+      provider: z.enum(['PAYOS', 'MOMO']),
+      providerTransId: z.string().nullable(),
+      amount: safeBalanceSchema.nullable(),
+      state: z.enum(PAYMENT_REFUND_STATUS),
+      createdAt: dateTimeSchema,
+    }),
+  ),
+});
+
+export const paymentRefundQuerySchema = z.object({
+  state: z.enum(PAYMENT_REFUND_STATUS).optional(),
+});
+
+export type PaymentRefundQuery = z.infer<typeof paymentRefundQuerySchema>;
 
 export const payosWebhookSchema = z.object({
   code: z.string(),

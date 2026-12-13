@@ -108,14 +108,14 @@ async function assertDisputeUploadAllowed(
     orderId,
     existingOrder,
   );
-  const row = await manager.findOneBy(DisputeCase, {
+  const cases = await manager.findBy(DisputeCase, {
     orderId,
     state: DISPUTE_CASE_STATE.OPEN,
   });
-  const issues = row
+  const issues = cases.length
     ? await manager.find(DisputeIssue, {
         where: {
-          caseId: row.id,
+          caseId: In(cases.map(({ id }) => id)),
           status: In([
             DISPUTE_ISSUE_STATE.ACTIVE,
             DISPUTE_ISSUE_STATE.AWAITING_APPEAL,
@@ -176,6 +176,11 @@ export async function restoreDisputeCaseIfClear(
   const row = await manager.findOneByOrFail(DisputeCase, { id: caseId });
   row.state = DISPUTE_CASE_STATE.CLOSED;
   await manager.save(row);
+  const otherCaseOpen = await manager.existsBy(DisputeCase, {
+    orderId: row.orderId,
+    state: DISPUTE_CASE_STATE.OPEN,
+  });
+  if (otherCaseOpen) return;
   const order = await manager.findOneByOrFail(Order, { id: row.orderId });
   if (order.status === ORDER_STATUS.DISPUTE) {
     order.status = row.previousOrderStatus;
@@ -203,13 +208,14 @@ export class DisputeService {
         where: { id: orderId, buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      let row = await manager.findOneBy(DisputeCase, { orderId });
-      const existing =
-        row &&
-        (await manager.findOneBy(DisputeIssue, {
-          caseId: row.id,
+      const existing = await manager
+        .createQueryBuilder(DisputeIssue, 'issue')
+        .innerJoin('issue.case', 'dispute')
+        .where('dispute.orderId = :orderId AND issue.productId = :productId', {
+          orderId,
           productId: data.productId,
-        }));
+        })
+        .getOne();
       if (existing) return existing;
 
       if (!(await isDisputeWindowOpen(manager, order, now))) {
@@ -239,18 +245,23 @@ export class DisputeService {
         );
       }
 
-      row ??= manager.create(DisputeCase, {
-        orderId: order.id,
-        buyerId: order.buyerId,
-        shopId: order.shopId,
-        previousOrderStatus: order.status,
-        state: DISPUTE_CASE_STATE.CLOSED,
-      });
-      if (row.state !== DISPUTE_CASE_STATE.OPEN) {
-        row.previousOrderStatus = order.status;
-      }
-      row.state = DISPUTE_CASE_STATE.OPEN;
-      row = await manager.save(row);
+      const openCase =
+        order.status === ORDER_STATUS.DISPUTE
+          ? await manager.findOneBy(DisputeCase, {
+              orderId,
+              state: DISPUTE_CASE_STATE.OPEN,
+            })
+          : null;
+      const row = await manager.save(
+        DisputeCase,
+        manager.create(DisputeCase, {
+          orderId: order.id,
+          buyerId: order.buyerId,
+          shopId: order.shopId,
+          previousOrderStatus: openCase?.previousOrderStatus ?? order.status,
+          state: DISPUTE_CASE_STATE.OPEN,
+        }),
+      );
 
       order.status = ORDER_STATUS.DISPUTE;
       await manager.save(order);
@@ -445,7 +456,25 @@ export class DisputeService {
   async byOrder(userId: string, orderId: string, offset = 0) {
     const manager = this.db.manager;
     await assertDisputeParty(manager, userId, orderId);
-    const row = await manager.findOneByOrFail(DisputeCase, { orderId });
+    const cases = await manager.find(DisputeCase, {
+      where: { orderId },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    const row =
+      cases.find(({ state }) => state === DISPUTE_CASE_STATE.OPEN) ?? cases[0];
+    if (!row) throw new NotFoundException('Dispute case not found');
+    return this.detail(
+      manager,
+      row,
+      offset,
+      cases.map(({ id }) => id),
+    );
+  }
+
+  async byCase(userId: string, caseId: string, offset = 0) {
+    const manager = this.db.manager;
+    const row = await manager.findOneByOrFail(DisputeCase, { id: caseId });
+    await assertDisputeParty(manager, userId, row.orderId);
     return this.detail(manager, row, offset);
   }
 
@@ -467,13 +496,27 @@ export class DisputeService {
       skip: offset,
     });
     if (!rows.length) return [];
-    const issues = await manager.find(DisputeIssue, {
-      where: { caseId: In(rows.map((row) => row.id)) },
-      order: { createdAt: 'ASC', id: 'ASC' },
-    });
+    const [issues, orders] = await Promise.all([
+      manager.find(DisputeIssue, {
+        where: { caseId: In(rows.map((row) => row.id)) },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      }),
+      manager.find(Order, {
+        where: { id: In([...new Set(rows.map(({ orderId }) => orderId))]) },
+        select: { id: true, items: true },
+      }),
+    ]);
+    const itemsByOrder = new Map(orders.map(({ id, items }) => [id, items]));
     return rows.map((row) => ({
       ...row,
-      issues: issues.filter((issue) => issue.caseId === row.id),
+      issues: issues
+        .filter((issue) => issue.caseId === row.id)
+        .map((issue) => ({
+          ...issue,
+          productTitle: itemsByOrder
+            .get(row.orderId)
+            ?.find((item) => item.productId === issue.productId)?.title,
+        })),
     }));
   }
 
@@ -481,9 +524,10 @@ export class DisputeService {
     manager: EntityManager,
     row: DisputeCase,
     offset: number,
+    caseIds = [row.id],
   ) {
     const issues = await manager.find(DisputeIssue, {
-      where: { caseId: row.id },
+      where: { caseId: In(caseIds) },
       order: { createdAt: 'ASC', id: 'ASC' },
     });
     const issueIds = issues.map((issue) => issue.id);
@@ -498,7 +542,7 @@ export class DisputeService {
         returns: [],
       };
     }
-    const [messages, decisions, returns] = await Promise.all([
+    const [messages, decisions, order] = await Promise.all([
       manager.find(DisputeMessage, {
         where: { issueId: In(issueIds) },
         order: { createdAt: 'ASC', id: 'ASC' },
@@ -509,9 +553,9 @@ export class DisputeService {
         where: { issueId: In(issueIds) },
         order: { decidedAt: 'ASC', id: 'ASC' },
       }),
-      manager.find(DisputeReturn, {
-        where: { orderId: row.orderId },
-        order: { createdAt: 'ASC', id: 'ASC' },
+      manager.findOne(Order, {
+        where: { id: row.orderId },
+        select: { items: true },
       }),
     ]);
     const decisionIds = decisions.map((decision) => decision.id);
@@ -519,6 +563,12 @@ export class DisputeService {
       ? await manager.find(DisputeAppeal, {
           where: { decisionId: In(decisionIds) },
           order: { filedAt: 'ASC', id: 'ASC' },
+        })
+      : [];
+    const returns = decisionIds.length
+      ? await manager.find(DisputeReturn, {
+          where: { decisionId: In(decisionIds) },
+          order: { createdAt: 'ASC', id: 'ASC' },
         })
       : [];
     const evidenceIds = [
@@ -538,7 +588,12 @@ export class DisputeService {
 
     return {
       ...row,
-      issues,
+      issues: issues.map((issue) => ({
+        ...issue,
+        productTitle: order?.items.find(
+          (item) => item.productId === issue.productId,
+        )?.title,
+      })),
       messages,
       evidence,
       decisions,
@@ -570,11 +625,11 @@ export class DisputeService {
     orderId: string,
     evidenceId: string,
   ) {
-    const dispute = await manager.findOneBy(DisputeCase, { orderId });
-    if (!dispute) return false;
-    const issues = await manager.find(DisputeIssue, {
-      where: { caseId: dispute.id },
-    });
+    const issues = await manager
+      .createQueryBuilder(DisputeIssue, 'issue')
+      .innerJoin('issue.case', 'dispute')
+      .where('dispute.orderId = :orderId', { orderId })
+      .getMany();
     if (issues.some((issue) => issue.evidenceIds.includes(evidenceId))) {
       return true;
     }

@@ -34,14 +34,20 @@ export const shopFinanceViewSchema = z.object({
       orderId: z.uuid(),
       orderCode: z.string(),
       reason: z.enum(COD_HOLD_REASON),
+      expectedCod: vndSchema,
+      cashReceived: vndSchema,
+      feeDeducted: vndSchema,
       disputeDeadlineAt: dateTimeSchema.nullable(),
     }),
   ),
-  refunds: z.array(refundCreditViewSchema),
+  refunds: z.array(
+    refundCreditViewSchema.extend({ orderCode: z.string().nullable() }),
+  ),
   settlements: z.array(
     z.object({
       id: z.uuid(),
       orderId: z.uuid(),
+      orderCode: z.string().nullable(),
       amount: vndSchema,
       createdAt: dateTimeSchema,
     }),
@@ -50,6 +56,7 @@ export const shopFinanceViewSchema = z.object({
     z.object({
       id: z.uuid(),
       orderId: z.uuid(),
+      orderCode: z.string().nullable(),
       type: z.enum(SHOP_LEDGER_ENTRY_TYPE),
       amount: vndSchema,
       createdAt: dateTimeSchema,

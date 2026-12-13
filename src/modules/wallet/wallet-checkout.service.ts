@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
 
@@ -12,18 +8,18 @@ import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
+  assertActiveCheckoutShops,
   clearCheckoutCartItems,
   createOrdersFromSnapshots,
 } from '@/modules/order/checkout-order-creation.helper';
 import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
+import { assertOrderPlacementLimits } from '@/modules/order/order-placement-limits';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
-import { Shop } from '@/modules/shop/entities';
-import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 
 import { WalletAccount, WalletDebit } from './entities';
@@ -106,6 +102,13 @@ export class WalletCheckoutService {
         quote,
       );
       const amount = walletCheckoutTotal(orders, input.expectedTotal);
+      await assertOrderPlacementLimits(
+        manager,
+        buyerId,
+        ORDER_PAYMENT_METHOD.WALLET,
+        orders.length,
+        now,
+      );
       const stockCheckedAt = await this.validateStock(
         manager,
         checkout,
@@ -218,17 +221,7 @@ export class WalletCheckoutService {
       throw new ConflictException('Checkout stock is no longer reserved');
     }
     const current = new Date();
-    const shopIds = [...new Set(orders.map((row) => row.shopId))].sort();
-    const shops = shopIds.length
-      ? await manager.find(Shop, {
-          where: { id: In(shopIds), status: ShopStatus.ACTIVE },
-          order: { id: 'ASC' },
-          lock: { mode: 'pessimistic_read' },
-        })
-      : [];
-    if (shops.length !== shopIds.length) {
-      throw new NotFoundException('Active shop not found');
-    }
+    await assertActiveCheckoutShops(manager, orders);
     return current;
   }
 }

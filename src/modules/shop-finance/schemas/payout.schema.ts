@@ -112,7 +112,9 @@ export const payoutViewSchema = z.object({
 
 export const payoutOwnerViewSchema = z.object({
   accounts: z.array(bankAccountViewSchema),
-  payouts: z.array(payoutViewSchema),
+  payouts: z.array(
+    payoutViewSchema.extend({ hasTransferReceipt: z.boolean() }),
+  ),
 });
 
 export const payoutAdminItemViewSchema = payoutViewSchema.extend({

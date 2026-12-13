@@ -24,6 +24,8 @@ import { ProductModeration } from '@/modules/moderation/entities';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
+import { getOrderPlacementRestriction } from '@/modules/order/order-placement-limits';
+import { OrderService } from '@/modules/order/order.service';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
 import { PaymentService } from '@/modules/payment/payment.service';
@@ -31,6 +33,7 @@ import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
+import { ShipmentService } from '@/modules/shipment/shipment.service';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
@@ -306,8 +309,8 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     ).toMatchObject({ amount: 20000 });
   });
 
-  it('returns the paid cash and restores consumed coins once', async () => {
-    const { db, buyer, checkout } = await fixture();
+  it('lets the buyer cancel a pending wallet order and restores cash, coins and stock once', async () => {
+    const { db, buyer, checkout, product } = await fixture();
     await fund(buyer.id);
     await coinSelection(buyer.id, checkout.id);
     await wallet.pay(buyer.id, checkout.id, {
@@ -316,13 +319,31 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const order = await db
       .getRepository(Order)
       .findOneByOrFail({ checkoutId: checkout.id });
-    const refunds = new WalletService(db);
-    await db.transaction(async (manager) => {
-      const first = await refunds.creditCancellation(manager, order);
-      const replay = await refunds.creditCancellation(manager, order);
-      expect(first?.id).toBe(replay?.id);
-      expect(first).toMatchObject({ amount: 210000 });
+    const orders = new OrderService(
+      db,
+      new WalletService(db),
+      new OutboxService(),
+      new CoinService(db),
+    );
+    await expect(
+      orders.cancelBuyerOrder(randomUUID(), order.id, 'WALLET'),
+    ).rejects.toMatchObject({ name: 'EntityNotFoundError' });
+    await Promise.all([
+      orders.cancelBuyerOrder(buyer.id, order.id, 'WALLET'),
+      orders.cancelBuyerOrder(buyer.id, order.id, 'WALLET'),
+    ]);
+    expect(
+      await db.getRepository(Order).findOneByOrFail({ id: order.id }),
+    ).toMatchObject({
+      status: 'cancelled',
+      cancellationReason: 'BUYER_CANCELLED',
     });
+    expect(
+      await db.getRepository(Product).findOneByOrFail({ id: product.id }),
+    ).toMatchObject({ status: ProductStatus.ACTIVE });
+    expect(
+      await db.getRepository(WalletCredit).findBy({ orderId: order.id }),
+    ).toEqual([expect.objectContaining({ amount: 210000 })]);
     expect(
       await db
         .getRepository(WalletAccount)
@@ -331,6 +352,185 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
     ).toMatchObject({ balance: 20000, heldBalance: 0 });
+  });
+
+  it('refunds a booked wallet order only after GHN confirms the cancellation', async () => {
+    const { db, buyer, checkout } = await fixture();
+    await fund(buyer.id);
+    await wallet.pay(buyer.id, checkout.id, { expectedTotal: 230000 });
+    const order = await db
+      .getRepository(Order)
+      .findOneByOrFail({ checkoutId: checkout.id });
+    await db.getRepository(Order).update(order.id, { status: 'preparing' });
+    const waybill = await db.getRepository(Shipment).save({
+      orderId: order.id,
+      orderCode: 'GHNWALLET',
+      state: 'BOOKED',
+      payload: {},
+      input: { carrierShopId: 123456 } as Shipment['input'],
+      quotedParcel: {} as Shipment['quotedParcel'],
+      codAmount: 0,
+    });
+    let status = 'ready_to_pick';
+    const carrierClient = {
+      query: jest.fn(async () => ({
+        orderCode: waybill.orderCode,
+        clientCode: waybill.id,
+        shopId: 123456,
+        status,
+        updatedAt: new Date().toISOString(),
+        codAmount: 0,
+        paymentType: 1,
+        codCollected: false,
+        codTransferred: false,
+      })),
+      cancel: jest.fn(async () => true),
+    };
+    const outbox = new OutboxService();
+    const orders = new OrderService(
+      db,
+      new WalletService(db),
+      outbox,
+      new CoinService(db),
+    );
+    const shipments = new ShipmentService(
+      db,
+      orders,
+      carrierClient as unknown as ShippingService,
+      outbox,
+    );
+    await orders.cancelBuyerOrder(buyer.id, order.id, 'WALLET');
+    expect(
+      await shipments.webhook({ OrderCode: 'GHNWALLET', Status: 'cancel' }),
+    ).toEqual({ synced: false });
+    expect(carrierClient.cancel).toHaveBeenCalledWith('GHNWALLET', 123456);
+    expect(
+      await db.getRepository(WalletCredit).countBy({ orderId: order.id }),
+    ).toBe(0);
+    status = 'cancel';
+    await db
+      .getRepository(Shipment)
+      .update(waybill.id, { nextQueryAt: new Date(0) });
+    await shipments.reconcile(waybill.id);
+    expect(
+      await db.getRepository(Order).findOneByOrFail({ id: order.id }),
+    ).toMatchObject({ status: 'cancelled' });
+    expect(
+      await db.getRepository(WalletCredit).countBy({ orderId: order.id }),
+    ).toBe(1);
+  });
+
+  it('blocks wallet checkout if the buyer already has five active orders across payment methods', async () => {
+    const { db, buyer, checkout, shop } = await fixture();
+    await fund(buyer.id);
+    const snapshot = await db
+      .getRepository(CheckoutOrder)
+      .findOneByOrFail({ checkoutId: checkout.id });
+    const repository = db.getRepository(Order);
+    await repository.save(
+      Array.from({ length: 5 }, (_, index) =>
+        repository.create({
+          buyerId: buyer.id,
+          shopId: shop.id,
+          shopName: shop.name,
+          checkoutOrderId: randomUUID(),
+          paymentMethod: index % 2 ? 'WALLET' : 'COD',
+          status: 'pending',
+          address: snapshot.address,
+          items: snapshot.items,
+          subtotal: 200000,
+          shippingFee: 30000,
+          total: 230000,
+          sellerConfirmBy: new Date(Date.now() + 60000),
+        }),
+      ),
+    );
+    await expect(
+      wallet.pay(buyer.id, checkout.id, { expectedTotal: 230000 }),
+    ).rejects.toThrow('Active order limit reached');
+    expect(
+      await db.getRepository(WalletDebit).countBy({ checkoutId: checkout.id }),
+    ).toBe(0);
+    expect(
+      await db
+        .getRepository(WalletAccount)
+        .findOneByOrFail({ userId: buyer.id }),
+    ).toMatchObject({ balance: 230000 });
+  });
+
+  it('counts buyer cancellations once per checkout across payment methods and limits prepaid orders together', async () => {
+    const { db, buyer, checkout, shop } = await fixture();
+    await fund(buyer.id);
+    const snapshot = await db
+      .getRepository(CheckoutOrder)
+      .findOneByOrFail({ checkoutId: checkout.id });
+    const repository = db.getRepository(Order);
+    const now = new Date();
+    const order = {
+      buyerId: buyer.id,
+      shopId: shop.id,
+      shopName: shop.name,
+      status: 'cancelled',
+      address: snapshot.address,
+      items: snapshot.items,
+      subtotal: 200000,
+      shippingFee: 30000,
+      total: 230000,
+      sellerConfirmBy: now,
+      cancelledAt: now,
+      cancellationReason: 'BUYER_CANCELLED',
+    } as const;
+    const sharedCheckout = randomUUID();
+    const methods = ['COD', 'COD', 'WALLET', 'PAYOS', 'WALLET'] as const;
+    await repository.save(
+      methods.map((paymentMethod, index) =>
+        repository.create({
+          ...order,
+          paymentMethod,
+          checkoutOrderId: randomUUID(),
+          checkoutId: index < 2 ? sharedCheckout : randomUUID(),
+        }),
+      ),
+    );
+    await repository.save(
+      repository.create({
+        ...order,
+        checkoutOrderId: randomUUID(),
+        cancellationReason: 'SELLER_REJECTED',
+        paymentMethod: 'PAYOS',
+      }),
+    );
+    expect(
+      await getOrderPlacementRestriction(db.manager, buyer.id, 'COD', 1, now),
+    ).toBeNull();
+    await repository.save(
+      repository.create({
+        ...order,
+        checkoutOrderId: randomUUID(),
+        cancellationReason: 'BUYER_CANCEL_APPROVED',
+        paymentMethod: 'PAYOS',
+      }),
+    );
+    expect(
+      await getOrderPlacementRestriction(db.manager, buyer.id, 'COD', 1, now),
+    ).toMatch(/COD is temporarily restricted/);
+    expect(
+      await getOrderPlacementRestriction(db.manager, buyer.id, 'PAYOS', 2, now),
+    ).toMatch(/Only one active prepaid order/);
+    await wallet.pay(buyer.id, checkout.id, { expectedTotal: 230000 });
+    expect(
+      await getOrderPlacementRestriction(db.manager, buyer.id, 'PAYOS', 1, now),
+    ).toMatch(/Only one active prepaid order/);
+    const afterWindow = new Date(now.getTime() + 48 * 60 * 60 * 1000 + 1);
+    expect(
+      await getOrderPlacementRestriction(
+        db.manager,
+        buyer.id,
+        'COD',
+        1,
+        afterWindow,
+      ),
+    ).toBeNull();
   });
 
   it.each(['cancel', 'expire'] as const)(

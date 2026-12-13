@@ -11,7 +11,9 @@ import {
   PaymentGatewayService,
 } from '@/infrastructure/payment';
 import { ShippingService } from '@/infrastructure/shipping';
+import { CartService } from '@/modules/cart/cart.service';
 import { Category } from '@/modules/category/entities';
+import { CheckoutService } from '@/modules/checkout/checkout.service';
 import { CheckoutOrder } from '@/modules/checkout/entities/checkout-order.entity';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
@@ -268,22 +270,130 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     const order = await db.getRepository(Order).findOneByOrFail({
       paymentId: payment.id,
     });
-    const wallet = new WalletService(db);
-    const [first, retry] = await Promise.all([
-      db.transaction((manager) => wallet.creditCancellation(manager, order)),
-      db.transaction((manager) => wallet.creditCancellation(manager, order)),
+    const orders = new OrderService(
+      db,
+      new WalletService(db),
+      new OutboxService(),
+      coins,
+    );
+    await Promise.all([
+      orders.cancelBuyerOrder(buyer.id, order.id, 'PAYOS'),
+      orders.cancelBuyerOrder(buyer.id, order.id, 'PAYOS'),
     ]);
-    expect(first).toMatchObject({
-      id: retry?.id,
-      amount: 225000,
-      coinAmount: 5000,
-    });
+    expect(
+      await db.getRepository(Order).findOneByOrFail({ id: order.id }),
+    ).toMatchObject({ status: 'cancelled' });
+    expect(
+      await db.getRepository(WalletCredit).findBy({ orderId: order.id }),
+    ).toEqual([
+      expect.objectContaining({
+        amount: 225000,
+        coinAmount: 5000,
+      }),
+    ]);
     expect(
       await db.getRepository(WalletAccount).findOneBy({ userId: buyer.id }),
     ).toMatchObject({ balance: 225000 });
     expect(
       await db.getRepository(CoinAccount).findOneBy({ userId: buyer.id }),
     ).toMatchObject({ balance: 5000, heldBalance: 0 });
+  });
+
+  it('resumes the current checkout and keeps stock held until PayOS cancellation is verified', async () => {
+    const { db, buyer, checkout, product } = await fixture();
+    const checkouts = new CheckoutService(
+      db.getRepository(Checkout),
+      {} as CartService,
+      new CoinService(db),
+    );
+    const original = {
+      requestId: checkout.requestId,
+      addressId: checkout.addressId,
+      productIds: [product.id],
+    };
+    await expect(checkouts.create(buyer.id, original)).resolves.toMatchObject({
+      id: checkout.id,
+    });
+    await expect(
+      checkouts.create(buyer.id, { ...original, requestId: randomUUID() }),
+    ).rejects.toMatchObject({
+      response: { code: 'ACTIVE_CHECKOUT_EXISTS', checkoutId: checkout.id },
+    });
+    const payment = await service.create(buyer.id, checkout.id, {
+      requestId: randomUUID(),
+    });
+    await expect(checkouts.cancel(buyer.id, checkout.id)).rejects.toThrow(
+      'Cancel or resolve the current payment',
+    );
+    const attempt = await db
+      .getRepository(PaymentAttempt)
+      .findOneByOrFail({ id: payment.id });
+    await service.applyResult(payment.id, {
+      orderCode: Number(attempt.providerOrderCode),
+      status: 'CANCELLED',
+      amount: 230000,
+      amountPaid: 0,
+      providerTransId: null,
+    });
+    await expect(
+      checkouts.cancel(buyer.id, checkout.id),
+    ).resolves.toMatchObject({ status: 'CANCELLED' });
+    expect(
+      await db.getRepository(Product).findOneByOrFail({ id: product.id }),
+    ).toMatchObject({ status: ProductStatus.ACTIVE });
+  });
+
+  it('refunds a PayOS capture once if other payment methods fill the shared order limit', async () => {
+    const { db, buyer, checkout, product } = await fixture();
+    const payment = await service.create(buyer.id, checkout.id, {
+      requestId: randomUUID(),
+    });
+    const snapshot = await db
+      .getRepository(CheckoutOrder)
+      .findOneByOrFail({ checkoutId: checkout.id });
+    const repository = db.getRepository(Order);
+    await repository.save(
+      Array.from({ length: 5 }, (_, index) =>
+        repository.create({
+          buyerId: buyer.id,
+          shopId: snapshot.shopId,
+          shopName: 'Secondhand shop',
+          checkoutOrderId: randomUUID(),
+          paymentMethod: index % 2 ? 'COD' : 'WALLET',
+          status: 'pending',
+          address: snapshot.address,
+          items: snapshot.items,
+          subtotal: 200000,
+          shippingFee: 30000,
+          total: 230000,
+          sellerConfirmBy: checkout.expiresAt!,
+        }),
+      ),
+    );
+    await expect(
+      service.create(buyer.id, checkout.id, { requestId: randomUUID() }),
+    ).rejects.toThrow('Resolve the previous payment');
+    const attempt = await db
+      .getRepository(PaymentAttempt)
+      .findOneByOrFail({ id: payment.id });
+    const capture = {
+      orderCode: Number(attempt.providerOrderCode),
+      status: 'PAID' as const,
+      amount: 230000,
+      amountPaid: 230000,
+      providerTransId: 'PAYOS-LIMIT-REFUND',
+    };
+    await Promise.all([
+      service.applyResult(payment.id, capture),
+      service.applyResult(payment.id, capture),
+    ]);
+    expect(await repository.countBy({ paymentId: payment.id })).toBe(0);
+    expect(
+      await db.getRepository(WalletCredit).findBy({ paymentId: payment.id }),
+    ).toEqual([expect.objectContaining({ amount: 230000 })]);
+    expect(
+      await db.getRepository(Product).findOneByOrFail({ id: product.id }),
+    ).toMatchObject({ status: ProductStatus.HELD, soldOrderId: null });
   });
 
   it('late success creates a refund obligation and never revives checkout or consumes released stock', async () => {
@@ -319,6 +429,45 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       (await db.getRepository(Product).findOneByOrFail({ id: product.id }))
         .status,
     ).toBe(ProductStatus.ACTIVE);
+  });
+
+  it('lists actual credits and uncredited captures requiring review in separate refund filters', async () => {
+    const { db, buyer, checkout } = await fixture();
+    const payment = await service.create(buyer.id, checkout.id, {
+      requestId: randomUUID(),
+    });
+    await db
+      .getRepository(PaymentAttempt)
+      .update(payment.id, { state: 'REFUND_REQUIRED' });
+    const review = await service.listRefunds('REVIEW_REQUIRED');
+    expect(review.refunds).toContainEqual(
+      expect.objectContaining({
+        paymentId: payment.id,
+        amount: null,
+        state: 'REVIEW_REQUIRED',
+      }),
+    );
+    expect((await service.listRefunds('COMPLETED')).refunds).not.toContainEqual(
+      expect.objectContaining({ paymentId: payment.id }),
+    );
+
+    await db.transaction((manager) =>
+      new WalletService(db).creditLatePaymentRefund(manager, {
+        userId: buyer.id,
+        paymentId: payment.id,
+        amount: 225000,
+      }),
+    );
+    expect((await service.listRefunds('COMPLETED')).refunds).toContainEqual(
+      expect.objectContaining({
+        paymentId: payment.id,
+        amount: 225000,
+        state: 'COMPLETED',
+      }),
+    );
+    expect(
+      (await service.listRefunds('REVIEW_REQUIRED')).refunds,
+    ).not.toContainEqual(expect.objectContaining({ paymentId: payment.id }));
   });
 
   it('wrong amount queues actual captured amount for refund, unknown blocks retries and strangers cannot access', async () => {

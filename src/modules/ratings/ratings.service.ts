@@ -32,7 +32,7 @@ export function hasDeliveryProof(
   order: { deliveryVerifiedAt?: Date | null; cancelledAt?: Date | null },
   proof: {
     deliveredAt: Date;
-    actorId: string;
+    actorId: string | null;
     reason: string;
     evidence: string;
   } | null,

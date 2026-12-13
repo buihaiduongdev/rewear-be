@@ -13,6 +13,7 @@ const policy = await load('../src/modules/payment/policies/payment.policy.ts');
 class Checkout {}
 class Product {}
 class Shop {}
+class User {}
 class Cart {}
 class CartItem {}
 class PaymentAttempt {}
@@ -76,6 +77,13 @@ const deps = {
   generatePayosOrderCode,
   createOrdersFromSnapshots,
   clearCheckoutCartItems,
+  assertActiveCheckoutShops: async (manager, orders) => {
+    const ids = [...new Set(orders.map((order) => order.shopId))];
+    const shops = await manager.find(Shop, { where: { id: In(ids), status: 'ACTIVE' } });
+    if (shops.length !== ids.length) throw new ApplicationError('Active shop not found');
+  },
+  assertOrderPlacementLimits: async () => {},
+  getOrderPlacementRestriction: async () => null,
   In,
   ...policy,
   ...(await load('../src/modules/payment/constants/payment.constant.ts')),
@@ -89,6 +97,7 @@ const deps = {
   Checkout,
   Product,
   Shop,
+  User,
   Cart,
   CartItem,
   PaymentAttempt,

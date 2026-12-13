@@ -28,7 +28,11 @@ export class Shipment extends BaseEntity {
   payload: Record<string, unknown>;
 
   @Column('jsonb')
-  input: CarrierQuoteInput;
+  input: CarrierQuoteInput & { ghnShopId?: number };
+
+  get carrierShopId(): number | undefined {
+    return this.input.carrierShopId ?? this.input.ghnShopId;
+  }
 
   @Column('jsonb')
   quotedParcel: CarrierQuoteInput['parcel'];

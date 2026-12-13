@@ -74,6 +74,16 @@ export class ShopFinanceController {
     return this.shopPayoutService.ownerView(shopId);
   }
 
+  @Serialize(payoutReceiptDownloadViewSchema)
+  @Get('shops/:shopId/finance/payouts/:id/receipt')
+  @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)
+  ownerPayoutReceipt(
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Param('id', { schema: uuidSchema }) id: string,
+  ) {
+    return this.shopPayoutService.getReceiptDownload(id, shopId);
+  }
+
   @Serialize(bankAccountViewSchema)
   @Post('shops/:shopId/finance/bank-accounts')
   @RequirePermission(SHOP_PERMISSIONS.SHOP_OWNER)

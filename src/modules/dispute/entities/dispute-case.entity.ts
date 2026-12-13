@@ -7,7 +7,7 @@ import type { OrderState } from '@/modules/order/schemas/order.schema';
 import type { DisputeCaseState } from '../schemas/dispute.schema';
 
 @Entity('dispute_cases')
-@Index(['orderId'], { unique: true })
+@Index('IDX_dispute_cases_order_id', ['orderId'])
 @Index(['shopId', 'createdAt'])
 export class DisputeCase extends BaseEntity {
   @Column('uuid')

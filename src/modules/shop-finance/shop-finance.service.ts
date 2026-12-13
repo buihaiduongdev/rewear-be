@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, In } from 'typeorm';
 
 import {
   safeBalanceSchema,
@@ -200,17 +200,36 @@ export class ShopFinanceService {
       manager.find(ShopSettlement, query),
       manager.find(DisputeRefundCredit, query),
     ]);
+    const orderIds = [
+      ...new Set(
+        [...entries, ...settlements, ...refunds].map(({ orderId }) => orderId),
+      ),
+    ];
+    const orders = orderIds.length
+      ? await manager.find(Order, {
+          select: { id: true, orderCode: true },
+          where: { shopId, id: In(orderIds) },
+        })
+      : [];
+    const orderCodes = new Map(
+      orders.map(({ id, orderCode }) => [id, orderCode]),
+    );
     return {
-      refunds,
+      refunds: refunds.map((refund) => ({
+        ...refund,
+        orderCode: orderCodes.get(refund.orderId) ?? null,
+      })),
       settlements: settlements.map(({ id, orderId, amount, createdAt }) => ({
         id,
         orderId,
+        orderCode: orderCodes.get(orderId) ?? null,
         amount,
         createdAt,
       })),
       entries: entries.map(({ id, orderId, type, amount, createdAt }) => ({
         id,
         orderId,
+        orderCode: orderCodes.get(orderId) ?? null,
         type,
         amount,
         createdAt,

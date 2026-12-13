@@ -4,7 +4,10 @@ import ms from 'ms';
 
 import { StorageService } from '@/infrastructure/storage';
 import { AuthProvider } from '@/modules/auth/enums';
-import { DisputeService } from '@/modules/dispute/dispute.service';
+import {
+  DisputeService,
+  restoreDisputeCaseIfClear,
+} from '@/modules/dispute/dispute.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
@@ -164,6 +167,75 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
       (await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }))
         .status,
     ).toBe('dispute');
+  });
+
+  it('assigns each item its own case and preserves the order hold until all cases close', async () => {
+    const f = await fixture();
+    const secondProductId = randomUUID();
+    const secondItem = {
+      ...f.order.items[0],
+      productId: secondProductId,
+      title: 'Second demo item',
+    };
+    await f.db.getRepository(Order).update(f.order.id, {
+      items: [...f.order.items, secondItem],
+      subtotal: f.order.subtotal + secondItem.price,
+      total: f.order.total + secondItem.price,
+    });
+    const firstEvidence = await evidence(f);
+    const secondEvidence = await evidence(f);
+    const open = (productId: string, evidenceId: string) =>
+      service.openIssue(f.buyer.id, f.order.id, {
+        productId,
+        kind: 'WRONG_ITEM',
+        description: 'Wrong item received',
+        evidenceIds: [evidenceId],
+      });
+    const first = await open(f.productId, firstEvidence.id);
+    const second = await open(secondProductId, secondEvidence.id);
+    expect(first.caseId).not.toBe(second.caseId);
+    expect((await open(secondProductId, secondEvidence.id)).caseId).toBe(
+      second.caseId,
+    );
+
+    const sellerCase = await service.byCase(f.owner.id, second.caseId);
+    expect(sellerCase.issues).toMatchObject([
+      { id: second.id, productTitle: secondItem.title },
+    ]);
+    expect(sellerCase.evidence.map(({ id }) => id)).toEqual([
+      secondEvidence.id,
+    ]);
+    expect(
+      (await service.adminDetail(first.caseId)).issues.map(({ id }) => id),
+    ).toEqual([first.id]);
+    expect(
+      (await service.byOrder(f.buyer.id, f.order.id)).issues.map(
+        ({ id }) => id,
+      ),
+    ).toEqual([first.id, second.id]);
+
+    async function close(issue: DisputeIssue) {
+      await f.db.transaction(async (manager) => {
+        await manager.update(DisputeIssue, issue.id, {
+          status: 'RESOLVED_NO_REFUND',
+        });
+        await restoreDisputeCaseIfClear(manager, issue.caseId);
+      });
+    }
+    await close(first);
+    expect(
+      await f.db
+        .getRepository(DisputeCase)
+        .findOneByOrFail({ id: first.caseId }),
+    ).toMatchObject({ state: 'CLOSED' });
+    expect((await service.byOrder(f.buyer.id, f.order.id)).state).toBe('OPEN');
+    expect(
+      await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }),
+    ).toMatchObject({ status: 'dispute' });
+    await close(second);
+    expect(
+      await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }),
+    ).toMatchObject({ status: f.order.status });
   });
 
   it('rejects expired 72h window, non-buyer intake, and insufficient evidence tags', async () => {

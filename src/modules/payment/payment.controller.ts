@@ -1,16 +1,28 @@
-import { Body, Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
-import { CurrentUser, Serialize } from '@/common/decorators';
+import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { PublicAccess } from '@/modules/authorization/decorators/public-access.decorator';
 import { User } from '@/modules/user/entities';
+import { UserRole } from '@/modules/user/enums';
 
 import { PaymentService } from './payment.service';
 import {
   type CreatePaymentInput,
   createPaymentSchema,
+  paymentRefundHistorySchema,
+  type PaymentRefundQuery,
+  paymentRefundQuerySchema,
   paymentViewSchema,
   type PayosWebhookBody,
   payosWebhookSchema,
@@ -20,6 +32,17 @@ import {
 @Controller()
 export class PaymentController {
   constructor(private readonly paymentService: PaymentService) {}
+
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth()
+  @Get('admin/payments/refunds')
+  @Serialize(paymentRefundHistorySchema)
+  listRefunds(
+    @Query({ schema: paymentRefundQuerySchema }) query: PaymentRefundQuery,
+  ) {
+    return this.paymentService.listRefunds(query.state);
+  }
 
   @AuthenticatedAccess()
   @Post('checkouts/:id/payments/payos')
