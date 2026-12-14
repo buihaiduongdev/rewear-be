@@ -47,6 +47,7 @@ export const ratingModerationSchema = z
 export const publicRatingSchema = z.object({
   id: z.uuid(),
   shopId: z.uuid(),
+  buyerName: z.string().optional(),
   stars: z.number().int(),
   comment: z.string().nullable(),
   mediaIds: z.array(z.uuid()),

@@ -1718,3 +1718,15 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Build), `pnpm test:payment:core` (16/16 pass), `pnpm test:unit` (64 suite, 379 test pass) và `slop-lint` (`no-db-clock-query`: 23 → **0**, `no-module-cycle`: **0**).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Khi bỏ `clock_timestamp()` trong kiểm thử `payment-service.node.test.mjs`, fixture checkout cũ dùng mốc năm 1970 khiến checkout bị coi là hết hạn; đã cập nhật fixture sang mốc tương đối `Date.now() + 600_000` và chạy lại pass 16/16.
 - **Minh chứng:** PR #118, branch `refactor/slop-lint-and-style-cleanup`.
+
+### 2026-12-14 — Bổ sung logo cửa hàng trong hội thoại, tên người đánh giá và đồng bộ cấu hình môi trường cục bộ
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Bổ sung đường dẫn logo cửa hàng vào dữ liệu trả về của API hội thoại, trả tên người mua ở API đánh giá cửa hàng công khai, chuẩn hoá định danh schema OpenAPI cho báo cáo vi phạm, đồng bộ biến cổng Docker Compose theo `.env` và mở rộng dữ liệu mẫu khởi tạo phục vụ kiểm thử giao diện.
+- **Prompt chính:** Bổ sung trường logo cửa hàng trong API danh sách và chi tiết hội thoại chat để frontend hiển thị avatar shop, đồng bộ tên biến cổng Postgres/Redis trong cấu hình Docker Compose theo `.env`, hoàn thiện dữ liệu mẫu cùng tên người đánh giá công khai rồi kiểm chứng và mở PR.
+- **Đầu ra AI được sử dụng:** Bổ sung join quan hệ logo cửa hàng và trả đường dẫn ảnh công khai trong dữ liệu hội thoại chat; bổ sung tên người mua ở đánh giá công khai của cửa hàng và định danh schema mục tiêu báo cáo vi phạm cho OpenAPI; đồng bộ tên biến cổng trong cấu hình Docker Compose và cập nhật script cùng dữ liệu mẫu khởi tạo.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát các thay đổi dữ liệu mẫu và đánh giá, xác nhận khớp hợp đồng OpenAPI phía frontend, kiểm tra kết quả kiểm thử đơn vị và biên dịch trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (379/379 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** Branch `feat/chat-shop-logo-and-seed-updates`.

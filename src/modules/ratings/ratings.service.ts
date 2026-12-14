@@ -53,6 +53,7 @@ export function publicRating(row: ShopRating, mediaUrls: string[] = []) {
   return {
     id: row.id,
     shopId: row.shopId,
+    ...(row.buyer ? { buyerName: row.buyer.fullName } : {}),
     stars: row.stars,
     comment: row.commentHidden ? null : row.comment,
     mediaIds: row.mediaHidden ? [] : row.mediaIds,
@@ -394,6 +395,7 @@ export class RatingsService {
   async publicShop(shopId: string, offset = 0) {
     const rows = await this.db.manager.find(ShopRating, {
       where: { shopId, invalidated: false },
+      relations: { buyer: true },
       order: { updatedAt: 'DESC', id: 'ASC' },
     });
     const pageRows = rows.slice(offset, offset + 50);

@@ -84,13 +84,15 @@ export const reportEvidenceViewSchema = z.object({
   sizeBytes: z.number().int(),
 });
 
-const reportTargetSchema = z.object({
-  type: z.enum(REPORT_TARGET),
-  id: z.uuid(),
-  shopId: z.uuid(),
-  label: z.string(),
-  contextOrderId: z.uuid().nullable(),
-});
+const reportTargetSchema = z
+  .object({
+    type: z.enum(REPORT_TARGET),
+    id: z.uuid(),
+    shopId: z.uuid(),
+    label: z.string(),
+    contextOrderId: z.uuid().nullable(),
+  })
+  .meta({ id: 'ReportTargetSnapshot' });
 
 export const reportViewSchema = z.object({
   id: z.uuid(),
