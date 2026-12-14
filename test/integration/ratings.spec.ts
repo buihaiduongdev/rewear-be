@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 
+import type { ShippingService } from '@/infrastructure/shipping/shipping.service';
 import type { StorageService } from '@/infrastructure/storage';
 import { AuthProvider } from '@/modules/auth/enums';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
@@ -11,6 +12,7 @@ import { Order } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
 import { RatingsService } from '@/modules/ratings/ratings.service';
+import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -22,6 +24,7 @@ import { createShopWithLogo } from '../support/shop-fixture';
 describe('Verified Shop ratings (PostgreSQL)', () => {
   let database: TestDatabase;
   let ratings: RatingsService;
+  const queryShipment = jest.fn();
   beforeAll(async () => {
     database = await createTestDatabase();
     const auth = new AuthorizationService(database.dataSource);
@@ -30,6 +33,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       auth,
       { createDownloadUrl: jest.fn() } as unknown as StorageService,
       { verifyMedia: jest.fn() } as unknown as MediaService,
+      { query: queryShipment } as unknown as ShippingService,
     );
   });
   afterAll(async () => database?.destroy());
@@ -115,6 +119,50 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
     await expect(ratings.upsert(f.buyer.id, f.input)).resolves.toMatchObject({
       stars: 1,
     });
+  });
+  it('allows the same buyer to rate a GHN-confirmed delivery without an Admin record', async () => {
+    const f = await fixture();
+    await f.db.getRepository(OrderDeliveryVerification).delete(f.proof.id);
+    await f.db.getRepository(Order).update(f.order.id, {
+      status: 'delivered',
+      deliveryVerifiedAt: null,
+      deliveryObservedAt: f.proof.deliveredAt,
+    });
+    const shipment = await f.db.getRepository(Shipment).save({
+      orderId: f.order.id,
+      orderCode: 'GHNTEST123',
+      input: { carrierShopId: 12 },
+      quotedParcel: {},
+      payload: {},
+      state: 'BOOKED',
+      codAmount: 100000,
+    } as Partial<Shipment>);
+    queryShipment.mockResolvedValue({
+      orderCode: 'GHNTEST123',
+      status: 'ready_to_pick',
+      codAmount: 100000,
+    });
+    await expect(ratings.eligibility(f.buyer.id, f.order.id)).resolves.toEqual({
+      eligible: false,
+    });
+    queryShipment.mockResolvedValue({
+      orderCode: 'GHNTEST123',
+      status: 'delivered',
+      codAmount: 100000,
+    });
+    await expect(ratings.eligibility(f.buyer.id, f.order.id)).resolves.toEqual({
+      eligible: true,
+    });
+    const review = await ratings.upsert(f.buyer.id, f.input);
+    expect(queryShipment).toHaveBeenCalledWith(shipment.id, 12);
+    const stored = await f.db
+      .getRepository(ShopRating)
+      .findOneByOrFail({ id: review.id });
+    expect(stored.deliveryVerificationId).toBeNull();
+    const order = await f.db
+      .getRepository(Order)
+      .findOneByOrFail({ id: f.order.id });
+    expect(order.deliveryVerifiedAt).toBeNull();
   });
   it('denies implicit Staff reply, keeps Owner reply on buyer edits, preserves reply history', async () => {
     const f = await fixture();

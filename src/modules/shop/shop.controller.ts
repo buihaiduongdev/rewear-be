@@ -32,6 +32,7 @@ import {
   SHOP_PAGINATION_CONFIG,
 } from './pagination.config';
 import {
+  publicShopDetailSchema,
   shopListSchema,
   shopMemberListSchema,
   shopMembershipSchema,
@@ -119,8 +120,8 @@ export class ShopController {
 
   @Get('shops/:shopId')
   @PublicAccess()
-  @Serialize(shopSchema)
-  findOne(@Param('shopId', { schema: uuidSchema }) id: string): Promise<Shop> {
+  @Serialize(publicShopDetailSchema)
+  findOne(@Param('shopId', { schema: uuidSchema }) id: string) {
     return this.shopService.findOne(id);
   }
 

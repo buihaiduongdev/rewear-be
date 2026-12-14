@@ -23,6 +23,7 @@ import {
   privateRatingListSchema,
   privateRatingSchema,
   publicRatingPageSchema,
+  ratingEligibilitySchema,
   type RatingInput,
   ratingInputSchema,
   ratingListSchema,
@@ -57,6 +58,14 @@ export class RatingsController {
     query: { offset: number },
   ) {
     return this.ratings.mine(user.id, query.offset);
+  }
+  @Get('orders/:orderId/eligibility')
+  @Serialize(ratingEligibilitySchema)
+  eligibility(
+    @CurrentUser() user: User,
+    @Param('orderId', { schema: uuidSchema }) orderId: string,
+  ) {
+    return this.ratings.eligibility(user.id, orderId);
   }
   @Post()
   @HttpCode(200)

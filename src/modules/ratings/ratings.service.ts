@@ -7,18 +7,30 @@ import {
 
 import { DataSource, type EntityManager, In } from 'typeorm';
 
+import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
+import { ShippingService } from '@/infrastructure/shipping/shipping.service';
 import { StorageService } from '@/infrastructure/storage';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
+import {
+  SHIPMENT_STATE,
+  UNSAFE_CARRIER_REVIEW_REASONS,
+} from '@/modules/shipment/constants/shipment.constant';
+import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
 
-import { RATING_MIME_TYPES, RATING_POLICY } from './constants/rating.constant';
+import {
+  RATING_MIME_TYPES,
+  RATING_POLICY,
+  SHOP_REVIEW_RANK,
+  SHOP_REVIEW_RANK_POLICY,
+} from './constants/rating.constant';
 import { ShopRating, ShopRatingMedia, ShopRatingVersion } from './entities';
 import {
   type RatingInput,
@@ -49,7 +61,16 @@ export function hasDeliveryProof(
   );
 }
 
-export function publicRating(row: ShopRating, mediaUrls: string[] = []) {
+type RatingAttachment = {
+  id: string;
+  url: string;
+  mimeType: (typeof RATING_MIME_TYPES)[number];
+};
+
+export function publicRating(
+  row: ShopRating,
+  attachments: RatingAttachment[] = [],
+) {
   return {
     id: row.id,
     shopId: row.shopId,
@@ -57,7 +78,8 @@ export function publicRating(row: ShopRating, mediaUrls: string[] = []) {
     stars: row.stars,
     comment: row.commentHidden ? null : row.comment,
     mediaIds: row.mediaHidden ? [] : row.mediaIds,
-    mediaUrls: row.mediaHidden ? [] : mediaUrls,
+    mediaUrls: row.mediaHidden ? [] : attachments.map(({ url }) => url),
+    attachments: row.mediaHidden ? [] : attachments,
     reply: row.replyHidden ? null : row.reply,
     revision: row.revision,
     updatedAt: row.updatedAt,
@@ -69,14 +91,27 @@ export function summarizeRatings(rows: ShopRating[]) {
   const eligible = rows.filter((row) => !row.invalidated);
   const distribution: Record<number, number> = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const row of eligible) distribution[row.stars]++;
+  const average = eligible.length
+    ? eligible.reduce((sum, row) => sum + row.stars, 0) / eligible.length
+    : null;
+  const verifiedBuyerCount = new Set(eligible.map((row) => row.buyerId)).size;
   return {
     count: eligible.length,
-    average: eligible.length
-      ? eligible.reduce((sum, row) => sum + row.stars, 0) / eligible.length
-      : null,
+    average,
     distribution,
-    verifiedBuyerCount: new Set(eligible.map((row) => row.buyerId)).size,
+    verifiedBuyerCount,
+    rank: shopReviewRank(verifiedBuyerCount, average ?? 0),
   };
+}
+
+function shopReviewRank(buyerCount: number, average: number) {
+  const { rated, wellRated, topRated } = SHOP_REVIEW_RANK_POLICY;
+  if (buyerCount >= topRated.minBuyers && average >= topRated.minAverage)
+    return SHOP_REVIEW_RANK.TOP_RATED;
+  if (buyerCount >= wellRated.minBuyers && average >= wellRated.minAverage)
+    return SHOP_REVIEW_RANK.WELL_RATED;
+  if (buyerCount >= rated.minBuyers) return SHOP_REVIEW_RANK.RATED;
+  return SHOP_REVIEW_RANK.INSUFFICIENT_REVIEWS;
 }
 
 @Injectable()
@@ -86,6 +121,7 @@ export class RatingsService {
     private readonly authorization: AuthorizationService,
     private readonly storage: StorageService,
     private readonly media: MediaService,
+    private readonly shipping: ShippingService,
   ) {}
 
   async assertActiveUser(manager: EntityManager, userId: string) {
@@ -97,7 +133,7 @@ export class RatingsService {
     return user;
   }
 
-  async assertEligible(
+  private async reviewEligibility(
     manager: EntityManager,
     buyerId: string,
     orderId: string,
@@ -109,9 +145,45 @@ export class RatingsService {
     const proof = await manager.findOneBy(OrderDeliveryVerification, {
       orderId,
     });
-    if (!hasDeliveryProof(order, proof, now))
-      throw new ForbiddenException('Verified delivery required to rate Shop');
-    return { order, proof: proof! };
+    if (hasDeliveryProof(order, proof, now))
+      return { eligible: true, order, proofId: proof!.id };
+
+    const observed = order.deliveryObservedAt;
+    if (
+      !observed ||
+      observed > now ||
+      (order.cancelledAt && order.cancelledAt <= observed)
+    )
+      return { eligible: false, order, proofId: null };
+
+    const shipment = await manager.findOneBy(Shipment, { orderId });
+    if (
+      !shipment?.orderCode ||
+      shipment.payload.simulated === true ||
+      shipment.state === SHIPMENT_STATE.CANCELLED ||
+      (shipment.reviewReason &&
+        UNSAFE_CARRIER_REVIEW_REASONS.includes(shipment.reviewReason))
+    )
+      return { eligible: false, order, proofId: null };
+
+    const snapshot = await this.shipping
+      .query(shipment.id, shipment.carrierShopId)
+      .catch(() => null);
+    const eligible =
+      snapshot?.status === SHIPMENT_STATUS.DELIVERED &&
+      snapshot.orderCode === shipment.orderCode &&
+      snapshot.codAmount === shipment.codAmount;
+    return { eligible, order, proofId: null };
+  }
+
+  async eligibility(buyerId: string, orderId: string) {
+    const { eligible } = await this.reviewEligibility(
+      this.db.manager,
+      buyerId,
+      orderId,
+      new Date(),
+    );
+    return { eligible };
   }
 
   private async assertReplyAccess(
@@ -226,14 +298,25 @@ export class RatingsService {
     const parsed = ratingInputSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid rating');
     const value = parsed.data;
+    const { eligible, proofId } = await this.reviewEligibility(
+      this.db.manager,
+      buyerId,
+      value.orderId,
+      new Date(),
+    );
+    if (!eligible)
+      throw new ForbiddenException('Verified delivery required to rate Shop');
     return this.db.transaction(async (manager) => {
-      const now = new Date();
-      const { order, proof } = await this.assertEligible(
-        manager,
-        buyerId,
-        value.orderId,
-        now,
-      );
+      const order = await manager.findOneOrFail(Order, {
+        where: { id: value.orderId, buyerId },
+        lock: { mode: 'pessimistic_read' },
+      });
+      if (
+        !proofId &&
+        (!order.deliveryObservedAt ||
+          (order.cancelledAt && order.cancelledAt <= order.deliveryObservedAt))
+      )
+        throw new ForbiddenException('Verified delivery required to rate Shop');
       await this.attachMedia(manager, buyerId, order, value.mediaIds);
       await manager.findOneOrFail(User, {
         where: { id: buyerId },
@@ -255,7 +338,7 @@ export class RatingsService {
         });
       Object.assign(row, {
         orderId: order.id,
-        deliveryVerificationId: proof.id,
+        deliveryVerificationId: proofId,
         stars: value.stars,
         comment: value.comment,
         mediaIds: value.mediaIds,
@@ -263,7 +346,10 @@ export class RatingsService {
       });
       row = await repo.save(row);
       await this.version(manager, row, buyerId, 'BUYER');
-      return this.privateView(row);
+      return this.privateView(
+        row,
+        (await this.resolveAttachments(manager, [row])).get(row.id),
+      );
     });
   }
 
@@ -307,44 +393,47 @@ export class RatingsService {
       await manager.save(row);
       return this.privateView(
         row,
-        (await this.resolveMediaUrls(manager, [row])).get(row.id) ?? [],
+        (await this.resolveAttachments(manager, [row])).get(row.id),
       );
     });
   }
 
-  private async resolveMediaUrls(manager: EntityManager, rows: ShopRating[]) {
+  private async resolveAttachments(manager: EntityManager, rows: ShopRating[]) {
     const allIds = [...new Set(rows.flatMap((row) => row.mediaIds))];
-    const map = new Map<string, string[]>();
+    const map = new Map<string, RatingAttachment[]>();
     if (!allIds.length) return map;
     const links = await manager.findBy(ShopRatingMedia, {
       mediaId: In(allIds),
     });
-    const urlByMediaId = new Map(
-      links
-        .filter((link) => !link.media.retiredAt)
-        .map((link) => [
-          link.mediaId,
-          this.storage.getPublicUrl(link.media.storageKey),
-        ]),
-    );
+    const byMediaId = new Map<string, RatingAttachment>();
+    for (const link of links) {
+      const mimeType = RATING_MIME_TYPES.find(
+        (type) => type === link.media.mimeType,
+      );
+      if (link.media.retiredAt || !mimeType) continue;
+      byMediaId.set(link.mediaId, {
+        id: link.mediaId,
+        url: this.storage.getPublicUrl(link.media.storageKey),
+        mimeType,
+      });
+    }
     for (const row of rows) {
       map.set(
         row.id,
-        row.mediaIds
-          .map((id) => urlByMediaId.get(id))
-          .filter((url): url is string => !!url),
+        row.mediaIds.flatMap((id) => byMediaId.get(id) ?? []),
       );
     }
     return map;
   }
 
-  private privateView(row: ShopRating, mediaUrls: string[] = []) {
+  private privateView(row: ShopRating, attachments: RatingAttachment[] = []) {
     return {
-      ...publicRating(row, mediaUrls),
+      ...publicRating(row, attachments),
       orderId: row.orderId,
       comment: row.comment,
       mediaIds: row.mediaIds,
-      mediaUrls,
+      mediaUrls: attachments.map(({ url }) => url),
+      attachments,
       reply: row.reply,
       replyRevision: row.replyRevision,
       commentHidden: row.commentHidden,
@@ -363,7 +452,7 @@ export class RatingsService {
       skip: offset,
       take: 50,
     });
-    const urlMap = await this.resolveMediaUrls(this.db.manager, rows);
+    const urlMap = await this.resolveAttachments(this.db.manager, rows);
     return rows.map((row) => this.privateView(row, urlMap.get(row.id) ?? []));
   }
 
@@ -399,7 +488,7 @@ export class RatingsService {
       order: { updatedAt: 'DESC', id: 'ASC' },
     });
     const pageRows = rows.slice(offset, offset + 50);
-    const urlMap = await this.resolveMediaUrls(this.db.manager, pageRows);
+    const urlMap = await this.resolveAttachments(this.db.manager, pageRows);
     return {
       summary: summarizeRatings(rows),
       ratings: pageRows.map((row) =>

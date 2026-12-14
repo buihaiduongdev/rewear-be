@@ -104,7 +104,24 @@ describe('verified shop rating policy', () => {
       average: 1,
       distribution: { 1: 1, 2: 0, 3: 0, 4: 0, 5: 0 },
       verifiedBuyerCount: 1,
+      rank: 'INSUFFICIENT_REVIEWS',
     });
+  });
+  it.each([
+    [[], 'INSUFFICIENT_REVIEWS'],
+    [[5, 5], 'INSUFFICIENT_REVIEWS'],
+    [[5, 5, 5], 'RATED'],
+    [[5, 5, 4, 4, 3], 'RATED'],
+    [[5, 5, 4, 4, 4], 'WELL_RATED'],
+    [[5, 5, 5, 5, 5, 5, 5, 4, 4, 4], 'TOP_RATED'],
+    [[5, 5, 5, 5, 5, 5, 4, 4, 4, 4], 'WELL_RATED'],
+  ] as const)('sets the review rank for stars %j', (stars, rank) => {
+    const ratings = stars.map((value, index) => ({
+      ...row,
+      buyerId: String(index),
+      stars: value,
+    }));
+    expect(summarizeRatings(ratings as never).rank).toBe(rank);
   });
   it('requires violation basis for content hiding and explicit fraud proof for exclusion', () => {
     expect(
