@@ -44,6 +44,7 @@ import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
+import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -128,6 +129,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
   for (const [index, data] of SEED_SHOPS.entries()) {
     const logo = await mediaFactory.create({
       uploadedById: users[index + 2].id,
+      storageKey: `seed/shops/shop-${index}.jpg`,
       visibility: 'public',
       isAttached: true,
     });
@@ -304,6 +306,13 @@ export async function runInitialDataSeed(manager: EntityManager) {
     categories,
     userAddresses,
     pickupLocations,
+  });
+
+  await seedShopRatings(manager, {
+    users,
+    shops,
+    categories,
+    userAddresses,
   });
 
   const wishlist: WishlistItem[] = [];
@@ -626,4 +635,196 @@ export async function seedBuyerOrders(
   }
 
   return orders;
+}
+
+const SEED_SHOP_REVIEWS = [
+  [
+    {
+      reviewerIndex: 5, // Mai Lê
+      stars: 5,
+      comment: 'Clean fabric, accurate measurements and packed neatly.',
+      reply: 'Thank you for giving this piece a second home!',
+    },
+    {
+      reviewerIndex: 3, // Tuấn Trần
+      stars: 4,
+      comment: 'Exact color as in photos, arrived quickly in good condition.',
+      reply: null,
+    },
+  ],
+  [
+    {
+      reviewerIndex: 6, // An Võ
+      stars: 5,
+      comment: 'Denim quality is great, stitching still looks crisp.',
+      reply: 'Glad it fits well! Thanks for supporting secondhand.',
+    },
+    {
+      reviewerIndex: 4, // Hà Phạm
+      stars: 5,
+      comment: 'Disclosed wear was spot on, super smooth delivery.',
+      reply: null,
+    },
+  ],
+  [
+    {
+      reviewerIndex: 2, // Linh Nguyễn
+      stars: 4,
+      comment: 'Light and comfy piece, matches the listed size chart.',
+      reply: 'Appreciate the kind words!',
+    },
+    {
+      reviewerIndex: 5, // Mai Lê
+      stars: 5,
+      comment: 'Fast handover and thoughtfully folded with zero odor.',
+      reply: null,
+    },
+  ],
+] as const;
+
+async function seedShopRatings(
+  manager: EntityManager,
+  {
+    users,
+    shops,
+    categories,
+    userAddresses,
+  }: {
+    users: User[];
+    shops: Shop[];
+    categories: Category[];
+    userAddresses: UserAddress[];
+  },
+) {
+  const productFactory = new ProductFactory(manager.getRepository(Product));
+  const checkoutFactory = new CheckoutFactory(manager.getRepository(Checkout));
+  const checkoutOrderFactory = new CheckoutOrderFactory(
+    manager.getRepository(CheckoutOrder),
+  );
+  const orderFactory = new OrderFactory(manager.getRepository(Order));
+  const now = new Date();
+
+  for (const [shopIndex, shop] of shops.entries()) {
+    const shopReviews = SEED_SHOP_REVIEWS[shopIndex] ?? [];
+    for (const [reviewIndex, copy] of shopReviews.entries()) {
+      const reviewer = users[copy.reviewerIndex];
+      const address = userAddresses.find((a) => a.userId === reviewer.id);
+      if (!address) continue;
+      const category =
+        categories[(shopIndex + reviewIndex) % categories.length];
+      const subtotal = 220000;
+      const shippingFee = 25000;
+      const product = await productFactory.create({
+        categoryId: category.id,
+        shopId: shop.id,
+        status: ProductStatus.SOLD,
+        condition: ProductCondition.GOOD,
+        price: subtotal,
+      });
+      const addressSnap = {
+        recipientName: address.recipientName,
+        phone: address.phone,
+        addressLine: address.addressLine,
+        provinceId: address.provinceId,
+        provinceName: address.provinceName,
+        wardCode: address.wardCode,
+        wardName: address.wardName,
+      };
+      const items = [
+        {
+          productId: product.id,
+          title: product.title ?? 'Pre-owned piece',
+          price: subtotal,
+          size: product.size,
+          condition: product.condition!,
+          coverUrl: null,
+          shippingPackage: product.shippingPackage,
+        },
+      ];
+      const checkout = await checkoutFactory.create({
+        buyerId: reviewer.id,
+        requestId: randomUUID(),
+        addressId: address.id,
+        address: addressSnap,
+        requestedProductIds: [product.id],
+        status: CHECKOUT_STATUS.COMPLETED,
+        expiresAt: null,
+        removedItems: [],
+      });
+      const checkoutOrder = await checkoutOrderFactory.create({
+        checkoutId: checkout.id,
+        shopId: shop.id,
+        address: addressSnap,
+        items,
+        subtotal,
+        shippingFee,
+      });
+      const order = await orderFactory.create({
+        checkoutId: checkout.id,
+        checkoutOrderId: checkoutOrder.id,
+        paymentMethod: ORDER_PAYMENT_METHOD.COD,
+        buyerId: reviewer.id,
+        shopId: shop.id,
+        shopName: shop.name,
+        status: ORDER_STATUS.DELIVERED,
+        subtotal,
+        shippingFee,
+        total: subtotal + shippingFee,
+        sellerConfirmBy: now,
+        address: addressSnap,
+        items,
+        acceptedAt: now,
+        deliveryObservedAt: now,
+      });
+      await manager.getRepository(Product).update(product.id, {
+        soldOrderId: order.id,
+        soldAt: now,
+      });
+      const verification = await manager
+        .getRepository(OrderDeliveryVerification)
+        .save({
+          orderId: order.id,
+          deliveredAt: now,
+          disputeDeadlineAt: new Date(
+            now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
+          ),
+          actorId: users[0].id,
+          reason: 'Simulated delivery for seeded shop review',
+          evidence: 'Seed fixture',
+        });
+
+      const rating = await manager.getRepository(ShopRating).save({
+        buyerId: reviewer.id,
+        shopId: shop.id,
+        orderId: order.id,
+        deliveryVerificationId: verification.id,
+        stars: copy.stars,
+        comment: copy.comment,
+        mediaIds: [],
+        revision: 1,
+        reply: copy.reply,
+        replyRevision: copy.reply ? 1 : 0,
+      });
+      await manager.getRepository(ShopRatingVersion).save({
+        ratingId: rating.id,
+        actorId: reviewer.id,
+        kind: 'BUYER',
+        revision: 1,
+        snapshot: {
+          stars: copy.stars,
+          comment: copy.comment,
+          mediaIds: [],
+        },
+      });
+      if (copy.reply) {
+        await manager.getRepository(ShopRatingVersion).save({
+          ratingId: rating.id,
+          actorId: users[shopIndex + 2].id,
+          kind: 'REPLY',
+          revision: 1,
+          snapshot: { reply: copy.reply },
+        });
+      }
+    }
+  }
 }

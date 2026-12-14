@@ -1,7 +1,7 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import 'dotenv/config';
 
-import { SEED_CATEGORIES } from './catalog';
+import { SEED_CATEGORIES, SEED_SHOPS } from './catalog';
 
 async function uploadSeedImages() {
   const {
@@ -55,6 +55,13 @@ async function uploadSeedImages() {
     keys.push({
       photo,
       key: `seed/products/${photo}-order-${index}-${status}.jpg`,
+    });
+  }
+  for (let index = 0; index < SEED_SHOPS.length; index++) {
+    const { photo } = SEED_CATEGORIES[index % SEED_CATEGORIES.length];
+    keys.push({
+      photo,
+      key: `seed/shops/shop-${index}.jpg`,
     });
   }
   for (const { photo, key } of keys) {

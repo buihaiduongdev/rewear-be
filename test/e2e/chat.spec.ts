@@ -51,6 +51,7 @@ describe('Buyer–Shop chat HTTP', () => {
       headers: { 'If-Match': 'immutable' },
       expiresAt: new Date(Date.now() + 60000),
     })),
+    getPublicUrl: jest.fn((key: string) => `https://public.test/${key}`),
   };
   beforeAll(async () => {
     const database = await createTestDatabase();

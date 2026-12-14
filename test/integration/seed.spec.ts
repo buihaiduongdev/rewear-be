@@ -169,13 +169,9 @@ describe('Seed data (PostgreSQL)', () => {
     expect(follows.meta.totalItems).toBe(3);
     const authorization = new AuthorizationService(db);
     const outbox = new OutboxService();
-    const chat = new ChatService(
-      db,
-      authorization,
-      {} as never,
-      outbox,
-      {} as never,
-    );
+    const chat = new ChatService(db, authorization, {} as never, outbox, {
+      getPublicUrl: (key: string) => `https://public.test/${key}`,
+    } as never);
     const conversations = await chat.listConversations(buyer.id, {
       limit: 20,
       offset: 0,

@@ -74,6 +74,7 @@ export const chatConversationViewSchema = z.object({
   buyerName: z.string(),
   shopId: z.uuid(),
   shopName: z.string(),
+  shopLogoUrl: z.string().nullable(),
   side: z.enum(CHAT_SIDE),
   unreadCount: z.number().int(),
   lastMessageAt: dateTimeSchema.nullable(),

@@ -24,7 +24,7 @@ describe('Buyer–Shop chat PostgreSQL', () => {
       new AuthorizationService(database.dataSource),
       { verifyMedias: jest.fn().mockResolvedValue([]) } as never,
       new OutboxService(),
-      {} as never,
+      { getPublicUrl: (key: string) => `https://public.test/${key}` } as never,
     );
   });
   afterAll(async () => database?.destroy());

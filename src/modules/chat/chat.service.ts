@@ -86,6 +86,7 @@ export class ChatService {
       .createQueryBuilder(ChatConversation, 'conversation')
       .leftJoinAndSelect('conversation.buyer', 'buyer')
       .leftJoinAndSelect('conversation.shop', 'shop')
+      .leftJoinAndSelect('shop.logoMedia', 'logoMedia')
       .where(
         new Brackets((q) => {
           q.where('conversation.buyerId = :userId', { userId });
@@ -248,7 +249,7 @@ export class ChatService {
   ) {
     const row = await manager.findOneOrFail(ChatConversation, {
       where: { id },
-      relations: { buyer: true, shop: true },
+      relations: { buyer: true, shop: { logoMedia: true } },
     });
     const side = await this.resolveConversationSide(row, userId, manager);
     return { row, side };
@@ -311,6 +312,10 @@ export class ChatService {
       buyerName: row.buyer.fullName,
       shopId: row.shopId,
       shopName: row.shop.name,
+      shopLogoUrl:
+        row.shop.logoMedia && !row.shop.logoMedia.retiredAt
+          ? this.storage.getPublicUrl(row.shop.logoMedia.storageKey)
+          : null,
       side: row.buyerId === userId ? CHAT_SIDE.BUYER : CHAT_SIDE.SHOP,
       unreadCount: unreadMap.get(row.id) ?? 0,
       lastMessageAt: row.lastMessageAt,
