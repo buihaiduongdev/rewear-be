@@ -94,6 +94,7 @@ export interface IShippingProvider {
   query(
     clientCode: string,
     carrierShopId?: number,
+    cancellationWaybill?: string,
   ): Promise<CarrierShipmentSnapshot>;
   cancel(orderCode: string, carrierShopId?: number): Promise<boolean>;
   requestReturn(orderCode: string, carrierShopId?: number): Promise<boolean>;

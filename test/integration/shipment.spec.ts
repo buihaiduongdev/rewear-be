@@ -312,6 +312,11 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
       await due(booked.id);
       await shipments.reconcile(booked.id);
       expect(client.cancel).toHaveBeenCalledWith(carrierCode, f.ghnShopId);
+      expect(client.query).toHaveBeenLastCalledWith(
+        booked.id,
+        f.ghnShopId,
+        carrierCode,
+      );
       expect(
         (
           await f.db

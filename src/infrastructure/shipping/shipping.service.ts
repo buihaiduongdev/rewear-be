@@ -40,8 +40,9 @@ export class ShippingService {
   query(
     clientCode: string,
     carrierShopId?: number,
+    cancellationWaybill?: string,
   ): Promise<CarrierShipmentSnapshot> {
-    return this.provider.query(clientCode, carrierShopId);
+    return this.provider.query(clientCode, carrierShopId, cancellationWaybill);
   }
 
   cancel(orderCode: string, carrierShopId?: number): Promise<boolean> {

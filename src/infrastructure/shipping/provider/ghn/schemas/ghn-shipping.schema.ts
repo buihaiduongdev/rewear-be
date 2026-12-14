@@ -51,7 +51,7 @@ export const createSchema = z.object({
 });
 export const detailSchema = z.object({
   order_code: orderCodeSchema,
-  client_order_code: clientCodeSchema,
+  client_order_code: z.string().nullish(),
   shop_id: z.number().int().positive(),
   status: z.string().regex(/^[a-z_]{1,64}$/),
   updated_date: date,
