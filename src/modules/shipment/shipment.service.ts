@@ -299,7 +299,15 @@ export class ShipmentService {
     });
     if (!lease) return;
     try {
-      let snapshot = await this.carrier.query(id, lease.carrierShopId);
+      const cancellationWaybill =
+        lease.state === SHIPMENT_STATE.CANCEL_PENDING
+          ? (lease.orderCode ?? undefined)
+          : undefined;
+      let snapshot = await this.carrier.query(
+        id,
+        lease.carrierShopId,
+        cancellationWaybill,
+      );
       const cancellation = await this.apply(id, snapshot);
       if (
         cancellation &&
@@ -312,7 +320,13 @@ export class ShipmentService {
             lease.carrierShopId,
           );
         else await this.carrier.cancel(snapshot.orderCode, lease.carrierShopId);
-        snapshot = await this.carrier.query(id, lease.carrierShopId);
+        snapshot = await this.carrier.query(
+          id,
+          lease.carrierShopId,
+          cancellation === SHIPMENT_RECOVERY_ACTION.CANCEL
+            ? snapshot.orderCode
+            : cancellationWaybill,
+        );
         await this.apply(id, snapshot);
       }
     } catch {

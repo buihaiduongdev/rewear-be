@@ -11,7 +11,11 @@ import type {
   CarrierShopInput,
   IShippingProvider,
 } from '../../shipping.interface';
-import { SHIPPING_LIMITS, SHIPPING_TIMEOUT_MS } from './constants/ghn.constant';
+import {
+  SHIPMENT_STATUS,
+  SHIPPING_LIMITS,
+  SHIPPING_TIMEOUT_MS,
+} from './constants/ghn.constant';
 import {
   bookingInputSchema,
   cancelSchema,
@@ -322,24 +326,33 @@ export class GhnShippingService implements IShippingProvider {
   async query(
     clientCode: string,
     carrierShopId?: number,
+    cancellationWaybill?: string,
   ): Promise<CarrierShipmentSnapshot> {
     const { shop } = this.assertBookingEnabled(carrierShopId);
     try {
       clientCodeSchema.parse(clientCode);
+      const path = cancellationWaybill
+        ? '/v2/shipping-order/detail?order_code=' +
+          encodeURIComponent(orderCodeSchema.parse(cancellationWaybill))
+        : '/v2/shipping-order/detail-by-client-code?client_order_code=' +
+          encodeURIComponent(clientCode);
       const row = detailSchema.parse(
-        await this.bookingRequest(
-          '/v2/shipping-order/detail-by-client-code?client_order_code=' +
-            encodeURIComponent(clientCode),
-          undefined,
-          carrierShopId,
-        ),
+        await this.bookingRequest(path, undefined, carrierShopId),
       );
-      if (row.client_order_code !== clientCode || row.shop_id !== shop) {
+      // GHN can stop returning the original client reference after a cancellation.
+      const cancelledByWaybill =
+        cancellationWaybill === row.order_code &&
+        row.status === SHIPMENT_STATUS.CANCEL;
+      if (
+        row.shop_id !== shop ||
+        (cancellationWaybill && row.order_code !== cancellationWaybill) ||
+        (!cancelledByWaybill && row.client_order_code !== clientCode)
+      ) {
         throw bookingFailure();
       }
       return {
         orderCode: row.order_code,
-        clientCode: row.client_order_code,
+        clientCode,
         shopId: row.shop_id,
         status: row.status,
         updatedAt: iso(row.updated_date)!,

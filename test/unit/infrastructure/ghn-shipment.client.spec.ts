@@ -129,6 +129,38 @@ it('queries exact client reference and keeps delivery independent of COD collect
     headers: { Token: 'secret-token', ShopId: '123' },
   });
 });
+it('verifies cancellation for a known waybill after GHN changes the client reference', async () => {
+  data = {
+    ...(data as object),
+    status: 'cancel',
+    client_order_code: '',
+  };
+  await expect(client.query(id, 123, 'GHN123')).resolves.toMatchObject({
+    orderCode: 'GHN123',
+    clientCode: id,
+    shopId: 123,
+    status: 'cancel',
+  });
+  expect(requests[0].url).toContain('/detail?order_code=GHN123');
+  await expect(client.query(id, 123)).rejects.toThrow(
+    'GHN_BOOKING_UNAVAILABLE',
+  );
+});
+
+it.each([
+  { order_code: 'OTHER', status: 'cancel' },
+  { shop_id: 124, status: 'cancel' },
+  { status: 'picked' },
+])(
+  'rejects an unrelated result during cancellation lookup %j',
+  async (patch) => {
+    data = { ...(data as object), client_order_code: '', ...patch };
+    await expect(client.query(id, 123, 'GHN123')).rejects.toThrow(
+      'GHN_BOOKING_UNAVAILABLE',
+    );
+  },
+);
+
 it.each([
   { shop_id: 124 },
   { client_order_code: 'wrong' },
