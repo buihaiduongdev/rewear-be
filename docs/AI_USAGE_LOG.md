@@ -1729,4 +1729,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Rà soát các thay đổi dữ liệu mẫu và đánh giá, xác nhận khớp hợp đồng OpenAPI phía frontend, kiểm tra kết quả kiểm thử đơn vị và biên dịch trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (379/379 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** Branch `feat/chat-shop-logo-and-seed-updates`.
+- **Minh chứng:** PR #123, branch `feat/chat-shop-logo-and-seed-updates`, commit `6df8991`.
