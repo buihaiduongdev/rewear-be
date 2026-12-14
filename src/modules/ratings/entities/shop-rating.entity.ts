@@ -26,11 +26,11 @@ export class ShopRating extends BaseEntity {
   @ManyToOne(() => Order, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'orderId' })
   order: Order;
-  @Column('uuid')
-  deliveryVerificationId: string;
+  @Column('uuid', { nullable: true })
+  deliveryVerificationId: string | null;
   @ManyToOne(() => OrderDeliveryVerification, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'deliveryVerificationId' })
-  deliveryVerification: OrderDeliveryVerification;
+  deliveryVerification: OrderDeliveryVerification | null;
   @Column('integer')
   stars: number;
   @Column({ type: 'text', nullable: true })

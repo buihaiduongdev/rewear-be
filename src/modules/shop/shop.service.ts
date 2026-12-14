@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import ms from 'ms';
 import { paginate, type PaginateQuery } from 'nestjs-paginate';
-import { In, MoreThan, Repository } from 'typeorm';
+import { In, IsNull, MoreThan, Not, Repository } from 'typeorm';
 
 import { handleDatabaseConstraint } from '@/common/utils/database-constraint.util';
 import { StorageService } from '@/infrastructure/storage';
@@ -19,6 +19,7 @@ import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaType } from '@/modules/media/enums';
 import { MediaService } from '@/modules/media/media.service';
+import { ShopKyc } from '@/modules/shop-kyc/entities';
 import { User } from '@/modules/user/entities';
 
 import { Shop, ShopMember } from './entities';
@@ -112,7 +113,13 @@ export class ShopService {
       where: { id, status: ShopStatus.ACTIVE },
       relations: { logoMedia: true },
     });
-    return this.toView(row);
+    const ownerVerified = await this.shopRepository.manager.existsBy(ShopKyc, {
+      shopId: row.id,
+      submittedAt: Not(IsNull()),
+      reviewedAt: Not(IsNull()),
+      reviewedById: Not(IsNull()),
+    });
+    return { ...this.toView(row), ownerVerified };
   }
 
   async findMyMembership(userId: string) {

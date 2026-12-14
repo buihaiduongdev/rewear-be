@@ -265,7 +265,16 @@ describe('Shop KYC HTTP', () => {
     expect(detail.body.data.reviewedAt).toBeTruthy();
     expect(JSON.stringify(detail.body)).not.toContain('PRIVATE ADMIN NOTE');
     expect(detail.body.data).not.toHaveProperty('adminNote');
-    await request(server).get(`/api/shops/${shopId}`).expect(200);
+    const verifiedShop = await request(server)
+      .get(`/api/shops/${shopId}`)
+      .expect(200);
+    expect(verifiedShop.body.data.ownerVerified).toBe(true);
+    expect(verifiedShop.body.data).not.toHaveProperty('kyc');
+    expect(JSON.stringify(verifiedShop.body)).not.toContain('012345678901');
+    const activeShop = await request(server)
+      .get(`/api/shops/${f.shop.id}`)
+      .expect(200);
+    expect(activeShop.body.data.ownerVerified).toBe(false);
     const queue = await request(server)
       .get('/api/shop-kyc/admin?page=1&limit=10')
       .auth(token(f.admin), { type: 'bearer' })

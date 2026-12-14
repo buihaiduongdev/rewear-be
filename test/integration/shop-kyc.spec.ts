@@ -153,6 +153,12 @@ describe('Shop Owner application (PostgreSQL)', () => {
     const db = database.dataSource;
     const submitted = f.app;
     expect(submitted.submittedAt).toBeInstanceOf(Date);
+    const activeWithoutKyc = await adjudicationFixture(db);
+    await expect(
+      shops.findOne(activeWithoutKyc.shop.id),
+    ).resolves.toMatchObject({
+      ownerVerified: false,
+    });
     await expect(service.findOne(f.buyer.id)).rejects.toThrow(
       /not found|Could not find/i,
     );
@@ -170,6 +176,9 @@ describe('Shop Owner application (PostgreSQL)', () => {
       .getRepository(Shop)
       .findOneByOrFail({ id: f.shop.id });
     expect(shop.status).toBe(ShopStatus.ACTIVE);
+    await expect(shops.findOne(f.shop.id)).resolves.toMatchObject({
+      ownerVerified: true,
+    });
     await expect(
       service.submit(f.owner.id, f.shop.id, f.input),
     ).rejects.toThrow('Could not find');

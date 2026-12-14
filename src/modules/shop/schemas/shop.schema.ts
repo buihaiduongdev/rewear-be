@@ -21,6 +21,10 @@ export const shopSchema = z.object({
 
 export const shopListSchema = paginatedSchema(shopSchema);
 
+export const publicShopDetailSchema = shopSchema.extend({
+  ownerVerified: z.boolean(),
+});
+
 export const shopMembershipSchema = z.object({
   id: z.uuid(),
   shopId: z.uuid(),
