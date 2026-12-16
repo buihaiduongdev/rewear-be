@@ -19,9 +19,14 @@ import {
   ORDER_CANCEL_STATE,
   ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
+  ORDER_POLICY,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order, OrderEvent } from '@/modules/order/entities';
+import {
+  Order,
+  OrderDeliveryVerification,
+  OrderEvent,
+} from '@/modules/order/entities';
 import { recordOrderEvent } from '@/modules/order/order-event.helper';
 import { OrderService } from '@/modules/order/order.service';
 import type {
@@ -260,19 +265,23 @@ export class ShipmentService {
     const now = new Date().toISOString();
     const codDelivered =
       input.Status === SHIPMENT_STATUS.DELIVERED && row.codAmount > 0;
-    await this.apply(row.id, {
-      orderCode: row.orderCode ?? input.OrderCode,
-      clientCode: row.id,
-      shopId: row.carrierShopId ?? 0,
-      status: input.Status,
-      updatedAt: now,
-      codAmount: row.codAmount,
-      paymentType: 1,
-      codCollected: codDelivered,
-      codTransferred: codDelivered,
-      collectedAt: codDelivered ? now : null,
-      transferredAt: codDelivered ? now : null,
-    });
+    await this.apply(
+      row.id,
+      {
+        orderCode: row.orderCode ?? input.OrderCode,
+        clientCode: row.id,
+        shopId: row.carrierShopId ?? 0,
+        status: input.Status,
+        updatedAt: now,
+        codAmount: row.codAmount,
+        paymentType: 1,
+        codCollected: codDelivered,
+        codTransferred: codDelivered,
+        collectedAt: codDelivered ? now : null,
+        transferredAt: codDelivered ? now : null,
+      },
+      input.Evidence,
+    );
     return { synced: true };
   }
 
@@ -334,7 +343,11 @@ export class ShipmentService {
     }
   }
 
-  private async apply(id: string, snapshot: CarrierShipmentSnapshot) {
+  private async apply(
+    id: string,
+    snapshot: CarrierShipmentSnapshot,
+    evidence?: string,
+  ) {
     return this.db.transaction(async (manager) => {
       const target = await manager.findOneByOrFail(Shipment, { id });
       const order = await manager.findOneOrFail(Order, {
@@ -366,7 +379,14 @@ export class ShipmentService {
         return false;
       }
       this.observeCarrierSnapshot(row, order, snapshot, now, updatedAt);
-      await this.applyCarrierStatus(manager, row, order, snapshot, now);
+      await this.applyCarrierStatus(
+        manager,
+        row,
+        order,
+        snapshot,
+        now,
+        evidence,
+      );
       this.updateReconciliationSchedule(row, order, now);
       await manager.save(order);
       await manager.save(row);
@@ -380,12 +400,13 @@ export class ShipmentService {
     order: Order,
     snapshot: CarrierShipmentSnapshot,
     now: Date,
+    evidence?: string,
   ) {
     if (
       snapshot.status === SHIPMENT_STATUS.DELIVERED &&
       !deliveryTerminalStatuses.includes(order.status)
     ) {
-      await this.markDelivered(manager, order, now);
+      await this.markDelivered(manager, order, now, evidence);
     } else if (
       returning.has(snapshot.status) &&
       !returnTerminalStatuses.includes(order.status)
@@ -495,9 +516,37 @@ export class ShipmentService {
     return cancellationRequired ? SHIPMENT_RECOVERY_ACTION.CANCEL : false;
   }
 
-  private async markDelivered(manager: EntityManager, order: Order, now: Date) {
+  private async markDelivered(
+    manager: EntityManager,
+    order: Order,
+    now: Date,
+    evidence?: string,
+  ) {
     order.status = ORDER_STATUS.DELIVERED;
     order.deliveryObservedAt ??= now;
+    const deliveredAt = order.deliveryObservedAt;
+    const existingVerification = await manager.findOneBy(
+      OrderDeliveryVerification,
+      { orderId: order.id },
+    );
+    if (!existingVerification) {
+      const disputeDeadlineAt = new Date(
+        deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
+      );
+      await manager.save(
+        OrderDeliveryVerification,
+        manager.create(OrderDeliveryVerification, {
+          orderId: order.id,
+          deliveredAt,
+          disputeDeadlineAt,
+          actorId: null,
+          reason: 'Carrier delivery confirmed',
+          evidence: evidence ?? 'GHN status: delivered',
+        }),
+      );
+      order.deliveryVerifiedAt ??= deliveredAt;
+      order.disputeDeadlineAt ??= disputeDeadlineAt;
+    }
     await this.event(manager, order.id, ORDER_EVENT_ACTION.DELIVERED, now);
     if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD) {
       const itemIds = order.items.map((item) => item.productId);

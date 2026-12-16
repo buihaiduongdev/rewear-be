@@ -6,7 +6,6 @@ export type OrderFulfillmentStatus =
   (typeof ORDER_STATUS)[keyof typeof ORDER_STATUS];
 
 export type OrderFulfillmentEvent =
-  | { type: 'PAYMENT_RECEIVED' }
   | { type: 'SELLER_ACCEPT' }
   | { type: 'SELLER_REJECT'; reason?: string }
   | { type: 'BUYER_CANCEL'; reason?: string }
@@ -62,12 +61,6 @@ const orderFulfillmentMachine = setup({
   }),
   initial: ORDER_STATUS.PENDING,
   states: {
-    [ORDER_STATUS.WAITING]: {
-      on: {
-        PAYMENT_RECEIVED: ORDER_STATUS.PENDING,
-        TIMEOUT_EXPIRED: ORDER_STATUS.CANCELLED,
-      },
-    },
     [ORDER_STATUS.PENDING]: {
       on: {
         SELLER_ACCEPT: {

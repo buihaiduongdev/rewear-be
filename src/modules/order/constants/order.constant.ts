@@ -1,7 +1,6 @@
 import ms from 'ms';
 
 export const ORDER_STATUS = {
-  WAITING: 'waiting',
   PENDING: 'pending',
   PREPARING: 'preparing',
   SHIPPING: 'shipping',

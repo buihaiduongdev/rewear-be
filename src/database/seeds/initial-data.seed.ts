@@ -283,6 +283,37 @@ export async function runInitialDataSeed(manager: EntityManager) {
       angle: 'FRONT',
       sortOrder: 0,
     });
+    const extraAngles = [
+      {
+        angle: 'BACK',
+        suffix: 'back',
+        sizeBytes: item.backSizeBytes,
+        sortOrder: 1,
+      },
+      {
+        angle: 'LABEL',
+        suffix: 'label',
+        sizeBytes: item.labelSizeBytes,
+        sortOrder: 2,
+      },
+    ] as const;
+    for (const extra of extraAngles) {
+      const storageKey = `seed/products/${item.photo}-${extra.suffix}.jpg`;
+      const extraMedia =
+        (await manager.getRepository(Media).findOneBy({ storageKey })) ??
+        (await mediaFactory.create({
+          uploadedById: users[shopIndex + 2].id,
+          storageKey,
+          sizeBytes: extra.sizeBytes,
+        }));
+      await linkFactory.create({
+        mediaId: extraMedia.id,
+        productId: product.id,
+        role: MediaRole.GALLERY,
+        angle: extra.angle,
+        sortOrder: extra.sortOrder,
+      });
+    }
   }
 
   const userByKey = new Map<string, User>();
@@ -853,6 +884,27 @@ export async function seedBuyerOrders(
             receiptConfirmedAt: ts,
           },
     );
+    if (!isCancelled && product.shippingPackage) {
+      await manager.getRepository(Shipment).save({
+        orderId: order.id,
+        state: SHIPMENT_STATE.BOOKED,
+        orderCode: null,
+        payload: { seed: true, simulated: true },
+        input: {
+          from: { name: shop.name },
+          to: { name: address.recipientName, phone: address.phone },
+          parcel: product.shippingPackage,
+          value: subtotal,
+        },
+        quotedParcel: product.shippingPackage,
+        codAmount: order.total,
+        carrierFee: shippingFee,
+        providerStatus: SHIPMENT_STATUS.DELIVERED,
+        providerUpdatedAt: ts,
+        pickedObservedAt: ts,
+        nextQueryAt: null,
+      });
+    }
     if (!isCancelled) {
       await manager.getRepository(Product).update(product.id, {
         soldOrderId: order.id,
@@ -1002,13 +1054,20 @@ async function seedShopRatings(
       const reviewer = users[copy.reviewerIndex];
       const address = userAddresses.find((a) => a.userId === reviewer.id);
       if (!address) continue;
-      const category =
-        categories[(shopIndex + reviewIndex) % categories.length];
+      const catIndex = (shopIndex + reviewIndex) % categories.length;
+      const category = categories[catIndex];
+      const seedCat = SEED_CATEGORIES[catIndex];
       const subtotal = 220000;
       const shippingFee = 25000;
       const product = await productFactory.create({
         categoryId: category.id,
         shopId: shop.id,
+        title: seedCat.title,
+        description: seedCat.description,
+        color: seedCat.color,
+        size: seedCat.size,
+        brand: null,
+        measurements: seedCat.measurements,
         status: ProductStatus.SOLD,
         condition: ProductCondition.GOOD,
         price: subtotal,
@@ -1025,11 +1084,11 @@ async function seedShopRatings(
       const items = [
         {
           productId: product.id,
-          title: product.title ?? 'Pre-owned piece',
+          title: seedCat.title,
           price: subtotal,
-          size: product.size,
+          size: seedCat.size,
           condition: product.condition!,
-          coverUrl: null,
+          coverUrl: `${process.env.STORAGE_PUBLIC_BASE_URL?.replace(/\/+$/, '')}/seed/products/${seedCat.photo}-${catIndex}.jpg`,
           shippingPackage: product.shippingPackage,
         },
       ];
@@ -1068,10 +1127,37 @@ async function seedShopRatings(
         acceptedAt: now,
         deliveryObservedAt: now,
       });
+      await manager.getRepository(Order).update(order.id, {
+        deliveryVerifiedAt: now,
+        disputeDeadlineAt: new Date(
+          now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
+        ),
+      });
       await manager.getRepository(Product).update(product.id, {
         soldOrderId: order.id,
         soldAt: now,
       });
+      if (product.shippingPackage) {
+        await manager.getRepository(Shipment).save({
+          orderId: order.id,
+          state: SHIPMENT_STATE.BOOKED,
+          orderCode: null,
+          payload: { seed: true, simulated: true },
+          input: {
+            from: { name: shop.name },
+            to: { name: address.recipientName, phone: address.phone },
+            parcel: product.shippingPackage,
+            value: subtotal,
+          },
+          quotedParcel: product.shippingPackage,
+          codAmount: order.total,
+          carrierFee: shippingFee,
+          providerStatus: SHIPMENT_STATUS.DELIVERED,
+          providerUpdatedAt: now,
+          pickedObservedAt: now,
+          nextQueryAt: null,
+        });
+      }
       const verification = await manager
         .getRepository(OrderDeliveryVerification)
         .save({

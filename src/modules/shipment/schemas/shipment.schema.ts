@@ -26,6 +26,7 @@ export const ghnWebhookSchema = z.object({
   OrderCode: trimmedTextSchema.min(1).max(50),
   ClientOrderCode: z.uuid().optional(),
   Status: trimmedTextSchema.min(1).max(64),
+  Evidence: trimmedTextSchema.min(1).max(2000).optional(),
 });
 export type GhnWebhookInput = z.infer<typeof ghnWebhookSchema>;
 

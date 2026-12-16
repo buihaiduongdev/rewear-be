@@ -30,7 +30,7 @@ import {
   ORDER_POLICY,
   ORDER_STATUS,
 } from './constants/order.constant';
-import { Order, OrderEvent } from './entities';
+import { Order, OrderDeliveryVerification, OrderEvent } from './entities';
 import { recordOrderEvent } from './order-event.helper';
 import type { OrderListInput, RejectOrderInput } from './schemas/order.schema';
 
@@ -86,17 +86,40 @@ export class OrderService {
     );
   }
 
-  private list(
+  private async list(
     manager: EntityManager,
     scope: { buyerId?: string; shopId?: string },
     input: OrderListInput,
   ) {
-    return manager.find(Order, {
+    const orders = await manager.find(Order, {
       where: { ...scope, ...(input.status ? { status: input.status } : {}) },
       order: { createdAt: 'DESC', id: 'DESC' },
       take: input.limit ?? 100,
       skip: input.offset ?? 0,
     });
+    if (orders.length === 0) return [];
+    const orderIds = orders.map((order) => order.id);
+    const [shipments, verifications] = await Promise.all([
+      manager.find(Shipment, {
+        where: { orderId: In(orderIds) },
+        select: { orderId: true, orderCode: true },
+      }),
+      manager.find(OrderDeliveryVerification, {
+        where: { orderId: In(orderIds) },
+        select: { orderId: true, evidence: true },
+      }),
+    ]);
+    const trackingByOrderId = new Map(
+      shipments.map((s) => [s.orderId, s.orderCode]),
+    );
+    const evidenceByOrderId = new Map(
+      verifications.map((v) => [v.orderId, v.evidence]),
+    );
+    return orders.map((order) => ({
+      ...order,
+      trackingCode: trackingByOrderId.get(order.id) ?? null,
+      deliveryEvidence: evidenceByOrderId.get(order.id) ?? null,
+    }));
   }
 
   async accept(userId: string, shopId: string, id: string) {
@@ -543,14 +566,23 @@ export class OrderService {
   }
 
   private async detail(manager: EntityManager, order: Order) {
-    const events = await manager.find(OrderEvent, {
-      where: { orderId: order.id },
-      order: { createdAt: 'ASC', id: 'ASC' },
-    });
-    const credit = await manager.findOneBy(WalletCredit, { orderId: order.id });
+    const [events, credit, verification, shipment] = await Promise.all([
+      manager.find(OrderEvent, {
+        where: { orderId: order.id },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      }),
+      manager.findOneBy(WalletCredit, { orderId: order.id }),
+      manager.findOneBy(OrderDeliveryVerification, { orderId: order.id }),
+      manager.findOne(Shipment, {
+        where: { orderId: order.id },
+        select: { orderCode: true },
+      }),
+    ]);
     return {
       ...order,
       events,
+      trackingCode: shipment?.orderCode ?? null,
+      deliveryEvidence: verification?.evidence ?? null,
       walletRefund: credit
         ? { id: credit.id, amount: credit.amount, creditedAt: credit.createdAt }
         : null,
