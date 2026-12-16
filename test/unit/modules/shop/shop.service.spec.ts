@@ -216,7 +216,7 @@ describe('ShopService', () => {
     );
     expect(shopRepository.findOneOrFail).toHaveBeenCalledWith({
       where: { id: shop.id, status: ShopStatus.ACTIVE },
-      relations: { logoMedia: true },
+      relations: { logoMedia: true, pickupLocation: true },
     });
   });
 

@@ -232,7 +232,7 @@ export class ModerationService {
   ): Promise<void> {
     if (!publishProductSchema.safeParse(product).success) {
       throw new BadRequestException(
-        'Title, category, condition, description and a positive price are required',
+        'Title, category, condition, description and a valid price are required',
       );
     }
     const category = await manager.findOneByOrFail(Category, {

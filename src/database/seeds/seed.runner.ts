@@ -11,10 +11,14 @@ import { runInitialDataSeed, seedBuyerOrders } from './initial-data.seed';
 async function run() {
   const isFresh =
     process.argv.includes('--fresh') || process.argv.includes('--reset');
+  const keepAuth = process.argv.includes('--keep-auth');
   const ordersOnly = process.argv.includes('--orders-only');
-  if (isFresh && ordersOnly)
-    throw new Error('--orders-only cannot be combined with --fresh');
-  if (isFresh || ordersOnly) AppDataSource.setOptions({ synchronize: false });
+  if ([isFresh, keepAuth, ordersOnly].filter(Boolean).length > 1)
+    throw new Error(
+      '--orders-only, --fresh, and --keep-auth cannot be combined',
+    );
+  if (isFresh || keepAuth || ordersOnly)
+    AppDataSource.setOptions({ synchronize: false });
   console.log('Initializing database connection...');
   await AppDataSource.initialize();
 
@@ -23,6 +27,21 @@ async function run() {
       console.log('Resetting database schema (--fresh)...');
       await AppDataSource.synchronize(true);
       console.log('Database schema synchronized successfully.');
+    }
+
+    if (keepAuth) {
+      console.log('Resetting non-auth tables (--keep-auth)...');
+      const authTables = new Set(['users', 'refresh_tokens', 'auth_tokens']);
+      const tables = AppDataSource.entityMetadatas
+        .map((meta) => meta.tableName)
+        .filter((name) => !authTables.has(name))
+        .map((name) => `"${name.replace(/"/g, '""')}"`);
+      if (tables.length > 0) {
+        await AppDataSource.query(
+          `TRUNCATE TABLE ${tables.join(', ')} RESTART IDENTITY CASCADE`,
+        );
+      }
+      console.log('Non-auth tables truncated successfully.');
     }
 
     if (ordersOnly) {

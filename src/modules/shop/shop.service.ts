@@ -111,15 +111,23 @@ export class ShopService {
   async findOne(id: string) {
     const row = await this.shopRepository.findOneOrFail({
       where: { id, status: ShopStatus.ACTIVE },
-      relations: { logoMedia: true },
+      relations: { logoMedia: true, pickupLocation: true },
     });
-    const ownerVerified = await this.shopRepository.manager.existsBy(ShopKyc, {
-      shopId: row.id,
-      submittedAt: Not(IsNull()),
-      reviewedAt: Not(IsNull()),
-      reviewedById: Not(IsNull()),
-    });
-    return { ...this.toView(row), ownerVerified };
+    const [ownerVerified, followerCount] = await Promise.all([
+      this.shopRepository.manager.existsBy(ShopKyc, {
+        shopId: row.id,
+        submittedAt: Not(IsNull()),
+        reviewedAt: Not(IsNull()),
+        reviewedById: Not(IsNull()),
+      }),
+      this.shopRepository.manager.countBy(ShopFollow, { shopId: row.id }),
+    ]);
+    const location = row.pickupLocation
+      ? [row.pickupLocation.districtName, row.pickupLocation.provinceName]
+          .filter(Boolean)
+          .join(', ')
+      : null;
+    return { ...this.toView(row), ownerVerified, followerCount, location };
   }
 
   async findMyMembership(userId: string) {

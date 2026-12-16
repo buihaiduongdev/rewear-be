@@ -22,6 +22,8 @@ import { UserAddressFactory } from '@/database/factories/user-address.factory';
 import { UserFactory } from '@/database/factories/user.factory';
 import { WishlistItemFactory } from '@/database/factories/wishlist-item.factory';
 import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
+import { ShopMemberRoleAssignment } from '@/modules/authorization/entities/shop-member-role-assignment.entity';
+import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import { ShopRoleService } from '@/modules/authorization/shop-role.service';
 import { Cart, CartItem } from '@/modules/cart/entities';
 import { Category } from '@/modules/category/entities';
@@ -29,12 +31,14 @@ import { ChatConversation, ChatMessage } from '@/modules/chat/entities';
 import { sendChatSchema } from '@/modules/chat/schemas/chat.schema';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout, CheckoutOrder } from '@/modules/checkout/entities';
+import { CoinAccount } from '@/modules/coins/entities';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
 import { MediaRole } from '@/modules/media/enums';
 import { ProductModeration } from '@/modules/moderation/entities';
 import {
+  ORDER_CANCELLATION_REASON,
   ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
   ORDER_POLICY,
@@ -48,11 +52,15 @@ import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
+import { ShopKyc } from '@/modules/shop-kyc/entities/shop-kyc.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopFollow } from '@/modules/shop/entities/shop-follow.entity';
+import { ShopMemberRole } from '@/modules/shop/enums';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
+import { WALLET_CREDIT_REASON } from '@/modules/wallet/constants/wallet.constant';
+import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
 import { WishlistItem } from '@/modules/wishlist/entities';
 
 import {
@@ -100,18 +108,29 @@ export async function runInitialDataSeed(manager: EntityManager) {
     manager.getRepository(ChatMessage),
   );
 
+  const userRepo = manager.getRepository(User);
   const users: User[] = [];
   for (const [index, account] of SEED_ACCOUNTS.entries()) {
-    users.push(
-      await userFactory.create(
-        {
-          fullName: account.fullName,
-          email: `${account.key}.demo@seed.rewear.test`,
-          role: index === 0 ? UserRole.ADMIN : UserRole.USER,
-        },
-        { password: DEFAULT_SEED_PASSWORD },
-      ),
-    );
+    const email = `${account.key}.demo@seed.rewear.test`;
+    const existing = await userRepo.findOneBy({ email });
+    if (existing) {
+      if (existing.fullName !== account.fullName) {
+        existing.fullName = account.fullName;
+        await userRepo.save(existing);
+      }
+      users.push(existing);
+    } else {
+      users.push(
+        await userFactory.create(
+          {
+            fullName: account.fullName,
+            email,
+            role: index === 0 ? UserRole.ADMIN : UserRole.USER,
+          },
+          { password: DEFAULT_SEED_PASSWORD },
+        ),
+      );
+    }
   }
 
   const categories: Category[] = [];
@@ -145,6 +164,42 @@ export async function runInitialDataSeed(manager: EntityManager) {
     shops.push(shop);
   }
 
+  if (shops[0] && users[2] && users[0]) {
+    const now = new Date();
+    await manager.save(ShopKyc, {
+      shopId: shops[0].id,
+      applicantId: users[2].id,
+      frontMediaId: null,
+      backMediaId: null,
+      documentNumber: '079201001234',
+      submittedAt: now,
+      reviewedById: users[0].id,
+      reviewedAt: now,
+      reason: null,
+    });
+  }
+
+  const staffIndex = SEED_ACCOUNTS.findIndex(
+    (a) => a.key === 'second-story-staff',
+  );
+  if (staffIndex >= 0 && shops[0]) {
+    const staffMember = await memberFactory.create({
+      shopId: shops[0].id,
+      userId: users[staffIndex].id,
+      memberRole: ShopMemberRole.STAFF,
+    });
+    const staffRole = await manager.getRepository(ShopRole).findOneBy({
+      shopId: shops[0].id,
+      name: 'STAFF',
+    });
+    if (staffRole) {
+      await manager.save(ShopMemberRoleAssignment, {
+        memberId: staffMember.id,
+        roleId: staffRole.id,
+      });
+    }
+  }
+
   const products: Product[] = [];
   const states = [
     ProductStatus.DRAFT,
@@ -154,6 +209,18 @@ export async function runInitialDataSeed(manager: EntityManager) {
     ProductStatus.HELD,
     ProductStatus.SOLD,
   ];
+  const seedPrices = [
+    145_000, 195_000, 260_000, 340_000, 420_000, 550_000, 720_000, 980_000,
+    1_350_000, 1_850_000,
+  ];
+  const seedParcels = [
+    { weightGrams: 350, lengthCm: 24, widthCm: 18, heightCm: 4 },
+    { weightGrams: 750, lengthCm: 28, widthCm: 22, heightCm: 6 },
+    { weightGrams: 1_400, lengthCm: 32, widthCm: 25, heightCm: 10 },
+    { weightGrams: 2_600, lengthCm: 38, widthCm: 28, heightCm: 14 },
+    { weightGrams: 4_200, lengthCm: 42, widthCm: 32, heightCm: 18 },
+  ];
+
   for (let index = 0; index < 36; index++) {
     const category = categories[index % categories.length];
     const item = SEED_CATEGORIES[index % SEED_CATEGORIES.length];
@@ -174,16 +241,13 @@ export async function runInitialDataSeed(manager: EntityManager) {
           ? 'The zipper was replaced and works smoothly.'
           : null,
       price:
-        status === ProductStatus.DRAFT ? null : 120000 + (index % 12) * 35000,
+        status === ProductStatus.DRAFT
+          ? null
+          : seedPrices[index % seedPrices.length],
       shippingPackage:
         status === ProductStatus.DRAFT
           ? null
-          : {
-              weightGrams: 300 + (index % 5) * 50,
-              lengthCm: 25,
-              widthCm: 20,
-              heightCm: 5,
-            },
+          : seedParcels[index % seedParcels.length],
       status,
       publishedAt: [
         ProductStatus.ACTIVE,
@@ -358,6 +422,39 @@ export async function runInitialDataSeed(manager: EntityManager) {
       },
     });
     conversations.push(conversation);
+  }
+
+  const coinAccountRepo = manager.getRepository(CoinAccount);
+  const walletAccountRepo = manager.getRepository(WalletAccount);
+  const walletCreditRepo = manager.getRepository(WalletCredit);
+  for (const account of [admin, buyer]) {
+    if (!(await coinAccountRepo.findOneBy({ userId: account.id }))) {
+      await coinAccountRepo.save(
+        coinAccountRepo.create({
+          userId: account.id,
+          balance: 50_000,
+          heldBalance: 0,
+        }),
+      );
+    }
+    if (!(await walletAccountRepo.findOneBy({ userId: account.id }))) {
+      await walletAccountRepo.save(
+        walletAccountRepo.create({
+          userId: account.id,
+          balance: 300_000,
+        }),
+      );
+      await walletCreditRepo.save(
+        walletCreditRepo.create({
+          userId: account.id,
+          orderId: null,
+          paymentId: null,
+          amount: 300_000,
+          coinAmount: 0,
+          reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
+        }),
+      );
+    }
   }
 
   const carts: Cart[] = [adminCart, buyerCart];
@@ -634,6 +731,137 @@ export async function seedBuyerOrders(
     orders.push(order);
   }
 
+  const existingBuyerCount = await manager
+    .getRepository(Order)
+    .countBy({ buyerId: buyer.id });
+  const extraNeeded = Math.max(0, 24 - existingBuyerCount);
+  for (let extraIndex = 0; extraIndex < extraNeeded; extraIndex++) {
+    const shopIndex = extraIndex % shops.length;
+    const catIndex = extraIndex % categories.length;
+    const shop = shops[shopIndex];
+    const item = SEED_CATEGORIES[catIndex];
+    const isCancelled = extraIndex % 6 === 5;
+    const status = isCancelled
+      ? ORDER_STATUS.CANCELLED
+      : ORDER_STATUS.COMPLETED;
+
+    const product = await productFactory.create({
+      categoryId: categories[catIndex].id,
+      shopId: shop.id,
+      title: item.title,
+      description: item.description,
+      color: item.color,
+      size: item.size,
+      brand: null,
+      measurements: item.measurements,
+      status: isCancelled ? ProductStatus.ACTIVE : ProductStatus.SOLD,
+      heldUntil: null,
+      soldAt: null,
+    });
+    await moderationFactory.create({ productId: product.id, reason: null });
+    const storageKey = `seed/products/${item.photo}-${catIndex}.jpg`;
+    const media =
+      (await manager.getRepository(Media).findOneBy({ storageKey })) ??
+      (await mediaFactory.create({
+        uploadedById: users[shopIndex + 2].id,
+        storageKey,
+        sizeBytes: item.sizeBytes,
+      }));
+    await linkFactory.create({
+      mediaId: media.id,
+      productId: product.id,
+      role: MediaRole.COVER,
+      angle: 'FRONT',
+      sortOrder: 0,
+    });
+    const subtotal = product.price!;
+    const shippingFee = 30000;
+    const address = {
+      recipientName: buyerAddress.recipientName,
+      phone: buyerAddress.phone,
+      addressLine1: buyerAddress.addressLine,
+      addressLine2: null,
+      countryCode: 'VN',
+      provinceId: buyerAddress.provinceId,
+      provinceName: buyerAddress.provinceName,
+      districtId: buyerAddress.districtId,
+      districtName: buyerAddress.districtName,
+      wardCode: buyerAddress.wardCode,
+      wardName: buyerAddress.wardName,
+      postalCode: null,
+      deliveryInstructions: null,
+    };
+    const items = [
+      {
+        productId: product.id,
+        title: product.title!,
+        price: subtotal,
+        size: product.size,
+        condition: product.condition!,
+        coverUrl: `${process.env.STORAGE_PUBLIC_BASE_URL?.replace(/\/+$/, '')}/seed/products/${item.photo}-${catIndex}.jpg`,
+        shippingPackage: product.shippingPackage,
+      },
+    ];
+    const checkout = await checkoutFactory.create({
+      buyerId: buyer.id,
+      requestId: randomUUID(),
+      addressId: buyerAddress.id,
+      address,
+      requestedProductIds: [product.id],
+      status: CHECKOUT_STATUS.COMPLETED,
+      expiresAt: null,
+      removedItems: [],
+    });
+    const checkoutOrder = await checkoutOrderFactory.create({
+      checkoutId: checkout.id,
+      shopId: shop.id,
+      address,
+      items,
+      subtotal,
+      shippingFee,
+    });
+    const order = await orderFactory.create({
+      checkoutId: checkout.id,
+      checkoutOrderId: checkoutOrder.id,
+      paymentMethod: ORDER_PAYMENT_METHOD.COD,
+      buyerId: buyer.id,
+      shopId: shop.id,
+      shopName: shop.name,
+      status,
+      subtotal,
+      shippingFee,
+      total: subtotal + shippingFee,
+      sellerConfirmBy: new Date(
+        Date.now() - (extraIndex + 2) * ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS,
+      ),
+      address,
+      items,
+    });
+    const ts = new Date(Date.now() - (extraIndex + 2) * 86_400_000);
+    await manager.getRepository(Order).update(
+      order.id,
+      isCancelled
+        ? {
+            cancelledAt: ts,
+            cancellationReason: ORDER_CANCELLATION_REASON.BUYER_CANCELLED,
+            cancellationNote: 'Buyer changed their mind',
+          }
+        : {
+            acceptedAt: ts,
+            deliveryObservedAt: ts,
+            deliveryVerifiedAt: ts,
+            receiptConfirmedAt: ts,
+          },
+    );
+    if (!isCancelled) {
+      await manager.getRepository(Product).update(product.id, {
+        soldOrderId: order.id,
+        soldAt: ts,
+      });
+    }
+    orders.push(order);
+  }
+
   return orders;
 }
 
@@ -651,6 +879,32 @@ const SEED_SHOP_REVIEWS = [
       comment: 'Exact color as in photos, arrived quickly in good condition.',
       reply: null,
     },
+    {
+      reviewerIndex: 1, // Minh Anh
+      stars: 5,
+      comment: 'Soft cotton, zero pilling, fits true to the chest measurement.',
+      reply: 'So glad the fit worked out for you!',
+    },
+    {
+      reviewerIndex: 6, // An Võ
+      stars: 5,
+      comment:
+        'Carefully steamed and wrapped in recycled paper before shipping.',
+      reply: null,
+    },
+    {
+      reviewerIndex: 4, // Hà Phạm
+      stars: 4,
+      comment:
+        'Minor hem wear was clearly disclosed, great value for the price.',
+      reply: 'Appreciate the honest feedback!',
+    },
+    {
+      reviewerIndex: 0, // Seed Admin
+      stars: 5,
+      comment: 'Fast dispatch via GHN and exactly as described.',
+      reply: null,
+    },
   ],
   [
     {
@@ -665,6 +919,25 @@ const SEED_SHOP_REVIEWS = [
       comment: 'Disclosed wear was spot on, super smooth delivery.',
       reply: null,
     },
+    {
+      reviewerIndex: 1, // Minh Anh
+      stars: 4,
+      comment:
+        'Nice vintage wash and sturdy zipper, slightly heavier than expected.',
+      reply: null,
+    },
+    {
+      reviewerIndex: 2, // Linh Nguyễn
+      stars: 5,
+      comment: 'True vintage cut with clean lining and no stains.',
+      reply: 'Thank you for shopping with us!',
+    },
+    {
+      reviewerIndex: 5, // Mai Lê
+      stars: 5,
+      comment: 'Helpful reply on shoulder width before I placed the order.',
+      reply: null,
+    },
   ],
   [
     {
@@ -677,6 +950,25 @@ const SEED_SHOP_REVIEWS = [
       reviewerIndex: 5, // Mai Lê
       stars: 5,
       comment: 'Fast handover and thoughtfully folded with zero odor.',
+      reply: null,
+    },
+    {
+      reviewerIndex: 1, // Minh Anh
+      stars: 5,
+      comment: 'Buttons intact and fabric feels fresh right out of the parcel.',
+      reply: null,
+    },
+    {
+      reviewerIndex: 6, // An Võ
+      stars: 4,
+      comment: 'Good everyday staple, arrived within two days.',
+      reply: 'Happy to hear it arrived quickly!',
+    },
+    {
+      reviewerIndex: 3, // Tuấn Trần
+      stars: 5,
+      comment:
+        'Accurate flat-lay measurements, would buy from this shop again.',
       reply: null,
     },
   ],

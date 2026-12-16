@@ -62,6 +62,7 @@ const checkoutItemSchema = z.object({
   title: z.string(),
   price: z.number().int(),
   size: z.string().nullable(),
+  color: z.string().nullable().optional(),
   condition: z.string(),
   coverUrl: z.string().nullable(),
 });
