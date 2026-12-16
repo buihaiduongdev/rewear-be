@@ -50,7 +50,7 @@ describe('Seed data (PostgreSQL)', () => {
 
   it('creates accounts, shops and public products with images', async () => {
     const seed = await db.transaction(runInitialDataSeed);
-    expect(seed.users).toHaveLength(7);
+    expect(seed.users).toHaveLength(8);
     expect(seed.shops).toHaveLength(3);
     expect(seed.categories).toHaveLength(6);
     expect(seed.products).toHaveLength(36);
@@ -134,7 +134,7 @@ describe('Seed data (PostgreSQL)', () => {
     expect(await db.getRepository(PickupLocation).count()).toBe(3);
     expect(await db.getRepository(Cart).count()).toBe(2);
     expect(await db.getRepository(CartItem).count()).toBe(5);
-    expect(await db.getRepository(ProductMedia).count()).toBe(42);
+    expect(await db.getRepository(ProductMedia).count()).toBe(60);
     const admin = await db.getRepository(User).findOneOrFail({
       where: { id: seed.users[0].id },
       select: { id: true, password: true },
@@ -196,7 +196,7 @@ describe('Seed data (PostgreSQL)', () => {
       {} as never,
     );
     const result = await products.findAll({ path: '/products', limit: 100 });
-    expect(result.data).toHaveLength(30);
+    expect(result.data).toHaveLength(33);
     expect(
       result.data.every(
         (product) =>
