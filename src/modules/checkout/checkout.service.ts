@@ -226,6 +226,7 @@ export class CheckoutService {
         title: product.title,
         price: product.price,
         size: product.size,
+        color: product.color,
         condition: product.condition,
         coverUrl: product.coverUrl,
       });

@@ -6,12 +6,19 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { paginate, type Paginated, type PaginateQuery } from 'nestjs-paginate';
-import { DataSource, type FindOptionsWhere, Repository } from 'typeorm';
+import {
+  DataSource,
+  type FindOptionsWhere,
+  IsNull,
+  Not,
+  Repository,
+} from 'typeorm';
 
 import { AiInfrastructureService } from '@/infrastructure/ai/ai-infrastructure.service';
 import { StorageService } from '@/infrastructure/storage';
 import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
 import { Category } from '@/modules/category/entities';
+import { ShopKyc } from '@/modules/shop-kyc/entities/shop-kyc.entity';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 
@@ -98,7 +105,15 @@ export class ProductService {
         media: { media: true },
       },
     });
-    return toProductResponse(product, this.storage);
+    const ownerVerified = product.shop
+      ? await this.productRepository.manager.existsBy(ShopKyc, {
+          shopId: product.shopId,
+          submittedAt: Not(IsNull()),
+          reviewedAt: Not(IsNull()),
+          reviewedById: Not(IsNull()),
+        })
+      : undefined;
+    return toProductResponse(product, this.storage, ownerVerified);
   }
 
   async create(

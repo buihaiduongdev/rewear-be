@@ -57,7 +57,7 @@ describe('Seed data (PostgreSQL)', () => {
     expect(seed.userAddresses).toHaveLength(13);
     expect(seed.pickupLocations).toHaveLength(3);
     expect(seed.cartItems).toHaveLength(5);
-    expect(seed.orders).toHaveLength(6);
+    expect(seed.orders).toHaveLength(24);
     expect(
       seed.orders.every((order) => /^RW-[0-9A-F]{10}$/.test(order.orderCode)),
     ).toBe(true);

@@ -96,6 +96,7 @@ export const productSchema = z.object({
     id: z.uuid(),
     name: z.string(),
     logoUrl: z.string().nullable().default(null),
+    ownerVerified: z.boolean().optional(),
   }),
 });
 
@@ -110,7 +111,11 @@ export type SuggestDescriptionResponse = z.output<
   typeof suggestDescriptionResponseSchema
 >;
 
-export function toProductResponse(product: Product, storage: StorageService) {
+export function toProductResponse(
+  product: Product,
+  storage: StorageService,
+  ownerVerified?: boolean,
+) {
   const media = product.media ?? [];
   const cover = media.find((link) => link.role === MediaRole.COVER);
   return {
@@ -121,6 +126,7 @@ export function toProductResponse(product: Product, storage: StorageService) {
           logoUrl: product.shop.logoMedia
             ? storage.getPublicUrl(product.shop.logoMedia.storageKey)
             : null,
+          ...(ownerVerified !== undefined ? { ownerVerified } : {}),
         }
       : product.shop,
     coverUrl: cover ? storage.getPublicUrl(cover.media.storageKey) : null,
