@@ -154,7 +154,13 @@ describe('Receipt and delivery verification HTTP permissions', () => {
       .get(`/api/orders/${order.id}`)
       .auth(token(buyer), { type: 'bearer' })
       .expect(200);
+    expect(detail.body.data.trackingCode).toBe(trackingCode);
     expect(detail.body.data.deliveryEvidence).toBe(privateProof);
+    const mine = await request(app.getHttpServer())
+      .get('/api/orders/mine')
+      .auth(token(buyer), { type: 'bearer' })
+      .expect(200);
+    expect(mine.body.data[0].trackingCode).toBe(trackingCode);
     await request(app.getHttpServer())
       .post(receiptPath())
       .auth(token(buyer), { type: 'bearer' })

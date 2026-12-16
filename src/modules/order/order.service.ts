@@ -566,17 +566,22 @@ export class OrderService {
   }
 
   private async detail(manager: EntityManager, order: Order) {
-    const [events, credit, verification] = await Promise.all([
+    const [events, credit, verification, shipment] = await Promise.all([
       manager.find(OrderEvent, {
         where: { orderId: order.id },
         order: { createdAt: 'ASC', id: 'ASC' },
       }),
       manager.findOneBy(WalletCredit, { orderId: order.id }),
       manager.findOneBy(OrderDeliveryVerification, { orderId: order.id }),
+      manager.findOne(Shipment, {
+        where: { orderId: order.id },
+        select: { orderCode: true },
+      }),
     ]);
     return {
       ...order,
       events,
+      trackingCode: shipment?.orderCode ?? null,
       deliveryEvidence: verification?.evidence ?? null,
       walletRefund: credit
         ? { id: credit.id, amount: credit.amount, creditedAt: credit.createdAt }
