@@ -6,12 +6,6 @@ import {
 
 describe('orderFulfillmentMachine (XState)', () => {
   describe('Standard flow (Happy path)', () => {
-    it('transitions from WAITING to PENDING upon PAYMENT_RECEIVED', () => {
-      expect(
-        getNextOrderStatus(ORDER_STATUS.WAITING, { type: 'PAYMENT_RECEIVED' }),
-      ).toBe(ORDER_STATUS.PENDING);
-    });
-
     it('transitions from PENDING to PREPARING upon SELLER_ACCEPT within deadline', () => {
       const futureDeadline = new Date(Date.now() + 24 * 3600 * 1000);
       expect(
@@ -104,9 +98,9 @@ describe('orderFulfillmentMachine (XState)', () => {
       ).toBe(ORDER_STATUS.COMPLETED);
     });
 
-    it('disallows invalid jumps (e.g. WAITING directly to SHIPPING)', () => {
+    it('disallows invalid jumps (e.g. PENDING directly to SHIPPING)', () => {
       expect(
-        canTransitionOrderStatus(ORDER_STATUS.WAITING, {
+        canTransitionOrderStatus(ORDER_STATUS.PENDING, {
           type: 'DISPATCH_SHIPPING',
         }),
       ).toBe(false);

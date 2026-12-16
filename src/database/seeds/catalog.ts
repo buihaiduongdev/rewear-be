@@ -7,6 +7,8 @@ export const SEED_CATEGORIES: {
   title: string;
   photo: string;
   sizeBytes: number;
+  backSizeBytes: number;
+  labelSizeBytes: number;
   description: string;
   color: string;
   size: string;
@@ -24,6 +26,8 @@ export const SEED_CATEGORIES: {
     measurements: { chest: 110, length: 65 },
     photo: 'photo-1434389677669-e08b4cac3105',
     sizeBytes: 166925,
+    backSizeBytes: 449254,
+    labelSizeBytes: 435152,
   },
   {
     name: 'Bottoms',
@@ -37,6 +41,8 @@ export const SEED_CATEGORIES: {
     measurements: { waist: 76, hip: 98, inseam: 74 },
     photo: 'photo-1542272604-787c3835535d',
     sizeBytes: 56365,
+    backSizeBytes: 460304,
+    labelSizeBytes: 642919,
   },
   {
     name: 'Dresses',
@@ -50,6 +56,8 @@ export const SEED_CATEGORIES: {
     measurements: { chest: 92, waist: 76, length: 98 },
     photo: 'photo-1760097679488-f808c6aca11d',
     sizeBytes: 97456,
+    backSizeBytes: 446432,
+    labelSizeBytes: 509886,
   },
   {
     name: 'Outerwear',
@@ -63,6 +71,8 @@ export const SEED_CATEGORIES: {
     measurements: { chest: 96, shoulder: 42, sleeve: 58, length: 60 },
     photo: 'photo-1551028719-00167b16eac5',
     sizeBytes: 163062,
+    backSizeBytes: 414532,
+    labelSizeBytes: 384672,
   },
   {
     name: 'Footwear',
@@ -76,6 +86,8 @@ export const SEED_CATEGORIES: {
     measurements: {},
     photo: 'photo-1549298916-b41d501d3772',
     sizeBytes: 109818,
+    backSizeBytes: 148354,
+    labelSizeBytes: 307895,
   },
   {
     name: 'Accessories',
@@ -89,6 +101,8 @@ export const SEED_CATEGORIES: {
     measurements: {},
     photo: 'photo-1553062407-98eeb64c6a62',
     sizeBytes: 71738,
+    backSizeBytes: 267286,
+    labelSizeBytes: 324347,
   },
 ];
 

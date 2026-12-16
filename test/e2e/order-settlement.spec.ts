@@ -26,8 +26,9 @@ import { createShopWithLogo } from '../support/shop-fixture';
 describe('Receipt and delivery verification HTTP permissions', () => {
   let app: INestApplication;
   let db: DataSource;
-  let admin: User, buyer: User, stranger: User, order: Order;
+  let _admin: User, buyer: User, stranger: User, order: Order;
   let token: (user: User) => string;
+  const trackingCode = randomUUID();
   const privateProof = 'Private signed delivery receipt evidence';
   beforeAll(async () => {
     const database = await createTestDatabase();
@@ -51,7 +52,7 @@ describe('Receipt and delivery verification HTTP permissions', () => {
       app
         .get(JwtService)
         .sign({ sub: user.id }, { secret: process.env.JWT_ACCESS_SECRET });
-    [admin, buyer, stranger] = await db.getRepository(User).save(
+    [_admin, buyer, stranger] = await db.getRepository(User).save(
       [UserRole.ADMIN, UserRole.USER, UserRole.USER].map((role) => ({
         email: `${randomUUID()}@test.local`,
         fullName: 'Receipt test',
@@ -88,49 +89,26 @@ describe('Receipt and delivery verification HTTP permissions', () => {
         },
       ],
     });
+    order = await db.getRepository(Order).findOneByOrFail({ id: order.id });
     await db.getRepository(Shipment).save({
       orderId: order.id,
       state: 'BOOKED',
-      orderCode: randomUUID(),
+      orderCode: trackingCode,
       payload: {},
       input: {} as Shipment['input'],
       quotedParcel: {} as Shipment['quotedParcel'],
       codAmount: order.total,
-      providerStatus: 'delivered',
+      providerStatus: 'picked',
     });
   });
   afterAll(async () => app?.close());
   const receiptPath = () => `/api/orders/${order.id}/confirm-receipt`;
-  const verificationPath = () =>
-    `/api/admin/orders/${order.id}/delivery-verification`;
-  const proof = () => ({
-    deliveredAt: order.deliveryObservedAt!.toISOString(),
-    reason: 'Checked signed carrier proof',
-    evidence: privateProof,
-  });
+  const webhookPath = '/api/shipments/ghn/webhook';
 
   it('requires authentication', async () => {
     await request(app.getHttpServer()).post(receiptPath()).send({}).expect(401);
   });
-  it('rejects delivery verification by buyer and unrelated users', async () => {
-    for (const user of [buyer, stranger])
-      await request(app.getHttpServer())
-        .post(verificationPath())
-        .auth(token(user), { type: 'bearer' })
-        .send(proof())
-        .expect(403);
-  });
-  it('validates admin evidence, strict body, UUID and timestamp', async () => {
-    await request(app.getHttpServer())
-      .post(verificationPath())
-      .auth(token(admin), { type: 'bearer' })
-      .send({ ...proof(), evidence: '' })
-      .expect(400);
-    await request(app.getHttpServer())
-      .post(verificationPath())
-      .auth(token(admin), { type: 'bearer' })
-      .send({ ...proof(), deliveredAt: 'yesterday' })
-      .expect(400);
+  it('validates strict body and UUID', async () => {
     await request(app.getHttpServer())
       .post(receiptPath())
       .auth(token(buyer), { type: 'bearer' })
@@ -149,12 +127,20 @@ describe('Receipt and delivery verification HTTP permissions', () => {
       .send({})
       .expect(404);
   });
-  it('establishes the deadline and confirms receipt without leaking verification evidence', async () => {
-    const verified = await request(app.getHttpServer())
-      .post(verificationPath())
-      .auth(token(admin), { type: 'bearer' })
-      .send(proof())
+  it('establishes the deadline via carrier webhook and confirms receipt', async () => {
+    await request(app.getHttpServer())
+      .post(webhookPath)
+      .send({
+        OrderCode: trackingCode,
+        Status: 'delivered',
+        Evidence: privateProof,
+      })
       .expect(200);
+    const deliveredOrder = await db
+      .getRepository(Order)
+      .findOneByOrFail({ id: order.id });
+    expect(deliveredOrder.disputeDeadlineAt).toBeTruthy();
+
     const acknowledged = await request(app.getHttpServer())
       .post(receiptPath())
       .auth(token(buyer), { type: 'bearer' })
@@ -162,13 +148,13 @@ describe('Receipt and delivery verification HTTP permissions', () => {
       .expect(200);
     expect(acknowledged.body.data.status).toBe('completed');
     expect(acknowledged.body.data.disputeDeadlineAt).toBe(
-      verified.body.data.disputeDeadlineAt,
+      deliveredOrder.disputeDeadlineAt!.toISOString(),
     );
     const detail = await request(app.getHttpServer())
       .get(`/api/orders/${order.id}`)
       .auth(token(buyer), { type: 'bearer' })
       .expect(200);
-    expect(JSON.stringify(detail.body)).not.toContain(privateProof);
+    expect(detail.body.data.deliveryEvidence).toBe(privateProof);
     await request(app.getHttpServer())
       .post(receiptPath())
       .auth(token(buyer), { type: 'bearer' })

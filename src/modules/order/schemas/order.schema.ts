@@ -46,6 +46,8 @@ export const orderSchema = z.object({
   coinDiscount: z.number().int().nonnegative().default(0),
   id: z.uuid(),
   orderCode: z.string().regex(/^RW-[0-9A-F]{10}$/),
+  trackingCode: z.string().nullable().optional(),
+  deliveryEvidence: z.string().nullable().optional(),
   paymentId: z.uuid().nullable(),
   walletDebitId: z.uuid().nullable(),
   paymentMethod: z.enum(ORDER_PAYMENT_METHOD),
