@@ -1730,3 +1730,15 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (379/379 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #123, branch `feat/chat-shop-logo-and-seed-updates`, commit `6df8991`.
+
+### 2026-12-16 — Mở rộng dữ liệu seed (staff, KYC, review, địa chỉ/giá, GHN) và bổ sung thông tin shop công khai
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Tích hợp đồng bộ GHN vào lệnh `seed:reset` một bước, làm đa dạng dữ liệu seed (tài khoản staff, email theo tên shop, KYC chủ shop, thêm review, đa dạng giá và địa chỉ), trả thêm `followerCount`, `location` (quận/huyện, tỉnh/thành) và `ownerVerified` ở chi tiết shop/sản phẩm, đồng thời làm mượt thông báo lỗi thiếu thông tin duyệt sản phẩm.
+- **Prompt chính:** Chuẩn hóa seed 1 lệnh chạy kèm GHN, thêm tài khoản staff và KYC shop đã duyệt, bổ sung review, trả thêm số lượng follower, khu vực giao hàng và cờ xác thực chủ shop để đồng bộ giao diện.
+- **Đầu ra AI được sử dụng:** Cập nhật dữ liệu và runner seed, bổ sung truy vấn `followerCount`, `location` trong dịch vụ shop và `ownerVerified` trong chi tiết sản phẩm, cập nhật unit test tương ứng.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát không để lộ địa chỉ chi tiết hay số điện thoại của shop qua API công khai (chỉ trả tên quận/tỉnh), điều chỉnh câu thông báo lỗi giá sản phẩm cho tự nhiên.
+- **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi, `pnpm test:unit` đạt 64/64 suites (390/390 tests), `pnpm seed:reset` chạy thành công kèm GHN.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #126, branch `feat/seed-staff-kyc-and-shop-trust`, commit `1fd94df`.
