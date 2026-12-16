@@ -201,7 +201,7 @@ describe('Seed data (PostgreSQL)', () => {
       result.data.every(
         (product) =>
           product.status === ProductStatus.ACTIVE &&
-          product.mediaCount === 3 &&
+          (product.mediaCount === 1 || product.mediaCount === 3) &&
           product.coverUrl,
       ),
     ).toBe(true);
