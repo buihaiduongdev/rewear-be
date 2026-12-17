@@ -10,7 +10,7 @@ import {
   ORDER_POLICY,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order, OrderDeliveryVerification } from '@/modules/order/entities';
+import { Order } from '@/modules/order/entities';
 import { hasVerifiedSettlementWindow } from '@/modules/order/order-delivery-verification';
 
 import { CoinService } from './coin.service';
@@ -55,10 +55,7 @@ export class CoinRewardService {
       if (order.status !== ORDER_STATUS.COMPLETED) return null;
       if (!order.disputeDeadlineAt || order.disputeDeadlineAt > now)
         return null;
-      const verification = await manager.findOneBy(OrderDeliveryVerification, {
-        orderId,
-      });
-      if (!hasVerifiedSettlementWindow(order, verification)) return null;
+      if (!hasVerifiedSettlementWindow(order)) return null;
       const hasOpenDispute = await manager
         .createQueryBuilder(DisputeIssue, 'issue')
         .innerJoin(DisputeCase, 'dispute', 'dispute.id = issue.caseId')

@@ -15,7 +15,6 @@ import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import {
   SHIPMENT_STATE,
   UNSAFE_CARRIER_REVIEW_REASONS,
@@ -41,22 +40,12 @@ import {
 
 export function hasDeliveryProof(
   order: { deliveryVerifiedAt?: Date | null; cancelledAt?: Date | null },
-  proof: {
-    deliveredAt: Date;
-    actorId: string | null;
-    reason: string;
-    evidence: string;
-  } | null,
   now: Date,
 ) {
   return Boolean(
-    proof &&
-    proof.deliveredAt <= now &&
-    (!order.cancelledAt || order.cancelledAt > proof.deliveredAt) &&
-    order.deliveryVerifiedAt?.getTime() === proof.deliveredAt.getTime() &&
-    proof.actorId &&
-    proof.reason?.trim() &&
-    proof.evidence?.trim(),
+    order.deliveryVerifiedAt &&
+    order.deliveryVerifiedAt <= now &&
+    (!order.cancelledAt || order.cancelledAt > order.deliveryVerifiedAt),
   );
 }
 
@@ -140,11 +129,7 @@ export class RatingsService {
     await this.assertActiveUser(manager, buyerId);
     const order = await manager.findOneBy(Order, { id: orderId, buyerId });
     if (!order) throw new NotFoundException('Order not found');
-    const proof = await manager.findOneBy(OrderDeliveryVerification, {
-      orderId,
-    });
-    if (hasDeliveryProof(order, proof, now))
-      return { eligible: true, order, proofId: proof!.id };
+    if (hasDeliveryProof(order, now)) return { eligible: true, order };
 
     const observed = order.deliveryObservedAt;
     if (
@@ -152,7 +137,7 @@ export class RatingsService {
       observed > now ||
       (order.cancelledAt && order.cancelledAt <= observed)
     )
-      return { eligible: false, order, proofId: null };
+      return { eligible: false, order };
 
     const shipment = await manager.findOneBy(Shipment, { orderId });
     if (
@@ -162,7 +147,7 @@ export class RatingsService {
       (shipment.reviewReason &&
         UNSAFE_CARRIER_REVIEW_REASONS.includes(shipment.reviewReason))
     )
-      return { eligible: false, order, proofId: null };
+      return { eligible: false, order };
 
     const snapshot = await this.shipping
       .query(shipment.id, shipment.carrierShopId)
@@ -171,7 +156,7 @@ export class RatingsService {
       snapshot?.status === SHIPMENT_STATUS.DELIVERED &&
       snapshot.orderCode === shipment.orderCode &&
       snapshot.codAmount === shipment.codAmount;
-    return { eligible, order, proofId: null };
+    return { eligible, order };
   }
 
   async eligibility(buyerId: string, orderId: string) {
@@ -258,7 +243,7 @@ export class RatingsService {
     const parsed = ratingInputSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid rating');
     const value = parsed.data;
-    const { eligible, proofId } = await this.reviewEligibility(
+    const { eligible } = await this.reviewEligibility(
       this.db.manager,
       buyerId,
       value.orderId,
@@ -272,7 +257,7 @@ export class RatingsService {
         lock: { mode: 'pessimistic_read' },
       });
       if (
-        !proofId &&
+        !order.deliveryVerifiedAt &&
         (!order.deliveryObservedAt ||
           (order.cancelledAt && order.cancelledAt <= order.deliveryObservedAt))
       )
@@ -293,7 +278,6 @@ export class RatingsService {
         });
       Object.assign(row, {
         orderId: order.id,
-        deliveryVerificationId: proofId,
         stars: value.stars,
         comment: value.comment,
         mediaIds: value.mediaIds,

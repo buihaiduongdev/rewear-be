@@ -9,7 +9,6 @@ import { ShopRolePermission } from '@/modules/authorization/entities/shop-role-p
 import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import type { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { ShopRating } from '@/modules/ratings/entities';
 import { RatingsService } from '@/modules/ratings/ratings.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -75,21 +74,13 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       address: {},
       items: [],
     });
-    const proof = await db.getRepository(OrderDeliveryVerification).save({
-      orderId: order.id,
-      deliveredAt,
-      disputeDeadlineAt: new Date(),
-      actorId: admin.id,
-      reason: 'Verified carrier',
-      evidence: 'Signed carrier receipt',
-    });
     const input = {
       orderId: order.id,
       stars: 1,
       comment: 'Bad experience',
       mediaIds: [],
     };
-    return { db, buyer, owner, staff, admin, shop, order, proof, input };
+    return { db, buyer, owner, staff, admin, shop, order, deliveredAt, input };
   }
   it('keeps one buyer/Shop row through concurrent edits and durable histories/notices', async () => {
     const f = await fixture();
@@ -105,23 +96,26 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
   });
   it('requires delivery verification and preserves eligibility after dispute/return', async () => {
     const f = await fixture();
-    await f.db.getRepository(OrderDeliveryVerification).delete(f.proof.id);
+    await f.db
+      .getRepository(Order)
+      .update(f.order.id, { deliveryVerifiedAt: null });
     await expect(ratings.upsert(f.buyer.id, f.input)).rejects.toThrow(
       'Verified delivery',
     );
-    await f.db.getRepository(OrderDeliveryVerification).save(f.proof);
-    await f.db.getRepository(Order).update(f.order.id, { status: 'dispute' });
+    await f.db.getRepository(Order).update(f.order.id, {
+      deliveryVerifiedAt: f.deliveredAt,
+      status: 'dispute',
+    });
     await expect(ratings.upsert(f.buyer.id, f.input)).resolves.toMatchObject({
       stars: 1,
     });
   });
   it('allows the same buyer to rate a GHN-confirmed delivery without an Admin record', async () => {
     const f = await fixture();
-    await f.db.getRepository(OrderDeliveryVerification).delete(f.proof.id);
     await f.db.getRepository(Order).update(f.order.id, {
       status: 'delivered',
       deliveryVerifiedAt: null,
-      deliveryObservedAt: f.proof.deliveredAt,
+      deliveryObservedAt: f.deliveredAt,
     });
     const shipment = await f.db.getRepository(Shipment).save({
       orderId: f.order.id,
@@ -150,10 +144,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
     });
     const review = await ratings.upsert(f.buyer.id, f.input);
     expect(queryShipment).toHaveBeenCalledWith(shipment.id, 12);
-    const stored = await f.db
-      .getRepository(ShopRating)
-      .findOneByOrFail({ id: review.id });
-    expect(stored.deliveryVerificationId).toBeNull();
+    expect(review.stars).toBe(1);
     const order = await f.db
       .getRepository(Order)
       .findOneByOrFail({ id: f.order.id });
@@ -201,11 +192,6 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       id: randomUUID(),
       checkoutOrderId: randomUUID(),
       orderCode: `RW-${randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase()}`,
-    });
-    await f.db.getRepository(OrderDeliveryVerification).save({
-      ...f.proof,
-      id: randomUUID(),
-      orderId: laterOrder.id,
     });
     const updated = await ratings.upsert(f.buyer.id, {
       ...f.input,

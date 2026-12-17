@@ -17,7 +17,7 @@ import {
   ORDER_POLICY,
   ORDER_STATUS,
 } from './constants/order.constant';
-import { Order, OrderDeliveryVerification, OrderEvent } from './entities';
+import { Order, OrderEvent } from './entities';
 import {
   DELIVERY_VERIFICATION_STATES,
   hasVerifiedSettlementWindow,
@@ -25,17 +25,15 @@ import {
 } from './order-delivery-verification';
 import { recordOrderEvent } from './order-event.helper';
 import { OrderFundingService } from './order-funding.service';
-import { type VerifyDeliveryInput } from './schemas/order.schema';
 
 export function isSettlementWindowDue(
   order: Parameters<typeof hasVerifiedSettlementWindow>[0],
-  verification: Parameters<typeof hasVerifiedSettlementWindow>[1],
   now: Date,
 ) {
   return Boolean(
-    verification &&
-    hasVerifiedSettlementWindow(order, verification) &&
-    verification.disputeDeadlineAt <= now,
+    hasVerifiedSettlementWindow(order) &&
+    order.disputeDeadlineAt &&
+    order.disputeDeadlineAt <= now,
   );
 }
 
@@ -81,75 +79,6 @@ export class OrderSettlementService {
     });
   }
 
-  async verifyDelivery(
-    adminId: string,
-    orderId: string,
-    data: VerifyDeliveryInput,
-  ) {
-    return this.db.transaction(async (manager) => {
-      const now = new Date();
-      const order = await manager.findOneOrFail(Order, {
-        where: { id: orderId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      const deliveredAt = new Date(data.deliveredAt);
-      const existing = await manager.findOneBy(OrderDeliveryVerification, {
-        orderId,
-      });
-      if (existing) {
-        const isSameVerification =
-          existing.deliveredAt.getTime() === deliveredAt.getTime() &&
-          existing.reason === data.reason &&
-          existing.evidence === data.evidence;
-        if (!isSameVerification)
-          throw new ConflictException(
-            'Delivery verification is immutable; review required',
-          );
-        return order;
-      }
-      const shipment = await manager.findOneBy(Shipment, { orderId });
-      const invalidTimestamp =
-        deliveredAt > now ||
-        deliveredAt < order.createdAt ||
-        Boolean(
-          order.deliveryObservedAt && deliveredAt > order.deliveryObservedAt,
-        );
-      const canVerify =
-        shipment &&
-        !requiresFulfillmentReview(order, shipment, now) &&
-        !invalidTimestamp;
-      if (!canVerify)
-        throw new ConflictException(
-          'Delivery timestamp or carrier evidence requires review',
-        );
-      const deadline = new Date(
-        deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
-      );
-      await manager.save(
-        OrderDeliveryVerification,
-        manager.create(OrderDeliveryVerification, {
-          orderId,
-          actorId: adminId,
-          deliveredAt,
-          disputeDeadlineAt: deadline,
-          reason: data.reason,
-          evidence: data.evidence,
-        }),
-      );
-      order.deliveryVerifiedAt = deliveredAt;
-      order.disputeDeadlineAt = deadline;
-      await manager.save(order);
-      await this.event(
-        manager,
-        orderId,
-        ORDER_EVENT_ACTION.DELIVERY_VERIFIED,
-        now,
-        adminId,
-      );
-      return order;
-    });
-  }
-
   async settleOrder(orderId: string) {
     return this.db.transaction(async (manager) => {
       const now = new Date();
@@ -174,10 +103,7 @@ export class OrderSettlementService {
         })
         .getExists();
       if (hasOpenDispute) return null;
-      const verification = await manager.findOneBy(OrderDeliveryVerification, {
-        orderId,
-      });
-      const windowDue = isSettlementWindowDue(order, verification, now);
+      const windowDue = isSettlementWindowDue(order, now);
       if (windowDue && order.status === ORDER_STATUS.DELIVERED) {
         order.status = ORDER_STATUS.COMPLETED;
         await manager.save(order);

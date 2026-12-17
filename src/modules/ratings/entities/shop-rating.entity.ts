@@ -2,7 +2,6 @@ import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 
@@ -32,13 +31,6 @@ export class ShopRating extends BaseEntity {
   @ManyToOne(() => Order, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'orderId' })
   order: Order;
-
-  @Column('uuid', { nullable: true })
-  deliveryVerificationId: string | null;
-
-  @ManyToOne(() => OrderDeliveryVerification, { onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'deliveryVerificationId' })
-  deliveryVerification: OrderDeliveryVerification | null;
 
   @Column('integer')
   stars: number;

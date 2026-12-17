@@ -10,7 +10,7 @@ import {
   ORDER_POLICY,
   ORDER_STATUS,
 } from './constants/order.constant';
-import type { Order, OrderDeliveryVerification } from './entities';
+import type { Order } from './entities';
 import type { OrderState } from './schemas/order.schema';
 
 export const DELIVERY_VERIFICATION_STATES: readonly OrderState[] = [
@@ -50,19 +50,11 @@ export function requiresFulfillmentReview(
 
 export function hasVerifiedSettlementWindow(
   order: Pick<Order, 'deliveryVerifiedAt' | 'disputeDeadlineAt'>,
-  verification: Pick<
-    OrderDeliveryVerification,
-    'deliveredAt' | 'disputeDeadlineAt'
-  > | null,
 ): boolean {
-  if (!verification) return false;
-  const deliveryMatches =
-    order.deliveryVerifiedAt?.getTime() === verification.deliveredAt.getTime();
-  const deadlineMatches =
-    order.disputeDeadlineAt?.getTime() ===
-    verification.disputeDeadlineAt.getTime();
-  const hasFullWindow =
-    verification.disputeDeadlineAt.getTime() ===
-    verification.deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS;
-  return deliveryMatches && deadlineMatches && hasFullWindow;
+  return Boolean(
+    order.deliveryVerifiedAt &&
+    order.disputeDeadlineAt &&
+    order.disputeDeadlineAt.getTime() ===
+      order.deliveryVerifiedAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
+  );
 }

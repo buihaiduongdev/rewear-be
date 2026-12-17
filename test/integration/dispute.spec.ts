@@ -17,7 +17,6 @@ import { OutboxEvent } from '@/modules/event/entities/outbox-event.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -98,15 +97,6 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
           shippingPackage: null,
         },
       ],
-    });
-    await db.getRepository(OrderDeliveryVerification).save({
-      orderId: order.id,
-      deliveredAt,
-      disputeDeadlineAt: deadline,
-      mode: 'EVIDENCE',
-      actorId: owner.id,
-      reason: 'Checked time',
-      evidence: 'Signed delivery receipt',
     });
     await db.getRepository(Shipment).save({
       orderId: order.id,

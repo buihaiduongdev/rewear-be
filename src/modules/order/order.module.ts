@@ -6,7 +6,6 @@ import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.
 import { WalletModule } from '@/modules/wallet/wallet.module';
 
 import { Order, OrderEvent } from './entities';
-import { OrderDeliveryVerification } from './entities/order-delivery-verification.entity';
 import { OrderFundingService } from './order-funding.service';
 import { OrderSettlementController } from './order-settlement.controller';
 import { OrderSettlementService } from './order-settlement.service';
@@ -21,7 +20,6 @@ import { OrderWorker } from './order.worker';
     TypeOrmModule.forFeature([
       Order,
       OrderEvent,
-      OrderDeliveryVerification,
       ShopSettlement,
       ShopLedgerEntry,
     ]),

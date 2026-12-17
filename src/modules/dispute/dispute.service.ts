@@ -13,12 +13,9 @@ import { StorageService } from '@/infrastructure/storage';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
-import {
-  ORDER_POLICY,
-  ORDER_STATUS,
-} from '@/modules/order/constants/order.constant';
+import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
+import { hasVerifiedSettlementWindow } from '@/modules/order/order-delivery-verification';
 import { assertShopOrderManager } from '@/modules/order/order.service';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 
@@ -61,24 +58,13 @@ export async function assertDisputeParty(
 }
 
 async function isDisputeWindowOpen(
-  manager: EntityManager,
+  _manager: EntityManager,
   order: Order,
   now: Date,
 ) {
-  const verification = await manager.findOneBy(OrderDeliveryVerification, {
-    orderId: order.id,
-  });
-  if (!verification) return false;
-  const matchesDelivery =
-    order.deliveryVerifiedAt?.getTime() === verification.deliveredAt.getTime();
-  const matchesDeadline =
-    order.disputeDeadlineAt?.getTime() ===
-    verification.disputeDeadlineAt.getTime();
-  const hasFullWindow =
-    verification.disputeDeadlineAt.getTime() ===
-    verification.deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS;
+  if (!hasVerifiedSettlementWindow(order)) return false;
   const withinWindow =
-    verification.deliveredAt <= now && now < verification.disputeDeadlineAt;
+    order.deliveryVerifiedAt! <= now && now < order.disputeDeadlineAt!;
   const deliveredState = (
     [
       ORDER_STATUS.DELIVERED,
@@ -86,13 +72,7 @@ async function isDisputeWindowOpen(
       ORDER_STATUS.DISPUTE,
     ] as readonly string[]
   ).includes(order.status);
-  return (
-    matchesDelivery &&
-    matchesDeadline &&
-    hasFullWindow &&
-    withinWindow &&
-    deliveredState
-  );
+  return withinWindow && deliveredState;
 }
 
 async function assertDisputeUploadAllowed(

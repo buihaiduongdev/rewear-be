@@ -13,7 +13,7 @@ import {
   ORDER_PAYMENT_METHOD,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order, OrderDeliveryVerification } from '@/modules/order/entities';
+import { Order } from '@/modules/order/entities';
 import {
   DELIVERY_VERIFICATION_STATES,
   hasVerifiedSettlementWindow,
@@ -50,9 +50,8 @@ export async function readPendingCod(
   if (!orders.length) return [];
 
   const ids = orders.map(({ id }) => id);
-  const [shipments, verifications, receipts, openDisputes] = await Promise.all([
+  const [shipments, receipts, openDisputes] = await Promise.all([
     manager.findBy(Shipment, { orderId: In(ids) }),
-    manager.findBy(OrderDeliveryVerification, { orderId: In(ids) }),
     receiptSums(
       manager
         .createQueryBuilder(CodReceipt, 'receipt')
@@ -75,14 +74,12 @@ export async function readPendingCod(
   const byOrder = <T extends { orderId: string }>(items: readonly T[]) =>
     new Map(items.map((item) => [item.orderId, item]));
   const shipmentByOrder = byOrder(shipments);
-  const verificationByOrder = byOrder(verifications);
   const receiptByOrder = byOrder(receipts);
   const disputeByOrder = byOrder(openDisputes);
   const now = new Date();
 
   return orders.map((order) => {
     const shipment = shipmentByOrder.get(order.id);
-    const verification = verificationByOrder.get(order.id) ?? null;
     const receipt = receiptByOrder.get(order.id) ?? {
       cashReceived: 0,
       feeDeducted: 0,
@@ -93,10 +90,10 @@ export async function readPendingCod(
     } else if (
       !shipment ||
       requiresFulfillmentReview(order, shipment) ||
-      !hasVerifiedSettlementWindow(order, verification)
+      !hasVerifiedSettlementWindow(order)
     ) {
       reason = COD_HOLD_REASON.DELIVERY_REVIEW;
-    } else if (verification && verification.disputeDeadlineAt > now) {
+    } else if (order.disputeDeadlineAt && order.disputeDeadlineAt > now) {
       reason = COD_HOLD_REASON.WAITING_DISPUTE_WINDOW;
     } else if (!matchesFullCodReceipt(order.total, shipment, receipt)) {
       reason = COD_HOLD_REASON.WAITING_COD_RECEIPT;
@@ -110,7 +107,7 @@ export async function readPendingCod(
       expectedCod: order.total,
       cashReceived: receipt.cashReceived,
       feeDeducted: receipt.feeDeducted,
-      disputeDeadlineAt: verification?.disputeDeadlineAt ?? null,
+      disputeDeadlineAt: order.disputeDeadlineAt ?? null,
     };
   });
 }

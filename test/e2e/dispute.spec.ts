@@ -16,7 +16,6 @@ import { AuthProvider } from '@/modules/auth/enums';
 import { DisputeWorker } from '@/modules/dispute/dispute.worker';
 import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -154,15 +153,6 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
       quotedParcel: {} as Shipment['quotedParcel'],
       codAmount: order.total,
       providerStatus: 'delivered',
-    });
-    await db.getRepository(OrderDeliveryVerification).save({
-      orderId: order.id,
-      deliveredAt,
-      disputeDeadlineAt: deadline,
-      mode: 'EVIDENCE',
-      actorId: admin.id,
-      reason: 'Timestamp checked',
-      evidence: 'Private carrier proof',
     });
   });
 

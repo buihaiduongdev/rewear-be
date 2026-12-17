@@ -44,7 +44,6 @@ import {
   ORDER_STATUS,
 } from '@/modules/order/constants';
 import { Order, OrderEvent } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
 import { ShopRating } from '@/modules/ratings/entities';
@@ -724,6 +723,7 @@ export async function seedBuyerOrders(
         providerUpdatedAt: now,
         pickedObservedAt: now,
         nextQueryAt: null,
+        deliveryEvidence: delivered ? SEED_DELIVERY_PROOF_URL : null,
       });
       await manager.getRepository(OrderEvent).save({
         orderId: order.id,
@@ -732,16 +732,6 @@ export async function seedBuyerOrders(
         reason: null,
       });
       if (delivered) {
-        await manager.getRepository(OrderDeliveryVerification).save({
-          orderId: order.id,
-          deliveredAt: now,
-          disputeDeadlineAt: new Date(
-            now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
-          ),
-          actorId: users[0].id,
-          reason: 'Simulated delivery for demo orders',
-          evidence: SEED_DELIVERY_PROOF_URL,
-        });
         await manager.getRepository(OrderEvent).save({
           orderId: order.id,
           action: ORDER_EVENT_ACTION.DELIVERED,
@@ -1155,26 +1145,14 @@ async function seedShopRatings(
           providerUpdatedAt: now,
           pickedObservedAt: now,
           nextQueryAt: null,
+          deliveryEvidence: SEED_DELIVERY_PROOF_URL,
         });
       }
-      const verification = await manager
-        .getRepository(OrderDeliveryVerification)
-        .save({
-          orderId: order.id,
-          deliveredAt: now,
-          disputeDeadlineAt: new Date(
-            now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
-          ),
-          actorId: users[0].id,
-          reason: 'Simulated delivery for seeded shop review',
-          evidence: SEED_DELIVERY_PROOF_URL,
-        });
 
       await manager.getRepository(ShopRating).save({
         buyerId: reviewer.id,
         shopId: shop.id,
         orderId: order.id,
-        deliveryVerificationId: verification.id,
         stars: copy.stars,
         comment: copy.comment,
         mediaIds: [],

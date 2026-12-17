@@ -52,29 +52,16 @@ describe('verified shop rating policy', () => {
     expect(
       hasDeliveryProof(
         { deliveryVerifiedAt: proof.deliveredAt },
-        proof,
         new Date('2026-02-01'),
       ),
     ).toBe(true);
+    expect(hasDeliveryProof({ deliveryVerifiedAt: null }, new Date())).toBe(
+      false,
+    );
     expect(
       hasDeliveryProof(
-        { deliveryVerifiedAt: proof.deliveredAt },
-        null,
-        new Date(),
-      ),
-    ).toBe(false);
-    expect(
-      hasDeliveryProof(
-        { deliveryVerifiedAt: new Date('2025-01-01') },
-        proof,
-        new Date(),
-      ),
-    ).toBe(false);
-    expect(
-      hasDeliveryProof(
-        { deliveryVerifiedAt: proof.deliveredAt },
-        { ...proof, evidence: '' },
-        new Date(),
+        { deliveryVerifiedAt: new Date('2030-01-01') },
+        new Date('2026-02-01'),
       ),
     ).toBe(false);
   });

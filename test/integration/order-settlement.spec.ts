@@ -111,9 +111,19 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     });
   }
 
+  async function markVerified(f: Awaited<ReturnType<typeof fixture>>) {
+    const deliveredAt = new Date(f.verification.deliveredAt);
+    const disputeDeadlineAt = new Date(deliveredAt.getTime() + ms('72h'));
+    await f.db.getRepository(Order).update(f.order.id, {
+      deliveryVerifiedAt: deliveredAt,
+      disputeDeadlineAt,
+    });
+    return { ...f.order, deliveryVerifiedAt: deliveredAt, disputeDeadlineAt };
+  }
+
   it('holds COD until the remittance is fully reconciled', async () => {
     const f = await fixture();
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await fund(f, 'EVIDENCE', 100000);
     await expect(service.settleOrder(f.order.id)).resolves.toBeNull();
     await fund(f, 'EVIDENCE', 130000);
@@ -124,7 +134,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   it('receipt is buyer-scoped, idempotent, and never releases early or changes the deadline', async () => {
     const f = await fixture(ms('1h'));
     await fund(f);
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await expect(
       service.confirmReceipt(randomUUID(), f.order.id),
     ).rejects.toThrow('Could not find any entity of type "Order"');
@@ -153,21 +163,10 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
     ).toBe(0);
   });
-  it('accepts evidenced delivery earlier than first pickup observation when polling first sees delivered', async () => {
-    const f = await fixture();
-    await f.db
-      .getRepository(Shipment)
-      .update(f.shipment.id, { pickedObservedAt: new Date() });
-    await expect(
-      service.verifyDelivery(adminId, f.order.id, f.verification),
-    ).resolves.toMatchObject({
-      deliveryVerifiedAt: new Date(f.verification.deliveredAt),
-    });
-  });
   it('releases the full net once under concurrent retries and exposes matching finance totals', async () => {
     const f = await fixture();
     await fund(f);
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await Promise.all([
       service.settleOrder(f.order.id),
       service.settleOrder(f.order.id),
@@ -184,7 +183,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   });
   it('unreceived and partial COD never release despite elapsed time', async () => {
     const f = await fixture();
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await f.db
       .getRepository(Shipment)
       .update(f.shipment.id, { providerStatus: 'delivering' });
@@ -205,7 +204,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   ])('blocks release for %s after funding', async (_name, changes) => {
     const f = await fixture();
     await fund(f);
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await f.db
       .getRepository(Order)
       .update(f.order.id, changes as Partial<Order>);
@@ -216,7 +215,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   });
   it('blocks unsafe carrier changes and altered funding snapshots', async () => {
     const f = await fixture();
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await f.db
       .getRepository(Shipment)
       .update(f.shipment.id, { reviewReason: 'CARRIER_DATA_MISMATCH' });
@@ -234,31 +233,6 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     expect(
       await f.db.getRepository(ShopSettlement).countBy({ orderId: f.order.id }),
     ).toBe(0);
-  });
-  it('verification rejects future dates and altered replays without moving the deadline', async () => {
-    const f = await fixture();
-    await expect(
-      service.verifyDelivery(adminId, f.order.id, {
-        ...f.verification,
-        deliveredAt: new Date(Date.now() + ms('1h')).toISOString(),
-      }),
-    ).rejects.toThrow('Delivery timestamp or carrier evidence requires review');
-    const first = await service.verifyDelivery(
-      adminId,
-      f.order.id,
-      f.verification,
-    );
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
-    await expect(
-      service.verifyDelivery(adminId, f.order.id, {
-        ...f.verification,
-        evidence: 'Changed',
-      }),
-    ).rejects.toThrow('Delivery verification is immutable; review required');
-    expect(
-      (await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }))
-        .disputeDeadlineAt,
-    ).toEqual(first.disputeDeadlineAt);
   });
   async function payosFixture(age = ms('73h')) {
     const f = await fixture(age);
@@ -298,7 +272,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
       paymentMethod: 'PAYOS',
     });
     await f.db.getRepository(Shipment).update(f.shipment.id, { codAmount: 0 });
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     return { ...f, payment };
   }
   it('holds verified PayOS gateway funds before 72h and releases later', async () => {
@@ -362,7 +336,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   it('releases COD funds into the shop balance', async () => {
     const f = await fixture();
     await fund(f, 'SIMULATION');
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await service.settleOrder(f.order.id);
     const finance = new ShopFinanceService(f.db);
     expect(await finance.view(f.shop.id, {})).toMatchObject({
@@ -373,7 +347,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   it('late receipt after automatic completion records acknowledgement without crediting again', async () => {
     const f = await fixture();
     await fund(f);
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await service.settleOrder(f.order.id);
     expect(
       (await service.confirmReceipt(f.buyer.id, f.order.id)).receiptConfirmedAt,
@@ -385,7 +359,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   it('rolls back release and completion together on a ledger write failure', async () => {
     const f = await fixture();
     await fund(f);
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await f.db.query(
       `ALTER TABLE shop_settlements ADD CONSTRAINT test_reject_settlement CHECK (amount < 0) NOT VALID`,
     );
@@ -415,7 +389,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
   it('worker skips historical settlements and reaches due orders beyond a blocked batch', async () => {
     const f = await fixture();
     await fund(f);
-    await service.verifyDelivery(adminId, f.order.id, f.verification);
+    await markVerified(f);
     await service.settleOrder(f.order.id);
     const workerService = new OrderSettlementService(
       f.db,
@@ -440,7 +414,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     );
     const target = await fixture();
     await fund(target);
-    await service.verifyDelivery(adminId, target.order.id, target.verification);
+    await markVerified(target);
     const scanner = new OrderSettlementService(
       f.db,
       new OrderFundingService(),
