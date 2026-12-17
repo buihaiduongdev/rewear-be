@@ -17,7 +17,7 @@ import { User } from '@/modules/user/entities';
 import { UserStatus } from '@/modules/user/enums';
 import { UserService } from '@/modules/user/user.service';
 
-import { AuthToken, RefreshToken } from './entities';
+import { AuthToken } from './entities';
 import { AuthProvider, AuthTokenType } from './enums';
 import {
   type ForgotPasswordInput,
@@ -38,8 +38,6 @@ export class AuthService {
     private readonly mailService: MailService,
     @InjectRepository(AuthToken)
     private readonly authTokenRepository: Repository<AuthToken>,
-    @InjectRepository(RefreshToken)
-    private readonly refreshTokenRepository: Repository<RefreshToken>,
   ) {}
 
   async register(input: RegisterInput): Promise<User> {
@@ -67,17 +65,18 @@ export class AuthService {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    return this.refreshTokenRepository.manager.transaction(async (manager) => {
-      const refreshRepository = manager.getRepository(RefreshToken);
-      const revokeResult = await refreshRepository.update(
+    return this.authTokenRepository.manager.transaction(async (manager) => {
+      const tokenRepository = manager.getRepository(AuthToken);
+      const revokeResult = await tokenRepository.update(
         {
           id: payload.tokenId,
           userId: payload.sub,
+          type: AuthTokenType.REFRESH,
           tokenHash: this.hashToken(rawToken),
-          revokedAt: IsNull(),
+          usedAt: IsNull(),
           expiresAt: MoreThan(new Date()),
         },
-        { revokedAt: new Date() },
+        { usedAt: new Date() },
       );
       if (revokeResult.affected !== 1) {
         throw new UnauthorizedException('Refresh token was revoked or expired');
@@ -89,14 +88,18 @@ export class AuthService {
       });
       if (!user) throw new UnauthorizedException('Account is inactive');
 
-      return this.issueTokenPair(user, refreshRepository);
+      return this.issueTokenPair(user, tokenRepository);
     });
   }
 
   async logout({ refreshToken: rawToken }: RefreshTokenInput) {
-    await this.refreshTokenRepository.update(
-      { tokenHash: this.hashToken(rawToken), revokedAt: IsNull() },
-      { revokedAt: new Date() },
+    await this.authTokenRepository.update(
+      {
+        tokenHash: this.hashToken(rawToken),
+        type: AuthTokenType.REFRESH,
+        usedAt: IsNull(),
+      },
+      { usedAt: new Date() },
     );
     return { message: 'Logged out successfully' };
   }
@@ -158,12 +161,14 @@ export class AuthService {
       AuthTokenType.RESET_PASSWORD,
       async (manager, token) => {
         await manager.getRepository(User).update(token.userId, { password });
-        await manager
-          .getRepository(RefreshToken)
-          .update(
-            { userId: token.userId, revokedAt: IsNull() },
-            { revokedAt: new Date() },
-          );
+        await manager.getRepository(AuthToken).update(
+          {
+            userId: token.userId,
+            type: AuthTokenType.REFRESH,
+            usedAt: IsNull(),
+          },
+          { usedAt: new Date() },
+        );
       },
     );
     return { message: 'Password reset successfully' };
@@ -171,7 +176,7 @@ export class AuthService {
 
   private async issueTokenPair(
     user: User,
-    refreshRepository = this.refreshTokenRepository,
+    tokenRepository = this.authTokenRepository,
   ) {
     const tokenId = randomUUID();
     const payload: JwtPayload = {
@@ -193,16 +198,17 @@ export class AuthService {
       ),
     ]);
 
-    await refreshRepository.save(
-      refreshRepository.create({
+    await tokenRepository.save(
+      tokenRepository.create({
         id: tokenId,
         userId: user.id,
+        type: AuthTokenType.REFRESH,
         tokenHash: this.hashToken(refreshToken),
         expiresAt: new Date(
           Date.now() +
             ms(this.configService.auth.refreshExpiresIn as StringValue),
         ),
-        revokedAt: null,
+        usedAt: null,
       }),
     );
     return {

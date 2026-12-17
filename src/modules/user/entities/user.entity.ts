@@ -1,8 +1,6 @@
-import { Column, Entity, Index, OneToMany } from 'typeorm';
+import { Column, Entity, Index } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
-import type { AuthToken } from '@/modules/auth/entities/auth-token.entity';
-import type { RefreshToken } from '@/modules/auth/entities/refresh-token.entity';
 import { AuthProvider } from '@/modules/auth/enums';
 
 import { UserRole, UserStatus } from '../enums';
@@ -31,10 +29,4 @@ export class User extends BaseEntity {
 
   @Column({ type: 'enum', enum: UserStatus, default: UserStatus.INACTIVE })
   status: UserStatus;
-
-  @OneToMany('RefreshToken', 'user')
-  refreshTokens: RefreshToken[];
-
-  @OneToMany('AuthToken', 'user')
-  authTokens: AuthToken[];
 }
