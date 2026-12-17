@@ -1803,4 +1803,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp đánh giá và chốt từng bảng nên xóa hay giữ lại (giữ nguyên tách bạch sổ cái và thanh quyết toán shop, giữ bằng chứng ảnh giao hàng của shipper trên vận đơn để không vỡ giao diện chi tiết đơn), phát hiện và yêu cầu sửa lỗi decorator dư trên controller đánh giá, đồng thời nghiệm thu diff và kiểm thử trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho giỏ hàng, xác thực, đánh giá, báo cáo, vận đơn, đơn hàng, khiếu nại và thưởng xu đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện còn sót decorator `@Get(':id/history')` trên hàm phản hồi đánh giá và ban đầu nhận định nhầm bảng xác minh giao hàng không lưu ảnh giao hàng của shipper; đã kiểm tra lại luồng webhook vận đơn và chuyển cột `deliveryEvidence` sang `shipments` trước khi chốt.
-- **Minh chứng:** Branch `refactor/drop-carts-table`, commit `7e3f4a5`.
+- **Minh chứng:** PR #132, branch `refactor/drop-carts-table`, commit `7e3f4a5`.
