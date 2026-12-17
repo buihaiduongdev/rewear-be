@@ -20,6 +20,7 @@ export class AuthToken extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true })
   usedAt: Date | null;
 
+  @Index()
   @Column('uuid')
   userId: string;
 

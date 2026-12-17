@@ -9,6 +9,7 @@ import {
   OneToOne,
 } from 'typeorm';
 
+import { nullableBigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import type { ShippingPackage } from '@/common/schemas/shipping-package.schema';
 import { Category } from '@/modules/category/entities';
@@ -58,7 +59,11 @@ export class Product extends BaseEntity {
   @Column({ type: 'varchar', length: 100, nullable: true })
   brand: string | null;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({
+    type: 'bigint',
+    nullable: true,
+    transformer: nullableBigintTransformer,
+  })
   @Check('CHK_products_price_non_negative', '"price" >= 0')
   price: number | null;
 

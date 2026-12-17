@@ -1,5 +1,6 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import { bigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import type {
   CheckoutAddress,
@@ -25,6 +26,7 @@ import type {
 @Index(['buyerId', 'createdAt'])
 @Index(['shopId', 'status', 'createdAt'])
 @Index(['status', 'sellerConfirmBy'])
+@Index(['status', 'id'])
 export class Order extends BaseEntity {
   @Column({
     type: 'varchar',
@@ -34,9 +36,10 @@ export class Order extends BaseEntity {
   })
   orderCode: string;
 
-  @Column({ type: 'integer', default: 0 })
+  @Column({ type: 'bigint', default: 0, transformer: bigintTransformer })
   coinDiscount: number;
 
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   walletDebitId: string | null;
 
@@ -56,6 +59,7 @@ export class Order extends BaseEntity {
   @Column('uuid')
   checkoutOrderId: string;
 
+  @Index()
   @Column({ type: 'uuid', nullable: true })
   paymentId: string | null;
 
@@ -100,13 +104,13 @@ export class Order extends BaseEntity {
   @Column({ type: 'varchar', length: 24 })
   status: OrderState;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   subtotal: number;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   shippingFee: number;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   total: number;
 
   @Column('jsonb')

@@ -1,5 +1,9 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import {
+  bigintTransformer,
+  nullableBigintTransformer,
+} from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Shop } from '@/modules/shop/entities';
 
@@ -16,6 +20,7 @@ export class CheckoutOrder extends BaseEntity {
   @JoinColumn({ name: 'checkoutId' })
   checkout: Checkout;
 
+  @Index()
   @Column('uuid')
   shopId: string;
 
@@ -29,11 +34,13 @@ export class CheckoutOrder extends BaseEntity {
   @Column('jsonb')
   items: CheckoutItem[];
 
-  @Column('bigint', {
-    transformer: { to: (v: number) => v, from: (v: string) => Number(v) },
-  })
+  @Column('bigint', { transformer: bigintTransformer })
   subtotal: number;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({
+    type: 'bigint',
+    nullable: true,
+    transformer: nullableBigintTransformer,
+  })
   shippingFee: number | null;
 }

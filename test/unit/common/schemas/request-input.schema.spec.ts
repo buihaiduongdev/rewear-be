@@ -101,6 +101,12 @@ describe('Request schema compatibility', () => {
     ).toBe(false);
     expect(
       createProductSchema.safeParse({ ...product, price: 2147483648 }).success,
+    ).toBe(true);
+    expect(
+      createProductSchema.safeParse({
+        ...product,
+        price: Number.MAX_SAFE_INTEGER + 1,
+      }).success,
     ).toBe(false);
     expect(
       createProductSchema.safeParse({ ...product, title: '   ' }).success,

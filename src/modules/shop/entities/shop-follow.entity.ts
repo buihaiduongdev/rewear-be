@@ -7,6 +7,7 @@ import { User } from '@/modules/user/entities';
 @Entity('shop_follows')
 @Index(['userId', 'shopId'], { unique: true })
 @Index(['userId', 'createdAt', 'id'])
+@Index(['shopId'])
 export class ShopFollow extends BaseEntity {
   @Column('uuid')
   userId: string;

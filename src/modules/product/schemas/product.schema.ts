@@ -1,5 +1,6 @@
 import z from 'zod';
 
+import { MAX_VND_AMOUNT } from '@/common/constants/money.constant';
 import { dateTimeSchema, paginatedSchema } from '@/common/schemas';
 import { measurementsSchema } from '@/common/schemas/measurements.schema';
 import { trimmedTextSchema, uuidSchema } from '@/common/schemas/request.schema';
@@ -34,7 +35,7 @@ export const createProductSchema = z.strictObject({
   size: optionalProductText(trimmedTextSchema.max(50)),
   color: optionalProductText(trimmedTextSchema.max(50)),
   brand: optionalProductText(trimmedTextSchema.max(100)),
-  price: z.number().int().min(0).max(2147483647).nullish(),
+  price: z.number().int().min(0).max(MAX_VND_AMOUNT).nullish(),
   measurements: measurementsSchema.optional(),
   shippingPackage: shippingPackageSchema.nullish(),
   repairs: optionalProductText(trimmedTextSchema.max(2000)),

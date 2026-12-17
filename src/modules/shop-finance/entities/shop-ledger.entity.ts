@@ -1,5 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import { bigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Order } from '@/modules/order/entities';
 import { Shop } from '@/modules/shop/entities';
@@ -32,7 +33,7 @@ export class ShopLedgerEntry extends BaseEntity {
   @Column({ type: 'varchar', length: 32 })
   type: ShopLedgerEntryType;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   amount: number;
 
   @Column({ type: 'uuid', nullable: true })
