@@ -52,14 +52,25 @@ export async function buildNotificationDrafts(
             SHOP_PERMISSIONS.ORDER_VIEW,
           )
         ).filter((id) => id !== payload.buyerId);
-        return [payload.buyerId, ...shopUsers].map((recipientId) => ({
-          recipientId,
-          type: EVENT_TYPES.ORDER_CREATED,
-          ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_CREATED],
-          entityType: 'order',
-          entityId: payload.orderId,
-          sendEmail: true,
-        }));
+        const drafts: TNotificationDraft[] = [
+          {
+            recipientId: payload.buyerId,
+            type: EVENT_TYPES.ORDER_CREATED,
+            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_CREATED],
+            entityType: 'order',
+            entityId: payload.orderId,
+            sendEmail: true,
+          },
+          ...shopUsers.map((recipientId) => ({
+            recipientId,
+            type: EVENT_TYPES.ORDER_CREATED,
+            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_CREATED],
+            entityType: 'seller_order',
+            entityId: payload.orderId,
+            sendEmail: true,
+          })),
+        ];
+        return drafts;
       })
       .with({ eventType: EVENT_TYPES.ORDER_UPDATED }, async ({ payload }) => {
         const isInitial = (
@@ -78,13 +89,22 @@ export async function buildNotificationDrafts(
             SHOP_PERMISSIONS.ORDER_VIEW,
           )
         ).filter((id) => id !== payload.buyerId);
-        return [payload.buyerId, ...shopUsers].map((recipientId) => ({
-          recipientId,
-          type: EVENT_TYPES.ORDER_UPDATED,
-          ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_UPDATED],
-          entityType: 'order',
-          entityId: payload.orderId,
-        }));
+        return [
+          {
+            recipientId: payload.buyerId,
+            type: EVENT_TYPES.ORDER_UPDATED,
+            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_UPDATED],
+            entityType: 'order',
+            entityId: payload.orderId,
+          },
+          ...shopUsers.map((recipientId) => ({
+            recipientId,
+            type: EVENT_TYPES.ORDER_UPDATED,
+            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_UPDATED],
+            entityType: 'seller_order',
+            entityId: payload.orderId,
+          })),
+        ];
       })
       .with(
         { eventType: EVENT_TYPES.SHOP_KYC_DECIDED },
@@ -170,7 +190,7 @@ export async function buildNotificationDrafts(
             recipientId: ownerId,
             type: EVENT_TYPES.DISPUTE_UPDATED,
             ...msg.seller,
-            entityType: 'order',
+            entityType: 'seller_dispute',
             entityId: payload.orderId,
             sendEmail: payload.sendEmail,
           });
