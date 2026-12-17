@@ -1742,3 +1742,15 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi, `pnpm test:unit` đạt 64/64 suites (390/390 tests), `pnpm seed:reset` chạy thành công kèm GHN.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #126, branch `feat/seed-staff-kyc-and-shop-trust`, commit `1fd94df`.
+
+### 2026-12-17 — Bổ sung index cho khóa ngoại còn thiếu và nâng các cột tiền tệ lên bigint
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Tối ưu tốc độ truy vấn theo khóa ngoại trên các bảng giao dịch/tài khoản, bổ sung index cho worker quyết toán đơn hàng, và nâng các cột tiền tệ từ `integer` lên `bigint` kèm giới hạn an toàn `Number.MAX_SAFE_INTEGER`.
+- **Prompt chính:** Rà soát thiết kế cơ sở dữ liệu hiện tại, bổ sung các index còn thiếu cho khóa ngoại và truy vấn quyết toán đơn hàng, đồng thời nâng các cột lưu tiền từ int sang bigint cùng hằng số giới hạn và unit test liên quan.
+- **Đầu ra AI được sử dụng:** Bổ sung transformer dùng chung cho cột `bigint`, cập nhật giới hạn `MAX_VND_AMOUNT`, thêm `@Index` cho các khóa ngoại hay truy vấn và nâng kiểu cột tiền tệ trên các entity liên quan cùng unit test kiểm tra biên giá trị.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát phạm vi chỉ sửa ở các entity/schema phù hợp, đồng bộ lại schema trên cơ sở dữ liệu cục bộ kèm chạy seed kiểm chứng toàn bộ.
+- **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, unit tests đạt 64/64 suites (390/390 tests), `pnpm seed:reset` đồng bộ schema và dữ liệu mẫu thành công.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện 2 unit test biên giá trị `int4` cũ (`2147483648`) không còn phù hợp sau khi nâng `bigint`, đã cập nhật lại theo `Number.MAX_SAFE_INTEGER + 1`.
+- **Minh chứng:** PR #TBD, branch `refactor/db-indexes-and-bigint`.
