@@ -236,12 +236,9 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     const coins = new CoinService(db);
     await db.transaction(async (manager) => {
       const now = new Date();
-      await coins.grantPurchaseReward(
-        manager,
-        buyer.id,
-        randomUUID(),
-        5000,
-        now,
+      await manager.save(
+        CoinAccount,
+        manager.create(CoinAccount, { userId: buyer.id, balance: 5000 }),
       );
       await coins.reserveCheckoutCoins(
         manager,
@@ -300,7 +297,7 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     ).toMatchObject({ balance: 225000 });
     expect(
       await db.getRepository(CoinAccount).findOneBy({ userId: buyer.id }),
-    ).toMatchObject({ balance: 5000, heldBalance: 0 });
+    ).toMatchObject({ balance: 5000 });
   });
 
   it('resumes the current checkout and keeps stock held until PayOS cancellation is verified', async () => {

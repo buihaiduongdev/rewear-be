@@ -570,12 +570,7 @@ export class PaymentService {
         now,
       },
     );
-    await this.coinService.consumeCheckoutCoins(
-      manager,
-      checkout.id,
-      createdOrders,
-      now,
-    );
+    await this.coinService.recordOrderDebits(manager, checkout, createdOrders);
     checkout.status = CHECKOUT_STATUS.COMPLETED;
     await manager.save(checkout);
     await clearCheckoutCartItems(manager, attempt.buyerId, expectedIds);

@@ -25,3 +25,8 @@
 - **Đẩy trạng thái đơn khi demo (vì GHN sandbox đóng trang shipper test):** Cho Admin/Swagger gọi thẳng vào cùng 1 hàm xử lý cập nhật trạng thái vận đơn (`picked` → `delivering` → `delivered` → `returned`), không tách nhánh thật/giả.
 - **Bỏ cơ chế `order_delivery_verifications` & màn Admin duyệt tay giờ giao** (tránh mở rộng theo hướng PR #103 / FE PR #55): chỉ cần lưu `deliveredAt` và tính hạn khiếu nại 72 giờ từ mốc đó (vẫn cho khiếu nại trong 72h sau khi buyer bấm `Completed`).
 - **Tạo vận đơn chiều trả (`Issue #105`):** Nếu triển khai thì chỉ cần 1 endpoint gọi GHN tạo vận đơn thẳng + giữ fallback dán mã tay khi lỗi; bỏ cơ chế phòng thủ recovery / chặn gắn mã khi trạng thái booking chưa rõ.
+
+## 6. Mở rộng tính năng AI (`AiInfrastructureService`)
+- **Cảnh báo lọc rác kiểm duyệt listing (Admin Moderation):** Khi seller gửi duyệt sản phẩm, chạy AI gắn cờ cảnh báo (lọt SĐT/link ngoài, mô tả mâu thuẫn tình trạng/lỗi, nghi hàng cấm/spam) vào mục cảnh báo để admin xem trước, **không tự động từ chối (reject)**.
+- **Tóm tắt hồ sơ khiếu nại cho Admin (`/admin` disputes):** Gom ghi chú mở case và chuỗi tin nhắn buyer–seller thành 3–4 gạch đầu dòng ngắn để admin nắm nhanh bối cảnh trước khi phán quyết.
+- **Tóm tắt đánh giá shop cho Buyer (`/shops/[id]`):** Tổng hợp 2–3 ý chính từ các review gần nhất của shop (chất lượng hàng, đóng gói, tốc độ giao) để người mua xem nhanh độ uy tín.

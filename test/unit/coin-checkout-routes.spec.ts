@@ -59,7 +59,7 @@ describe('coin checkout payment routes', () => {
     const manager = managerFor(row);
     const reserve = jest
       .spyOn(CoinService.prototype, 'reserveCheckoutCoins')
-      .mockResolvedValue([]);
+      .mockResolvedValue(undefined);
     const db = {
       transaction: (fn: (manager: unknown) => unknown) => fn(manager),
     };
@@ -90,7 +90,7 @@ describe('coin checkout payment routes', () => {
     );
     const reserve = jest
       .spyOn(CoinService.prototype, 'reserveCheckoutCoins')
-      .mockResolvedValue([]);
+      .mockResolvedValue(undefined);
     const db = {
       transaction: (fn: (manager: unknown) => unknown) => fn(manager),
     };

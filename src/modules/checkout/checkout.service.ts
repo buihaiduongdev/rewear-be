@@ -470,7 +470,7 @@ export class CheckoutService {
       { reservationId: checkout.id, status: ProductStatus.HELD },
       { status: ProductStatus.ACTIVE, heldUntil: null, reservationId: null },
     );
-    await this.coinService.releaseCheckoutCoins(manager, checkout.id);
+    await this.coinService.releaseCheckoutCoins(manager, checkout);
     checkout.status = status;
     await manager.save(checkout);
   }

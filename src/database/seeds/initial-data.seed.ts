@@ -467,7 +467,6 @@ export async function runInitialDataSeed(manager: EntityManager) {
         coinAccountRepo.create({
           userId: account.id,
           balance: 50_000,
-          heldBalance: 0,
         }),
       );
     }

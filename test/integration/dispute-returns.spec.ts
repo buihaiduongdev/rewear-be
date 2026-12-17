@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { ServiceUnavailableException } from '@nestjs/common';
 
 import { ShippingService } from '@/infrastructure/shipping';
-import { CoinAccount, CoinOrderDebit } from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
@@ -257,7 +258,8 @@ describe('Dispute return shipment tracking and wallet refund (PostgreSQL)', () =
         await f.db
           .getRepository(Shipment)
           .update(f.shipment.id, { codAmount: f.order.total - coinDiscount });
-        await f.db.getRepository(CoinOrderDebit).save({
+        await f.db.getRepository(CoinTransaction).save({
+          type: COIN_TRANSACTION_TYPE.DEBIT,
           orderId: f.order.id,
           buyerId: f.buyer.id,
           amount: coinDiscount,

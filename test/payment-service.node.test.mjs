@@ -21,7 +21,7 @@ class WalletTransaction {}
 class Order {}
 class OrderEvent {}
 class CoinService {
-  async consumeCheckoutCoins(_manager, _checkoutId, orders) {
+  async recordOrderDebits(_manager, _checkout, orders) {
     assert.equal(
       orders.reduce((sum, order) => sum + (order.coinDiscount ?? 0), 0),
       0,

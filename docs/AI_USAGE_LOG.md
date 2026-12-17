@@ -1778,3 +1778,16 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (0 lỗi), `pnpm test:unit` (64/64 suites, 389/389 tests pass), và các suite integration liên quan đến ví, thanh toán, đơn hàng, đánh giá, khiếu nại trên PostgreSQL test.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI gộp cả phần Coin và tạo nhánh từ PR khác; đã yêu cầu revert phần Coin, bỏ file migration và rebase lại thẳng lên `main`.
 - **Minh chứng:** PR #130, branch `refactor/consolidate-wallet-coin-rating-tables`, commit `36cbffb`.
+
+
+### 2026-12-17 — Thu gọn phân hệ xu về hai bảng tài khoản và sổ cái giao dịch
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Thu gọn phân hệ xu thưởng từ 4 bảng xuống 2 bảng (`coin_accounts` và `coin_transactions`) cho đồng nhất với mô hình sổ cái của ví, bỏ bảng tạm giữ xu và các cột dư thừa từ cơ chế thu hồi xu cũ.
+- **Prompt chính:** Thu gọn phân hệ xu thưởng xuống còn 2 bảng tài khoản xu và sổ cái giao dịch xu (`DEBIT`, `REWARD`, `REFUND`), bỏ bảng tạm giữ xu và các cột `heldBalance`, `entitlement`, `recoveredAmount`, dùng trực tiếp khóa bản ghi checkout kết hợp ràng buộc duy nhất theo đơn hàng để chống ghi trùng, cập nhật toàn bộ service và kiểm thử liên quan rồi mở PR.
+- **Đầu ra AI được sử dụng:** Xoá 3 bảng cũ (`coin_reservations`, `coin_order_debits`, `coin_purchase_rewards`) và tạo bảng sổ cái `coin_transactions` có chỉ mục duy nhất theo cặp đơn hàng–loại giao dịch và chỉ mục tra cứu lịch sử; bỏ `heldBalance` và nâng số dư xu lên kiểu `bigint`; chuyển luồng giữ/nhả xu theo `checkout.coinDiscount` và gộp bước ghi nhận trừ xu đơn hàng cho cả PayOS, Ví và COD về một hàm chung kèm đối chiếu tổng chiết khấu và người mua; dọn gọn schema API và cập nhật các bộ kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Phản biện kiến trúc bỏ bảng tạm giữ xu và các cột tàn dư, tự review diff phát hiện và yêu cầu bổ sung kiểm tra bắt buộc trạng thái `HELD` khi hoàn xu checkout, khôi phục bước đối chiếu tổng xu đơn hàng với checkout, gộp hai hàm trừ xu trùng lặp và tối ưu chỉ mục lịch sử trước khi mở PR.
+- **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (390/390 tests), 9 bộ integration test liên quan đến xu, thanh toán, COD, ví, tranh chấp và seed đều pass, `pnpm seed:reset` pass.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Lần đầu còn bỏ lỏng kiểm tra `checkout.status` khi hoàn xu checkout, bỏ mất bước đối chiếu tổng chiết khấu xu của đơn hàng với checkout và để trùng hai hàm trừ xu; đã yêu cầu sửa đủ 4 điểm review và chạy lại kiểm thử pass trước khi push.
+- **Minh chứng:** PR #131, branch `refactor/consolidate-coin-transactions`, commit `92121d8`.
