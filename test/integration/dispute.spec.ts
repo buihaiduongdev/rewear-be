@@ -83,7 +83,6 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
       sellerConfirmBy: new Date(),
       deliveryObservedAt: deliveredAt,
       disputeDeadlineAt: deadline,
-      receiptConfirmedAt: new Date(),
       address: {},
       items: [
         {

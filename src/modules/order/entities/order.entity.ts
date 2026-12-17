@@ -14,7 +14,6 @@ import {
   ORDER_POLICY,
 } from '../constants/order.constant';
 import type {
-  OrderCancellationReason,
   OrderCancelState,
   OrderPaymentMethod,
   OrderState,
@@ -46,9 +45,6 @@ export class Order extends BaseEntity {
   @ManyToOne(() => WalletTransaction, { onDelete: 'RESTRICT', nullable: true })
   @JoinColumn({ name: 'walletDebitId' })
   walletDebit: WalletTransaction | null;
-
-  @Column({ type: 'timestamptz', nullable: true })
-  receiptConfirmedAt: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   disputeDeadlineAt: Date | null;
@@ -121,15 +117,6 @@ export class Order extends BaseEntity {
 
   @Column('timestamptz')
   sellerConfirmBy: Date;
-
-  @Column({ type: 'timestamptz', nullable: true })
-  cancelledAt: Date | null;
-
-  @Column({ type: 'varchar', length: 30, nullable: true })
-  cancellationReason: OrderCancellationReason | null;
-
-  @Column({ type: 'varchar', length: 1000, nullable: true })
-  cancellationNote: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   expiryRetryAt: Date | null;

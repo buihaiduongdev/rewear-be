@@ -85,3 +85,73 @@ export const orderSchema = z.object({
     .optional(),
 });
 export const orderListSchema = z.array(orderSchema);
+
+const CANCELLATION_REASON_BY_ACTION: Record<string, OrderCancellationReason> = {
+  [ORDER_EVENT_ACTION.BUYER_CANCELLED]:
+    ORDER_CANCELLATION_REASON.BUYER_CANCELLED,
+  [ORDER_EVENT_ACTION.CANCEL_APPROVED]:
+    ORDER_CANCELLATION_REASON.BUYER_CANCEL_APPROVED,
+  [ORDER_EVENT_ACTION.REJECTED]: ORDER_CANCELLATION_REASON.SELLER_REJECTED,
+  [ORDER_EVENT_ACTION.EXPIRED]:
+    ORDER_CANCELLATION_REASON.SELLER_CONFIRM_TIMEOUT,
+  [ORDER_EVENT_ACTION.RETURN_INSPECTED]:
+    ORDER_CANCELLATION_REASON.CARRIER_RETURNED,
+};
+
+export const HYDRATE_ORDER_EVENT_ACTIONS = [
+  ORDER_EVENT_ACTION.RECEIPT_CONFIRMED,
+  ...Object.keys(CANCELLATION_REASON_BY_ACTION),
+] as const;
+
+export type OrderEventDerivedFields = {
+  cancelledAt: Date | null;
+  cancellationReason: OrderCancellationReason | null;
+  cancellationNote: string | null;
+  receiptConfirmedAt: Date | null;
+};
+
+export function deriveOrderEventFields(
+  events: readonly { action: string; reason: string | null; createdAt: Date }[],
+): OrderEventDerivedFields {
+  let cancelledAt: Date | null = null;
+  let cancellationReason: OrderCancellationReason | null = null;
+  let cancellationNote: string | null = null;
+  let receiptConfirmedAt: Date | null = null;
+
+  for (const event of events) {
+    if (
+      event.action === ORDER_EVENT_ACTION.RECEIPT_CONFIRMED &&
+      !receiptConfirmedAt
+    ) {
+      receiptConfirmedAt = event.createdAt;
+    }
+    const mappedReason = CANCELLATION_REASON_BY_ACTION[event.action];
+    if (mappedReason && !cancelledAt) {
+      cancelledAt = event.createdAt;
+      cancellationReason = mappedReason;
+      cancellationNote = event.reason ?? null;
+    }
+  }
+
+  return {
+    cancelledAt,
+    cancellationReason,
+    cancellationNote,
+    receiptConfirmedAt,
+  };
+}
+
+export function toOrderResponse<
+  TOrder extends object,
+  TExtra extends object = Record<string, never>,
+>(
+  order: TOrder,
+  events: readonly { action: string; reason: string | null; createdAt: Date }[],
+  extra?: TExtra,
+) {
+  return {
+    ...order,
+    ...deriveOrderEventFields(events),
+    ...extra,
+  };
+}

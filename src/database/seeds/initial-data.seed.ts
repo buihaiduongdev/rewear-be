@@ -37,7 +37,6 @@ import { Media, ProductMedia } from '@/modules/media/entities';
 import { MediaRole } from '@/modules/media/enums';
 import { ProductModeration } from '@/modules/moderation/entities';
 import {
-  ORDER_CANCELLATION_REASON,
   ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
   ORDER_POLICY,
@@ -856,19 +855,26 @@ export async function seedBuyerOrders(
       items,
     });
     const ts = new Date(Date.now() - (extraIndex + 2) * 86_400_000);
-    await manager.getRepository(Order).update(
-      order.id,
-      isCancelled
-        ? {
-            cancelledAt: ts,
-            cancellationReason: ORDER_CANCELLATION_REASON.BUYER_CANCELLED,
-            cancellationNote: 'Buyer changed their mind',
-          }
-        : {
-            deliveryObservedAt: ts,
-            receiptConfirmedAt: ts,
-          },
-    );
+    if (isCancelled) {
+      await manager.getRepository(OrderEvent).save({
+        orderId: order.id,
+        action: ORDER_EVENT_ACTION.BUYER_CANCELLED,
+        actorId: buyer.id,
+        reason: 'Buyer changed their mind',
+        createdAt: ts,
+      });
+    } else {
+      await manager.getRepository(Order).update(order.id, {
+        deliveryObservedAt: ts,
+      });
+      await manager.getRepository(OrderEvent).save({
+        orderId: order.id,
+        action: ORDER_EVENT_ACTION.RECEIPT_CONFIRMED,
+        actorId: buyer.id,
+        reason: null,
+        createdAt: ts,
+      });
+    }
     if (!isCancelled && product.shippingPackage) {
       await manager.getRepository(Shipment).save({
         orderId: order.id,

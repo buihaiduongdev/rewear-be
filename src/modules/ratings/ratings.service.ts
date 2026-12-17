@@ -14,7 +14,11 @@ import { AuthorizationService } from '@/modules/authorization/authorization.serv
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
-import { Order } from '@/modules/order/entities';
+import { Order, OrderEvent } from '@/modules/order/entities';
+import {
+  HYDRATE_ORDER_EVENT_ACTIONS,
+  toOrderResponse,
+} from '@/modules/order/schemas/order.schema';
 import {
   SHIPMENT_STATE,
   UNSAFE_CARRIER_REVIEW_REASONS,
@@ -127,8 +131,13 @@ export class RatingsService {
     now: Date,
   ) {
     await this.assertActiveUser(manager, buyerId);
-    const order = await manager.findOneBy(Order, { id: orderId, buyerId });
-    if (!order) throw new NotFoundException('Order not found');
+    const rawOrder = await manager.findOneBy(Order, { id: orderId, buyerId });
+    if (!rawOrder) throw new NotFoundException('Order not found');
+    const events = await manager.find(OrderEvent, {
+      where: { orderId, action: In([...HYDRATE_ORDER_EVENT_ACTIONS]) },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    const order = toOrderResponse(rawOrder, events);
     if (hasDeliveryProof(order, now)) return { eligible: true, order };
 
     const observed = order.deliveryObservedAt;
@@ -252,10 +261,18 @@ export class RatingsService {
     if (!eligible)
       throw new ForbiddenException('Verified delivery required to rate Shop');
     return this.db.transaction(async (manager) => {
-      const order = await manager.findOneOrFail(Order, {
+      const rawOrder = await manager.findOneOrFail(Order, {
         where: { id: value.orderId, buyerId },
         lock: { mode: 'pessimistic_read' },
       });
+      const events = await manager.find(OrderEvent, {
+        where: {
+          orderId: rawOrder.id,
+          action: In([...HYDRATE_ORDER_EVENT_ACTIONS]),
+        },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      });
+      const order = toOrderResponse(rawOrder, events);
       if (
         !order.deliveryObservedAt ||
         (order.cancelledAt && order.cancelledAt <= order.deliveryObservedAt)

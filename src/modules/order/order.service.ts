@@ -33,7 +33,13 @@ import {
 } from './constants/order.constant';
 import { Order, OrderEvent } from './entities';
 import { recordOrderEvent } from './order-event.helper';
-import type { OrderListInput, RejectOrderInput } from './schemas/order.schema';
+import {
+  HYDRATE_ORDER_EVENT_ACTIONS,
+  type OrderCancellationReason,
+  type OrderListInput,
+  type RejectOrderInput,
+  toOrderResponse,
+} from './schemas/order.schema';
 
 export async function assertShopOrderManager(
   manager: EntityManager,
@@ -100,18 +106,32 @@ export class OrderService {
     });
     if (orders.length === 0) return [];
     const orderIds = orders.map((order) => order.id);
-    const shipments = await manager.find(Shipment, {
-      where: { orderId: In(orderIds) },
-      select: { orderId: true, orderCode: true, deliveryEvidence: true },
-    });
+    const [shipments, events] = await Promise.all([
+      manager.find(Shipment, {
+        where: { orderId: In(orderIds) },
+        select: { orderId: true, orderCode: true, deliveryEvidence: true },
+      }),
+      manager.find(OrderEvent, {
+        where: {
+          orderId: In(orderIds),
+          action: In([...HYDRATE_ORDER_EVENT_ACTIONS]),
+        },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      }),
+    ]);
     const shipmentByOrderId = new Map(shipments.map((s) => [s.orderId, s]));
+    const eventsByOrderId = new Map<string, OrderEvent[]>();
+    for (const event of events) {
+      const list = eventsByOrderId.get(event.orderId);
+      if (list) list.push(event);
+      else eventsByOrderId.set(event.orderId, [event]);
+    }
     return orders.map((order) => {
       const shipment = shipmentByOrderId.get(order.id);
-      return {
-        ...order,
+      return toOrderResponse(order, eventsByOrderId.get(order.id) ?? [], {
         trackingCode: shipment?.orderCode ?? null,
         deliveryEvidence: shipment?.deliveryEvidence ?? null,
-      };
+      });
     });
   }
 
@@ -334,6 +354,7 @@ export class OrderService {
     now: Date,
     sellable = true,
     actorId: string | null = null,
+    note: string | null = null,
   ) {
     const shipment = await manager.findOne(Shipment, {
       where: { orderId: order.id },
@@ -354,8 +375,6 @@ export class OrderService {
     await this.coinService.releaseOrderCoins(manager, order);
     await this.releaseStock(manager, order, sellable);
     order.status = ORDER_STATUS.CANCELLED;
-    order.cancelledAt = now;
-    order.cancellationReason = ORDER_CANCELLATION_REASON.CARRIER_RETURNED;
     order.cancelState = ORDER_CANCEL_STATE.CLOSED;
     shipment.reviewReason = null;
     shipment.nextQueryAt = null;
@@ -364,9 +383,9 @@ export class OrderService {
     await recordOrderEvent(manager, this.outboxService, {
       orderId: order.id,
       order,
-      action: ORDER_EVENT_ACTION.CANCEL_APPROVED,
+      action: ORDER_EVENT_ACTION.RETURN_INSPECTED,
       actorId,
-      reason: order.cancellationNote ?? 'Returned by carrier',
+      reason: note ?? 'Returned by carrier',
       now,
     });
   }
@@ -375,7 +394,7 @@ export class OrderService {
     manager: EntityManager,
     order: Order,
     now: Date,
-    reason: NonNullable<Order['cancellationReason']>,
+    reason: OrderCancellationReason,
     actorId: string | null,
     note: string | null,
   ) {
@@ -384,9 +403,6 @@ export class OrderService {
     else await this.coinService.releaseOrderCoins(manager, order);
     await this.releaseStock(manager, order);
     order.status = ORDER_STATUS.CANCELLED;
-    order.cancelledAt = now;
-    order.cancellationReason = reason;
-    order.cancellationNote = note;
     await manager.save(order);
     await recordOrderEvent(manager, this.outboxService, {
       orderId: order.id,
@@ -567,14 +583,13 @@ export class OrderService {
         select: { orderCode: true, deliveryEvidence: true },
       }),
     ]);
-    return {
-      ...order,
+    return toOrderResponse(order, events, {
       events,
       trackingCode: shipment?.orderCode ?? null,
       deliveryEvidence: shipment?.deliveryEvidence ?? null,
       walletRefund: credit
         ? { id: credit.id, amount: credit.amount, creditedAt: credit.createdAt }
         : null,
-    };
+    });
   }
 }

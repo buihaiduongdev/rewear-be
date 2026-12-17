@@ -12,13 +12,17 @@ import {
   createOrdersFromSnapshots,
 } from '@/modules/order/checkout-order-creation.helper';
 import {
-  ORDER_CANCELLATION_REASON,
+  ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import { Order } from '@/modules/order/entities';
+import { Order, OrderEvent } from '@/modules/order/entities';
 import { assertOrderPlacementLimits } from '@/modules/order/order-placement-limits';
 import { OrderService } from '@/modules/order/order.service';
+import {
+  HYDRATE_ORDER_EVENT_ACTIONS,
+  toOrderResponse,
+} from '@/modules/order/schemas/order.schema';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
 import { PaymentAttempt } from '@/modules/payment/entities';
 import { PaymentPricing } from '@/modules/payment/payment.pricing';
@@ -166,20 +170,29 @@ export class CodService {
         where: { orderId },
         lock: { mode: 'pessimistic_write' },
       });
+      const events = await manager.find(OrderEvent, {
+        where: {
+          orderId,
+          action: In([...HYDRATE_ORDER_EVENT_ACTIONS]),
+        },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      });
       if (
         order.status === ORDER_STATUS.CANCELLED &&
-        order.cancellationReason === ORDER_CANCELLATION_REASON.CARRIER_RETURNED
+        events.some(
+          (event) => event.action === ORDER_EVENT_ACTION.RETURN_INSPECTED,
+        )
       ) {
-        return order;
+        return toOrderResponse(order, events);
       }
       const now = new Date();
-      order.cancellationNote = data.reason;
       await this.orderService.releaseCodReturnedVerified(
         manager,
         order,
         now,
         data.sellable,
         adminId,
+        data.reason,
       );
       if (data.fault === COD_FAULT_PARTY.SELLER) {
         await this.shopFinanceService.recordCodShippingDebit(
@@ -189,7 +202,14 @@ export class CodService {
           adminId,
         );
       }
-      return order;
+      return toOrderResponse(order, [
+        ...events,
+        {
+          action: ORDER_EVENT_ACTION.RETURN_INSPECTED,
+          reason: data.reason,
+          createdAt: now,
+        },
+      ]);
     });
   }
 
