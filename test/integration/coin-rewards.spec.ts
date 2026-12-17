@@ -4,7 +4,8 @@ import ms from 'ms';
 
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
-import { CoinAccount, CoinPurchaseReward } from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import { refundFunding } from '@/modules/dispute/dispute-refund.service';
 import { DisputeDecision } from '@/modules/dispute/entities/dispute-decision.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
@@ -42,17 +43,19 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
           id: randomUUID(),
           buyerId: f.buyer.id,
           expiresAt: new Date(now.getTime() + ms('10m')),
+          coinDiscount: 0,
           subtotal: f.order.subtotal,
         };
-        await coins.grantPurchaseReward(
-          manager,
-          f.buyer.id,
-          randomUUID(),
-          discount,
-          now,
+        await manager.save(
+          CoinAccount,
+          manager.create(CoinAccount, {
+            userId: f.buyer.id,
+            balance: discount,
+          }),
         );
         await coins.reserveCheckoutCoins(manager, checkout, discount, now);
-        await coins.commitCodCoins(manager, checkout.id, [f.order], now);
+        checkout.coinDiscount = discount;
+        await coins.recordOrderDebits(manager, checkout, [f.order]);
       });
     }
     await db
@@ -95,7 +98,7 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
   it('burns COD coins on collection and funds gross seller value using net cash plus proved subsidy', async () => {
     const f = await fixture(10000);
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
-      entitlement: 450,
+      amount: 450,
     });
     const order = await f.db
       .getRepository(Order)
@@ -116,12 +119,12 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       f.service.evaluate(f.order.id),
       f.service.evaluate(f.order.id),
     ]);
-    const reward = await f.db
-      .getRepository(CoinPurchaseReward)
-      .findOneByOrFail({ orderId: f.order.id });
+    const reward = await f.db.getRepository(CoinTransaction).findOneByOrFail({
+      orderId: f.order.id,
+      type: COIN_TRANSACTION_TYPE.REWARD,
+    });
     expect(reward).toMatchObject({
-      grantedAmount: 500,
-      entitlement: 500,
+      amount: 500,
     });
     expect(
       await f.db
@@ -129,9 +132,10 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
         .findOneByOrFail({ userId: f.buyer.id }),
     ).toMatchObject({ balance: 500 });
     expect(
-      await f.db
-        .getRepository(CoinPurchaseReward)
-        .countBy({ orderId: f.order.id }),
+      await f.db.getRepository(CoinTransaction).countBy({
+        orderId: f.order.id,
+        type: COIN_TRANSACTION_TYPE.REWARD,
+      }),
     ).toBe(1);
   });
 
@@ -141,7 +145,7 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     expect(await f.service.evaluate(f.order.id)).toBeNull();
     await f.db.getRepository(Order).update(f.order.id, { status: 'completed' });
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
-      entitlement: 500,
+      amount: 500,
     });
     expect(
       await f.db
@@ -168,7 +172,7 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       status: 'RESOLVED_NO_REFUND',
     });
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
-      grantedAmount: 500,
+      amount: 500,
     });
   });
 
@@ -202,14 +206,10 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     });
 
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
-      grantedAmount: 300,
-      entitlement: 300,
-      recoveredAmount: 0,
+      amount: 300,
     });
     expect(await f.service.evaluate(f.order.id)).toMatchObject({
-      grantedAmount: 300,
-      entitlement: 300,
-      recoveredAmount: 0,
+      amount: 300,
     });
     expect(
       await f.db

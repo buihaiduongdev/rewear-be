@@ -129,7 +129,7 @@ export class WalletService {
     );
     account.balance = balance;
     await manager.save(account);
-    await restoreSpentCoins(manager, order.buyerId, coinAmount);
+    await restoreSpentCoins(manager, order.buyerId, coinAmount, order.id);
     return credit;
   }
 

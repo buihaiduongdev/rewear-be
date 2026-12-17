@@ -1,8 +1,11 @@
-export const COIN_RESERVATION_STATE = {
-  HELD: 'HELD',
-  COD: 'COD',
-  RELEASED: 'RELEASED',
+export const COIN_TRANSACTION_TYPE = {
+  DEBIT: 'DEBIT',
+  REWARD: 'REWARD',
+  REFUND: 'REFUND',
 } as const;
+
+export type CoinTransactionType =
+  (typeof COIN_TRANSACTION_TYPE)[keyof typeof COIN_TRANSACTION_TYPE];
 
 export const COIN_POLICY = {
   SUBTOTAL_LIMIT_DIVISOR: 10,

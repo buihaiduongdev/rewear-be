@@ -5,10 +5,7 @@ import { EntityManager, Not } from 'typeorm';
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
 import { SHOP_LEDGER_TYPE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import { reconciliationMoneySchema } from '@/modules/cod/schemas/cod-reconciliation.schema';
-import {
-  consumeOrderCoins,
-  verifiedOrderCoinDebit,
-} from '@/modules/coins/coin.service';
+import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { verifiedPayosCapture } from '@/modules/payment/payment-capture.helper';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
@@ -111,12 +108,6 @@ async function resolveCodCredit(
   sellerNet: number,
 ) {
   if (!order.deliveryObservedAt) return null;
-  if (
-    (order.coinDiscount ?? 0) > 0 &&
-    manager.queryRunner?.isTransactionActive
-  ) {
-    await consumeOrderCoins(manager, order, new Date());
-  }
   if (!(await verifiedOrderCoinDebit(manager, order))) {
     return null;
   }

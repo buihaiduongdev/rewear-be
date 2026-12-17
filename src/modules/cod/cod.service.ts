@@ -144,7 +144,7 @@ export class CodService {
         snapshots,
         now,
       );
-      await this.coinService.commitCodCoins(manager, checkout.id, orders, now);
+      await this.coinService.recordOrderDebits(manager, checkout, orders);
       checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);
       await clearCheckoutCartItems(manager, buyerId, ids);

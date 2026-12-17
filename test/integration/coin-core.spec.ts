@@ -2,19 +2,16 @@ import { randomUUID } from 'node:crypto';
 
 import {
   CoinService,
-  consumeOrderCoins,
   verifiedOrderCoinDebit,
 } from '@/modules/coins/coin.service';
-import {
-  CoinAccount,
-  CoinOrderDebit,
-  CoinReservation,
-} from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import type { Order } from '@/modules/order/entities';
 
+import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase, TestDatabase } from '../support/database';
 
-describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () => {
+describe('Coin account, checkout holds, and reward transactions (PostgreSQL)', () => {
   let database: TestDatabase;
   let coins: CoinService;
   const now = new Date('2026-11-21T00:00:00Z');
@@ -26,20 +23,23 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
 
   afterAll(async () => database?.destroy());
 
-  async function grant(buyerId: string, amount = 100) {
+  async function grant(buyerId: string, orderId: string, amount = 100) {
     return database.dataSource.transaction((manager) =>
-      coins.grantPurchaseReward(manager, buyerId, randomUUID(), amount, now),
+      coins.grantPurchaseReward(manager, buyerId, orderId, amount),
     );
   }
 
-  it('enforces 10% cap, preserves checkout deadline, and burns once with order debit proof', async () => {
-    const buyerId = randomUUID();
+  it('enforces 10% cap, deducts balance on selection, and records DEBIT once', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    const rewardSource = await adjudicationFixture(database.dataSource);
+    const buyerId = f.buyer.id;
     const checkoutId = randomUUID();
 
     const checkout = {
       id: checkoutId,
       buyerId,
       expiresAt: new Date(now.getTime() + 600_000),
+      coinDiscount: 0,
       subtotal: 1000,
     };
 
@@ -49,7 +49,7 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
       ),
     ).rejects.toThrow('Insufficient');
 
-    await grant(buyerId, 200);
+    await grant(buyerId, rewardSource.order.id, 200);
 
     await expect(
       database.dataSource.transaction((manager) =>
@@ -60,16 +60,17 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     await database.dataSource.transaction((manager) =>
       coins.reserveCheckoutCoins(manager, checkout, 50, now),
     );
+    checkout.coinDiscount = 50;
 
     const order = {
-      id: randomUUID(),
+      id: f.order.id,
       buyerId,
       coinDiscount: 50,
     } as Order;
 
     await database.dataSource.transaction(async (manager) => {
-      await coins.consumeCheckoutCoins(manager, checkout.id, [order], now);
-      await coins.consumeCheckoutCoins(manager, checkout.id, [order], now);
+      await coins.recordOrderDebits(manager, checkout, [order]);
+      await coins.recordOrderDebits(manager, checkout, [order]);
       expect(await verifiedOrderCoinDebit(manager, order)).toBe(true);
     });
 
@@ -79,29 +80,26 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
       }),
     ).toMatchObject({
       balance: 150,
-      heldBalance: 0,
     });
     expect(
-      await database.dataSource.manager.countBy(CoinOrderDebit, {
+      await database.dataSource.manager.countBy(CoinTransaction, {
         orderId: order.id,
+        type: COIN_TRANSACTION_TYPE.DEBIT,
       }),
     ).toBe(1);
-    expect(
-      await database.dataSource.manager.countBy(CoinReservation, {
-        checkoutId: checkout.id,
-      }),
-    ).toBe(0);
   });
 
-  it('serializes concurrent grantPurchaseReward and concurrent consumeOrderCoins idempotently', async () => {
-    const buyerId = randomUUID();
-    const rewardOrderId = randomUUID();
+  it('serializes concurrent grantPurchaseReward and concurrent commitCodCoins idempotently', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    const rewardSource = await adjudicationFixture(database.dataSource);
+    const buyerId = f.buyer.id;
+    const rewardOrderId = rewardSource.order.id;
     const [r1, r2] = await Promise.all([
       database.dataSource.transaction((manager) =>
-        coins.grantPurchaseReward(manager, buyerId, rewardOrderId, 200, now),
+        coins.grantPurchaseReward(manager, buyerId, rewardOrderId, 200),
       ),
       database.dataSource.transaction((manager) =>
-        coins.grantPurchaseReward(manager, buyerId, rewardOrderId, 200, now),
+        coins.grantPurchaseReward(manager, buyerId, rewardOrderId, 200),
       ),
     ]);
     expect(r1.id).toBe(r2.id);
@@ -109,41 +107,44 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     const checkout = {
       id: randomUUID(),
       buyerId,
+      coinDiscount: 0,
       subtotal: 2000,
       expiresAt: new Date(now.getTime() + 600_000),
     };
     const codOrder = {
-      id: randomUUID(),
+      id: f.order.id,
       buyerId,
       coinDiscount: 200,
     };
     await database.dataSource.transaction(async (manager) => {
       await coins.reserveCheckoutCoins(manager, checkout, 200, now);
-      await coins.commitCodCoins(manager, checkout.id, [codOrder], now);
+      checkout.coinDiscount = 200;
+      await coins.recordOrderDebits(manager, checkout, [codOrder]);
+      await coins.recordOrderDebits(manager, checkout, [codOrder]);
     });
 
-    const [d1, d2] = await Promise.all([
-      database.dataSource.transaction((manager) =>
-        consumeOrderCoins(manager, codOrder, now),
-      ),
-      database.dataSource.transaction((manager) =>
-        consumeOrderCoins(manager, codOrder, now),
-      ),
-    ]);
-    expect(d1?.id).toBe(d2?.id);
+    expect(
+      await database.dataSource.manager.countBy(CoinTransaction, {
+        orderId: codOrder.id,
+        type: COIN_TRANSACTION_TYPE.DEBIT,
+      }),
+    ).toBe(1);
     expect(
       await database.dataSource.manager.findOneByOrFail(CoinAccount, {
         userId: buyerId,
       }),
-    ).toMatchObject({ balance: 0, heldBalance: 0 });
+    ).toMatchObject({ balance: 0 });
   });
 
-  it('updates checkout holds cleanly on re-selection and restores balance on release', async () => {
-    const buyerId = randomUUID();
-    await grant(buyerId, 100);
+  it('updates checkout delta cleanly on re-selection and restores balance on release', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    const buyerId = f.buyer.id;
+    await grant(buyerId, f.order.id, 100);
     const checkout = {
       id: randomUUID(),
       buyerId,
+      coinDiscount: 0,
+      status: 'HELD',
       subtotal: 1000,
       expiresAt: new Date(now.getTime() + 600_000),
     };
@@ -151,53 +152,58 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
     await database.dataSource.transaction((manager) =>
       coins.reserveCheckoutCoins(manager, checkout, 30, now),
     );
+    checkout.coinDiscount = 30;
     await database.dataSource.transaction((manager) =>
       coins.reserveCheckoutCoins(manager, checkout, 60, now),
     );
+    checkout.coinDiscount = 60;
 
-    const held = await database.dataSource.manager.findBy(CoinReservation, {
-      checkoutId: checkout.id,
-      state: 'HELD',
-    });
-    expect(held).toHaveLength(1);
-    expect(held[0].amount).toBe(60);
-    expect(held[0].expiresAt?.getTime()).toBe(checkout.expiresAt.getTime());
+    expect(
+      await database.dataSource.manager.findOneByOrFail(CoinAccount, {
+        userId: buyerId,
+      }),
+    ).toMatchObject({ balance: 40 });
 
     await database.dataSource.transaction((manager) =>
-      coins.releaseCheckoutCoins(manager, checkout.id),
+      coins.releaseCheckoutCoins(manager, checkout),
     );
     expect(
       await database.dataSource.manager.findOneByOrFail(CoinAccount, {
         userId: buyerId,
       }),
-    ).toMatchObject({ balance: 100, heldBalance: 0 });
+    ).toMatchObject({ balance: 100 });
   });
 
-  it('commits COD holds without TTL and restores balance when COD order is cancelled', async () => {
-    const buyerId = randomUUID();
-    await grant(buyerId, 100);
+  it('records DEBIT on COD placement and restores balance with REFUND when COD order is cancelled', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    const rewardSource = await adjudicationFixture(database.dataSource);
+    const buyerId = f.buyer.id;
+    await grant(buyerId, rewardSource.order.id, 100);
     const checkout = {
       id: randomUUID(),
       buyerId,
+      coinDiscount: 0,
       expiresAt: new Date(now.getTime() + 600_000),
       subtotal: 1000,
     };
     const order = {
-      id: randomUUID(),
+      id: f.order.id,
       buyerId,
       coinDiscount: 100,
     };
 
     await database.dataSource.transaction(async (manager) => {
       await coins.reserveCheckoutCoins(manager, checkout, 100, now);
-      await coins.commitCodCoins(manager, checkout.id, [order], now);
+      checkout.coinDiscount = 100;
+      await coins.recordOrderDebits(manager, checkout, [order]);
       expect(
-        await manager.findOneByOrFail(CoinReservation, {
+        await manager.findOneByOrFail(CoinTransaction, {
           orderId: order.id,
-          state: 'COD',
+          type: COIN_TRANSACTION_TYPE.DEBIT,
         }),
-      ).toMatchObject({ amount: 100, expiresAt: null });
+      ).toMatchObject({ amount: 100 });
 
+      await coins.releaseOrderCoins(manager, order);
       await coins.releaseOrderCoins(manager, order);
     });
 
@@ -205,6 +211,12 @@ describe('Coin account, checkout holds, and reward clawback (PostgreSQL)', () =>
       await database.dataSource.manager.findOneByOrFail(CoinAccount, {
         userId: buyerId,
       }),
-    ).toMatchObject({ balance: 100, heldBalance: 0 });
+    ).toMatchObject({ balance: 100 });
+    expect(
+      await database.dataSource.manager.countBy(CoinTransaction, {
+        orderId: order.id,
+        type: COIN_TRANSACTION_TYPE.REFUND,
+      }),
+    ).toBe(1);
   });
 });

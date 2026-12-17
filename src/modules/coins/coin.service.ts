@@ -4,18 +4,14 @@ import {
   Injectable,
 } from '@nestjs/common';
 
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager } from 'typeorm';
 
 import { MAX_VND_AMOUNT } from '@/common/constants/money.constant';
+import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Order } from '@/modules/order/entities';
 
-import { COIN_POLICY, COIN_RESERVATION_STATE } from './constants/coin.constant';
-import {
-  CoinAccount,
-  CoinOrderDebit,
-  CoinPurchaseReward,
-  CoinReservation,
-} from './entities';
+import { COIN_POLICY, COIN_TRANSACTION_TYPE } from './constants/coin.constant';
+import { CoinAccount, CoinTransaction } from './entities';
 import type {
   CoinCheckout,
   CoinHistoryQueryInput,
@@ -29,7 +25,10 @@ export async function verifiedOrderCoinDebit(
   const amount = order.coinDiscount ?? 0;
   if (amount === 0) return true;
   if (!Number.isSafeInteger(amount) || amount < 0) return false;
-  const debit = await manager.findOneBy(CoinOrderDebit, { orderId: order.id });
+  const debit = await manager.findOneBy(CoinTransaction, {
+    orderId: order.id,
+    type: COIN_TRANSACTION_TYPE.DEBIT,
+  });
   return !!debit && debit.amount === amount && debit.buyerId === order.buyerId;
 }
 
@@ -51,64 +50,57 @@ export async function restoreSpentCoins(
   manager: EntityManager,
   buyerId: string,
   amount: number,
+  orderId: string | null = null,
 ) {
   if (!amount) return;
+  if (!Number.isSafeInteger(amount) || amount < 0)
+    throw new ConflictException('Coin refund exceeds safe balance');
+  if (orderId) {
+    const prior = await manager.findOneBy(CoinTransaction, {
+      orderId,
+      type: COIN_TRANSACTION_TYPE.REFUND,
+    });
+    if (prior) {
+      if (prior.buyerId !== buyerId || prior.amount !== amount)
+        throw new ConflictException('Coin refund requires reconciliation');
+      return;
+    }
+  }
   const account = await lockCoinAccount(manager, buyerId);
   const balance = account.balance + amount;
-  if (!Number.isSafeInteger(amount) || amount < 0 || balance > MAX_VND_AMOUNT)
+  if (balance > MAX_VND_AMOUNT)
     throw new ConflictException('Coin refund exceeds safe balance');
   account.balance = balance;
   await manager.save(CoinAccount, account);
+  await manager.save(
+    CoinTransaction,
+    manager.create(CoinTransaction, {
+      buyerId,
+      orderId,
+      type: COIN_TRANSACTION_TYPE.REFUND,
+      amount,
+    }),
+  );
 }
 
-export async function consumeOrderCoins(
-  manager: EntityManager,
-  order: CoinOrder,
-  now: Date,
-) {
+async function recordOrderDebit(manager: EntityManager, order: CoinOrder) {
   const amount = order.coinDiscount ?? 0;
-  const rows = await manager.find(CoinReservation, {
-    where: {
-      orderId: order.id,
-      state: In([COIN_RESERVATION_STATE.COD, COIN_RESERVATION_STATE.HELD]),
-    },
-    lock: { mode: 'pessimistic_write' },
-  });
-  if (!rows.length) {
-    const prior = await manager.findOneBy(CoinOrderDebit, {
-      orderId: order.id,
-    });
-    if (prior) {
-      if (!amount || prior.buyerId !== order.buyerId || prior.amount !== amount)
-        throw new ConflictException('Coin debit requires reconciliation');
-      return prior;
-    }
-    if (!amount) return null;
-    throw new BadRequestException('Coin order reservation mismatch');
-  }
-  if (
-    rows.some(
-      (row) =>
-        row.state === COIN_RESERVATION_STATE.HELD &&
-        (!row.expiresAt || row.expiresAt <= now),
-    )
-  )
-    throw new BadRequestException('Coin checkout reservation expired');
-  if (amount !== rows.reduce((sum, row) => sum + row.amount, 0))
-    throw new BadRequestException('Coin order reservation mismatch');
   if (!amount) return null;
-  if (rows.some((row) => row.buyerId !== order.buyerId))
-    throw new BadRequestException('Coin debit source mismatch');
-
-  const account = await lockCoinAccount(manager, order.buyerId);
-  account.heldBalance -= amount;
-  await manager.save(CoinAccount, account);
-  await manager.remove(CoinReservation, rows);
+  const prior = await manager.findOneBy(CoinTransaction, {
+    orderId: order.id,
+    type: COIN_TRANSACTION_TYPE.DEBIT,
+  });
+  if (prior) {
+    if (prior.buyerId !== order.buyerId || prior.amount !== amount)
+      throw new ConflictException('Coin debit proof mismatch');
+    return prior;
+  }
   return manager.save(
-    CoinOrderDebit,
-    manager.create(CoinOrderDebit, {
-      orderId: order.id,
+    CoinTransaction,
+    manager.create(CoinTransaction, {
       buyerId: order.buyerId,
+      orderId: order.id,
+      type: COIN_TRANSACTION_TYPE.DEBIT,
       amount,
     }),
   );
@@ -122,28 +114,33 @@ export class CoinService {
     const account = await this.db.manager.findOneBy(CoinAccount, { userId });
     return {
       balance: account?.balance ?? 0,
-      heldBalance: account?.heldBalance ?? 0,
     };
   }
 
   async history(userId: string, query: Partial<CoinHistoryQueryInput> = {}) {
     const take = query.limit ?? 50;
     const skip = query.offset ?? 0;
-    const [rewards, debits] = await Promise.all([
-      this.db.manager.find(CoinPurchaseReward, {
-        where: { buyerId: userId },
+    const [rewards, debits, refunds] = await Promise.all([
+      this.db.manager.find(CoinTransaction, {
+        where: { buyerId: userId, type: COIN_TRANSACTION_TYPE.REWARD },
         order: { createdAt: 'DESC', id: 'DESC' },
         take,
         skip,
       }),
-      this.db.manager.find(CoinOrderDebit, {
-        where: { buyerId: userId },
+      this.db.manager.find(CoinTransaction, {
+        where: { buyerId: userId, type: COIN_TRANSACTION_TYPE.DEBIT },
+        order: { createdAt: 'DESC', id: 'DESC' },
+        take,
+        skip,
+      }),
+      this.db.manager.find(CoinTransaction, {
+        where: { buyerId: userId, type: COIN_TRANSACTION_TYPE.REFUND },
         order: { createdAt: 'DESC', id: 'DESC' },
         take,
         skip,
       }),
     ]);
-    return { rewards, debits };
+    return { rewards, debits, refunds };
   }
 
   async reserveCheckoutCoins(
@@ -163,183 +160,60 @@ export class CoinService {
       orders.reduce((sum, order) => sum + order.subtotal, 0);
     if (amount > Math.floor(subtotal / COIN_POLICY.SUBTOTAL_LIMIT_DIVISOR))
       throw new BadRequestException('Coins exceed 10% of merchandise subtotal');
-    await this.releaseCheckoutCoins(manager, checkout.id);
-    if (amount === 0) return [];
+    const delta = amount - (checkout.coinDiscount ?? 0);
+    if (delta === 0) return;
     const account = await lockCoinAccount(manager, checkout.buyerId);
-    if (account.balance < amount)
+    if (delta > 0 && account.balance < delta)
       throw new BadRequestException('Insufficient available coins');
-    account.balance -= amount;
-    account.heldBalance += amount;
+    const balance = account.balance - delta;
+    if (balance > MAX_VND_AMOUNT)
+      throw new ConflictException('Coin refund exceeds safe balance');
+    account.balance = balance;
     await manager.save(CoinAccount, account);
-    const reservation = await manager.save(
-      CoinReservation,
-      manager.create(CoinReservation, {
-        checkoutId: checkout.id,
-        orderId: null,
-        buyerId: checkout.buyerId,
-        amount,
-        state: COIN_RESERVATION_STATE.HELD,
-        expiresAt: checkout.expiresAt,
-      }),
-    );
-    return [reservation];
   }
 
-  async releaseCheckoutCoins(manager: EntityManager, checkoutId: string) {
-    const rows = await manager.find(CoinReservation, {
-      where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!rows.length) return;
-    for (const row of rows) {
-      const account = await lockCoinAccount(manager, row.buyerId);
-      account.heldBalance -= row.amount;
-      account.balance += row.amount;
-      await manager.save(CoinAccount, account);
-    }
-    await manager.remove(CoinReservation, rows);
-  }
-
-  async consumeCheckoutCoins(
+  async releaseCheckoutCoins(
     manager: EntityManager,
-    checkoutId: string,
-    orders: CoinOrder[],
-    now: Date,
+    checkout: Pick<CoinCheckout, 'buyerId' | 'coinDiscount'> & {
+      status: string;
+    },
   ) {
-    const rows = await manager.find(CoinReservation, {
-      where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
-      lock: { mode: 'pessimistic_write' },
-    });
-    if (!rows.length) {
-      for (const order of orders) await this.verifyDebit(manager, order);
-      return;
-    }
-    if (rows.some((row) => !row.expiresAt || row.expiresAt <= now))
-      throw new BadRequestException('Coin checkout reservation expired');
-    const heldAmount = rows.reduce((sum, row) => sum + row.amount, 0);
+    if (checkout.status !== CHECKOUT_STATUS.HELD) return;
+    const amount = checkout.coinDiscount ?? 0;
+    if (!amount) return;
+    const account = await lockCoinAccount(manager, checkout.buyerId);
+    const balance = account.balance + amount;
+    if (balance > MAX_VND_AMOUNT)
+      throw new ConflictException('Coin refund exceeds safe balance');
+    account.balance = balance;
+    await manager.save(CoinAccount, account);
+  }
+
+  async recordOrderDebits(
+    manager: EntityManager,
+    checkout: Pick<CoinCheckout, 'buyerId' | 'coinDiscount'>,
+    orders: CoinOrder[],
+  ) {
     const expected = orders.reduce(
       (sum, order) => sum + (order.coinDiscount ?? 0),
       0,
     );
-    if (expected !== heldAmount)
+    if (expected !== (checkout.coinDiscount ?? 0))
       throw new BadRequestException('Coin allocation does not match checkout');
-    const buyerId = rows[0].buyerId;
-    if (
-      rows.some((row) => row.buyerId !== buyerId) ||
-      orders.some((order) => order.buyerId !== buyerId)
-    )
+    if (orders.some((order) => order.buyerId !== checkout.buyerId))
       throw new BadRequestException('Coin source does not match order');
-
-    const account = await lockCoinAccount(manager, buyerId);
-    account.heldBalance -= heldAmount;
-    await manager.save(CoinAccount, account);
-    await manager.remove(CoinReservation, rows);
-
     for (const order of orders) {
-      const amount = order.coinDiscount ?? 0;
-      if (!amount) continue;
-      await manager.save(
-        CoinOrderDebit,
-        manager.create(CoinOrderDebit, {
-          orderId: order.id,
-          buyerId,
-          amount,
-        }),
-      );
+      await recordOrderDebit(manager, order);
     }
-  }
-
-  async commitCodCoins(
-    manager: EntityManager,
-    checkoutId: string,
-    orders: CoinOrder[],
-    now: Date,
-  ) {
-    const rows = await manager.find(CoinReservation, {
-      where: { checkoutId, state: COIN_RESERVATION_STATE.HELD },
-      lock: { mode: 'pessimistic_write' },
-    });
-    const expected = orders.reduce(
-      (sum, order) => sum + (order.coinDiscount ?? 0),
-      0,
-    );
-    if (!rows.length) {
-      if (expected === 0) return;
-      const orderIds = orders.map((order) => order.id);
-      const committed = await manager.findBy(CoinReservation, {
-        checkoutId,
-        orderId: In(orderIds),
-        state: In([
-          COIN_RESERVATION_STATE.COD,
-          COIN_RESERVATION_STATE.RELEASED,
-        ]),
-      });
-      const debits = await manager.findBy(CoinOrderDebit, {
-        orderId: In(orderIds),
-      });
-      const total =
-        committed.reduce((sum, row) => sum + row.amount, 0) +
-        debits.reduce((sum, row) => sum + row.amount, 0);
-      if (total !== expected)
-        throw new BadRequestException('COD coin reservation mismatch');
-      return;
-    }
-    if (rows.some((row) => !row.expiresAt || row.expiresAt <= now))
-      throw new BadRequestException('Coin checkout reservation expired');
-    const heldAmount = rows.reduce((sum, row) => sum + row.amount, 0);
-    if (expected !== heldAmount)
-      throw new BadRequestException('Coin allocation does not match checkout');
-    const { buyerId } = rows[0];
-    if (
-      rows.some((row) => row.buyerId !== buyerId) ||
-      orders.some((order) => order.buyerId !== buyerId)
-    )
-      throw new BadRequestException('Coin source does not match order');
-
-    await manager.remove(CoinReservation, rows);
-    for (const order of orders) {
-      const amount = order.coinDiscount ?? 0;
-      if (!amount) continue;
-      await manager.save(
-        CoinReservation,
-        manager.create(CoinReservation, {
-          checkoutId,
-          orderId: order.id,
-          buyerId,
-          amount,
-          state: COIN_RESERVATION_STATE.COD,
-          expiresAt: null,
-        }),
-      );
-    }
-  }
-
-  private async verifyDebit(manager: EntityManager, order: CoinOrder) {
-    const debit = await manager.findOneBy(CoinOrderDebit, {
-      orderId: order.id,
-    });
-    if ((order.coinDiscount ?? 0) === 0 && !debit) return;
-    if (
-      !debit ||
-      debit.amount !== order.coinDiscount ||
-      debit.buyerId !== order.buyerId
-    )
-      throw new BadRequestException('Coin debit proof mismatch');
   }
 
   async releaseOrderCoins(manager: EntityManager, order: CoinOrder) {
-    const rows = await manager.find(CoinReservation, {
-      where: { orderId: order.id, state: COIN_RESERVATION_STATE.COD },
-      lock: { mode: 'pessimistic_write' },
-    });
-    for (const row of rows) {
-      const account = await lockCoinAccount(manager, row.buyerId);
-      account.heldBalance -= row.amount;
-      account.balance += row.amount;
-      await manager.save(CoinAccount, account);
-      row.state = COIN_RESERVATION_STATE.RELEASED;
-      await manager.save(CoinReservation, row);
-    }
+    await restoreSpentCoins(
+      manager,
+      order.buyerId,
+      order.coinDiscount ?? 0,
+      order.id,
+    );
   }
 
   async grantPurchaseReward(
@@ -347,26 +221,26 @@ export class CoinService {
     buyerId: string,
     orderId: string,
     amount: number,
-    now: Date = new Date(),
   ) {
     const account = await lockCoinAccount(manager, buyerId);
-    const prior = await manager.findOneBy(CoinPurchaseReward, { orderId });
+    const prior = await manager.findOneBy(CoinTransaction, {
+      orderId,
+      type: COIN_TRANSACTION_TYPE.REWARD,
+    });
     if (prior) {
-      if (prior.buyerId !== buyerId || prior.grantedAmount !== amount)
+      if (prior.buyerId !== buyerId || prior.amount !== amount)
         throw new BadRequestException('Purchase grant amount changed');
       return prior;
     }
     account.balance += amount;
     await manager.save(CoinAccount, account);
     return manager.save(
-      CoinPurchaseReward,
-      manager.create(CoinPurchaseReward, {
+      CoinTransaction,
+      manager.create(CoinTransaction, {
         orderId,
         buyerId,
-        grantedAmount: amount,
-        entitlement: amount,
-        recoveredAmount: 0,
-        evaluatedAt: now,
+        type: COIN_TRANSACTION_TYPE.REWARD,
+        amount,
       }),
     );
   }

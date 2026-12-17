@@ -157,11 +157,10 @@ export class WalletCheckoutService {
         savedDebit,
         stockCheckedAt,
       );
-      await this.coinService.consumeCheckoutCoins(
+      await this.coinService.recordOrderDebits(
         manager,
-        checkout.id,
+        checkout,
         createdOrders,
-        stockCheckedAt,
       );
       checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);

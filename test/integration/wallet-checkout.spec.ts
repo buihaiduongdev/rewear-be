@@ -17,7 +17,8 @@ import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
 import { SHOP_LEDGER_TYPE } from '@/modules/cod/constants/cod-reconciliation.constant';
 import { CoinService } from '@/modules/coins/coin.service';
-import { CoinAccount, CoinOrderDebit } from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import { refundFunding } from '@/modules/dispute/dispute-refund.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
@@ -244,13 +245,14 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       coinDiscount: 20000,
     });
     expect(
-      await db
-        .getRepository(CoinOrderDebit)
-        .findOneByOrFail({ orderId: order.id }),
+      await db.getRepository(CoinTransaction).findOneByOrFail({
+        orderId: order.id,
+        type: COIN_TRANSACTION_TYPE.DEBIT,
+      }),
     ).toMatchObject({ amount: 20000 });
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 0 });
+    ).toMatchObject({ balance: 0 });
   });
 
   it('charges PayOS only the remainder and freezes coins while provider outcome is unresolved', async () => {
@@ -303,9 +305,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       coinDiscount: 20000,
     });
     expect(
-      await db
-        .getRepository(CoinOrderDebit)
-        .findOneByOrFail({ orderId: order.id }),
+      await db.getRepository(CoinTransaction).findOneByOrFail({
+        orderId: order.id,
+        type: COIN_TRANSACTION_TYPE.DEBIT,
+      }),
     ).toMatchObject({ amount: 20000 });
   });
 
@@ -354,7 +357,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     ).toMatchObject({ balance: 230000 });
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 20000, heldBalance: 0 });
+    ).toMatchObject({ balance: 20000 });
   });
 
   it('refunds a booked wallet order only after GHN confirms the cancellation', async () => {
@@ -567,7 +570,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         await db
           .getRepository(CoinAccount)
           .findOneByOrFail({ userId: buyer.id }),
-      ).toMatchObject({ balance: 20000, heldBalance: 0 });
+      ).toMatchObject({ balance: 20000 });
     },
   );
 
@@ -741,7 +744,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     ).toMatchObject({ coinDiscount: 100 });
     expect(
       await db.getRepository(CoinAccount).findOneByOrFail({ userId: buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 100 });
+    ).toMatchObject({ balance: 0 });
     expect(
       await db
         .getRepository(PaymentAttempt)
@@ -778,7 +781,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await first.db
         .getRepository(CoinAccount)
         .findOneByOrFail({ userId: first.buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 20000 });
+    ).toMatchObject({ balance: 0 });
   });
 
   it('deducts full verified balance and creates order once in one step without extending inventory TTL', async () => {

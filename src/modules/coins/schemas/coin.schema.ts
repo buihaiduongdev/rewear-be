@@ -4,10 +4,7 @@ import z from 'zod';
 
 import { dateTimeSchema } from '@/common/schemas/date-time.schema';
 
-import {
-  COIN_POLICY,
-  COIN_RESERVATION_STATE,
-} from '../constants/coin.constant';
+import { COIN_POLICY } from '../constants/coin.constant';
 
 export function allocateCoins(
   rows: { id: string; amount: number }[],
@@ -50,41 +47,31 @@ export const coinHistoryQuerySchema = z.strictObject({
 
 export const coinBalanceViewSchema = z.object({
   balance: z.number().int().nonnegative(),
-  heldBalance: z.number().int().nonnegative(),
+});
+
+const coinHistoryEntrySchema = z.object({
+  id: z.uuid(),
+  orderId: z.uuid().nullable(),
+  amount: z.number().int().positive(),
+  createdAt: dateTimeSchema,
 });
 
 export const coinHistoryViewSchema = z.object({
-  rewards: z.array(
-    z.object({
-      id: z.uuid(),
-      orderId: z.uuid(),
-      grantedAmount: z.number().int().nonnegative(),
-      entitlement: z.number().int().nonnegative(),
-      recoveredAmount: z.number().int().nonnegative(),
-      evaluatedAt: dateTimeSchema,
-      createdAt: dateTimeSchema,
-    }),
-  ),
-  debits: z.array(
-    z.object({
-      id: z.uuid(),
-      orderId: z.uuid(),
-      amount: z.number().int().positive(),
-      createdAt: dateTimeSchema,
-    }),
-  ),
+  rewards: z.array(coinHistoryEntrySchema),
+  debits: z.array(coinHistoryEntrySchema),
+  refunds: z.array(coinHistoryEntrySchema),
 });
 
 export type CoinHistoryQueryInput = z.infer<typeof coinHistoryQuerySchema>;
 export type CoinBalanceView = z.input<typeof coinBalanceViewSchema>;
 export type CoinHistoryView = z.input<typeof coinHistoryViewSchema>;
-export type CoinReservationState =
-  (typeof COIN_RESERVATION_STATE)[keyof typeof COIN_RESERVATION_STATE];
 
 export type CoinCheckout = {
   id: string;
   buyerId: string;
   expiresAt: Date | null;
+  coinDiscount: number;
+  status?: string;
   subtotal?: number;
 };
 

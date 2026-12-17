@@ -14,8 +14,8 @@ import { Order, OrderDeliveryVerification } from '@/modules/order/entities';
 import { hasVerifiedSettlementWindow } from '@/modules/order/order-delivery-verification';
 
 import { CoinService } from './coin.service';
-import { COIN_POLICY } from './constants/coin.constant';
-import { CoinPurchaseReward } from './entities';
+import { COIN_POLICY, COIN_TRANSACTION_TYPE } from './constants/coin.constant';
+import { CoinTransaction } from './entities';
 
 const PURCHASE_REWARD_DIVISOR = COIN_POLICY.PURCHASE_REWARD_DIVISOR;
 
@@ -47,7 +47,10 @@ export class CoinRewardService {
         where: { id: orderId },
         lock: { mode: 'pessimistic_write' },
       });
-      const prior = await manager.findOneBy(CoinPurchaseReward, { orderId });
+      const prior = await manager.findOneBy(CoinTransaction, {
+        orderId,
+        type: COIN_TRANSACTION_TYPE.REWARD,
+      });
       if (prior) return prior;
       if (order.status !== ORDER_STATUS.COMPLETED) return null;
       if (!order.disputeDeadlineAt || order.disputeDeadlineAt > now)
@@ -77,7 +80,6 @@ export class CoinRewardService {
         order.buyerId,
         orderId,
         target,
-        now,
       );
     });
   }
@@ -85,7 +87,12 @@ export class CoinRewardService {
   async evaluateDue() {
     const query = this.db.manager
       .createQueryBuilder(Order, 'o')
-      .leftJoin(CoinPurchaseReward, 'reward', 'reward.orderId = o.id')
+      .leftJoin(
+        CoinTransaction,
+        'reward',
+        'reward.orderId = o.id AND reward.type = :rewardType',
+        { rewardType: COIN_TRANSACTION_TYPE.REWARD },
+      )
       .select('o.id', 'id')
       .where('o.status = :status', { status: ORDER_STATUS.COMPLETED })
       .andWhere('o."disputeDeadlineAt" <= :now', { now: new Date() })

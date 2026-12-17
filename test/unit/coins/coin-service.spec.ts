@@ -6,23 +6,16 @@ import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinRewardWorker } from '@/modules/coins/coin-reward.worker';
 import {
   CoinService,
-  consumeOrderCoins,
   verifiedOrderCoinDebit,
 } from '@/modules/coins/coin.service';
-import {
-  CoinAccount,
-  CoinOrderDebit,
-  CoinPurchaseReward,
-  CoinReservation,
-} from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import { ORDER_POLICY } from '@/modules/order/constants/order.constant';
 import type { Order } from '@/modules/order/entities';
 
 function createInMemoryManager() {
   const accounts = new Map<string, CoinAccount>();
-  const reservations: CoinReservation[] = [];
-  const debits: CoinOrderDebit[] = [];
-  const rewards: CoinPurchaseReward[] = [];
+  const transactions: CoinTransaction[] = [];
 
   const matchWhere = (row: Record<string, any>, where: Record<string, any>) =>
     Object.entries(where).every(([k, v]) => {
@@ -45,7 +38,6 @@ function createInMemoryManager() {
                     id: randomUUID(),
                     userId,
                     balance: 0,
-                    heldBalance: 0,
                   } as CoinAccount);
                 }
               },
@@ -65,29 +57,13 @@ function createInMemoryManager() {
         accounts.set(value.userId, value);
         return value;
       }
-      if (entity === CoinReservation) {
-        const idx = reservations.findIndex((r) => r.id === value.id);
-        if (idx >= 0) reservations[idx] = value;
-        else reservations.push(value);
-        return value;
-      }
-      if (entity === CoinOrderDebit) {
-        debits.push(value);
-        return value;
-      }
-      if (entity === CoinPurchaseReward) {
-        const idx = rewards.findIndex((r) => r.id === value.id);
-        if (idx >= 0) rewards[idx] = value;
-        else rewards.push(value);
+      if (entity === CoinTransaction) {
+        const idx = transactions.findIndex((r) => r.id === value.id);
+        if (idx >= 0) transactions[idx] = value;
+        else transactions.push(value);
         return value;
       }
       return value;
-    },
-    remove: async (_entity: unknown, rows: CoinReservation[]) => {
-      for (const row of rows) {
-        const idx = reservations.findIndex((r) => r.id === row.id);
-        if (idx >= 0) reservations.splice(idx, 1);
-      }
     },
     findOneOrFail: async (entity: unknown, opts: { where: any }) => {
       if (entity === CoinAccount) {
@@ -97,63 +73,36 @@ function createInMemoryManager() {
       }
       throw new Error('Unsupported entity');
     },
-    findOne: async (entity: unknown, opts: { where: any }) => {
-      if (entity === CoinPurchaseReward) {
-        return rewards.find((r) => matchWhere(r, opts.where)) ?? null;
-      }
-      return null;
-    },
     findOneBy: async (entity: unknown, where: any) => {
-      if (entity === CoinOrderDebit)
-        return debits.find((r) => matchWhere(r, where)) ?? null;
-      if (entity === CoinPurchaseReward)
-        return rewards.find((r) => matchWhere(r, where)) ?? null;
+      if (entity === CoinTransaction)
+        return transactions.find((r) => matchWhere(r, where)) ?? null;
       return null;
-    },
-    find: async (entity: unknown, opts: { where: any }) => {
-      if (entity === CoinReservation)
-        return reservations.filter((r) => matchWhere(r, opts.where));
-      return [];
-    },
-    findBy: async (entity: unknown, where: any) => {
-      if (entity === CoinReservation)
-        return reservations.filter((r) => matchWhere(r, where));
-      if (entity === CoinOrderDebit)
-        return debits.filter((r) => matchWhere(r, where));
-      return [];
     },
   };
 
   return {
     manager: manager as unknown as EntityManager,
     accounts,
-    reservations,
-    debits,
-    rewards,
+    transactions,
   };
 }
 
-describe('CoinService flat balance, hold, debit, and purchase rewards', () => {
+describe('CoinService flat balance, debit, refund, and purchase rewards', () => {
   const coins = new CoinService({} as DataSource);
   const now = new Date('2026-11-25T00:00:00Z');
 
-  it('grants purchase rewards, caps checkout holds at 10%, removes consumed holds, and captures verified order debits', async () => {
+  it('grants purchase rewards, caps checkout selection at 10%, and records verified order debits', async () => {
     const store = createInMemoryManager();
     const buyerId = randomUUID();
     const rewardOrderId = randomUUID();
 
-    await coins.grantPurchaseReward(
-      store.manager,
-      buyerId,
-      rewardOrderId,
-      500,
-      now,
-    );
+    await coins.grantPurchaseReward(store.manager, buyerId, rewardOrderId, 500);
     expect(store.accounts.get(buyerId)?.balance).toBe(500);
 
     const checkout = {
       id: randomUUID(),
       buyerId,
+      coinDiscount: 0,
       subtotal: 4000,
       expiresAt: new Date(now.getTime() + 600_000),
     };
@@ -163,9 +112,9 @@ describe('CoinService flat balance, hold, debit, and purchase rewards', () => {
     ).rejects.toThrow('10%');
 
     await coins.reserveCheckoutCoins(store.manager, checkout, 400, now);
+    checkout.coinDiscount = 400;
     expect(store.accounts.get(buyerId)).toMatchObject({
       balance: 100,
-      heldBalance: 400,
     });
 
     const order = {
@@ -174,17 +123,17 @@ describe('CoinService flat balance, hold, debit, and purchase rewards', () => {
       coinDiscount: 400,
     } as Order;
 
-    await coins.consumeCheckoutCoins(store.manager, checkout.id, [order], now);
-    expect(store.reservations).toHaveLength(0);
-    expect(store.debits).toHaveLength(1);
+    await coins.recordOrderDebits(store.manager, checkout, [order]);
+    expect(
+      store.transactions.filter((t) => t.type === COIN_TRANSACTION_TYPE.DEBIT),
+    ).toHaveLength(1);
     expect(store.accounts.get(buyerId)).toMatchObject({
       balance: 100,
-      heldBalance: 0,
     });
     expect(await verifiedOrderCoinDebit(store.manager, order)).toBe(true);
   });
 
-  it('commits COD holds, handles consumeOrderCoins replay after reservation removal, and claws back refunded rewards', async () => {
+  it('commits COD debits idempotently and refunds cancelled COD orders once', async () => {
     const store = createInMemoryManager();
     const buyerId = randomUUID();
     const rewardedOrderId = randomUUID();
@@ -194,12 +143,12 @@ describe('CoinService flat balance, hold, debit, and purchase rewards', () => {
       buyerId,
       rewardedOrderId,
       500,
-      now,
     );
 
     const checkout = {
       id: randomUUID(),
       buyerId,
+      coinDiscount: 0,
       subtotal: 5000,
       expiresAt: new Date(now.getTime() + 600_000),
     };
@@ -210,23 +159,23 @@ describe('CoinService flat balance, hold, debit, and purchase rewards', () => {
     };
 
     await coins.reserveCheckoutCoins(store.manager, checkout, 300, now);
-    await coins.commitCodCoins(store.manager, checkout.id, [codOrder], now);
-    expect(store.reservations).toEqual([
+    checkout.coinDiscount = 300;
+    await coins.recordOrderDebits(store.manager, checkout, [codOrder]);
+    await coins.recordOrderDebits(store.manager, checkout, [codOrder]);
+    expect(
+      store.transactions.filter((t) => t.type === COIN_TRANSACTION_TYPE.DEBIT),
+    ).toEqual([
       expect.objectContaining({
         orderId: codOrder.id,
-        state: 'COD',
+        type: COIN_TRANSACTION_TYPE.DEBIT,
         amount: 300,
-        expiresAt: null,
       }),
     ]);
 
-    const firstDebit = await consumeOrderCoins(store.manager, codOrder, now);
-    expect(store.reservations).toHaveLength(0);
-    const replayDebit = await consumeOrderCoins(store.manager, codOrder, now);
-    expect(replayDebit?.id).toBe(firstDebit?.id);
+    await coins.releaseOrderCoins(store.manager, codOrder);
+    await coins.releaseOrderCoins(store.manager, codOrder);
     expect(store.accounts.get(buyerId)).toMatchObject({
-      balance: 200,
-      heldBalance: 0,
+      balance: 500,
     });
   });
 

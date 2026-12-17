@@ -5,7 +5,8 @@ import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
 import { CoinRewardService } from '@/modules/coins/coin-reward.service';
 import { CoinService } from '@/modules/coins/coin.service';
-import { CoinAccount, CoinOrderDebit } from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudication.service';
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
@@ -105,7 +106,8 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
         total: f.order.total - coinDiscount,
         items: f.order.items.map((item) => ({ ...item, coinDiscount })),
       });
-      await f.db.getRepository(CoinOrderDebit).save({
+      await f.db.getRepository(CoinTransaction).save({
+        type: COIN_TRANSACTION_TYPE.DEBIT,
         orderId: f.order.id,
         buyerId: f.buyer.id,
         amount: coinDiscount,
@@ -431,8 +433,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     });
     const rewards = new CoinRewardService(f.db, new CoinService(f.db));
     expect(await rewards.evaluate(f.order.id)).toMatchObject({
-      entitlement: 300,
-      grantedAmount: 300,
+      amount: 300,
     });
   });
 });

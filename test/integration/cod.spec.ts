@@ -18,11 +18,8 @@ import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import { ShippingQuoteService } from '@/modules/checkout/shipping-quote.service';
 import { CodService } from '@/modules/cod/cod.service';
 import { CoinService } from '@/modules/coins/coin.service';
-import {
-  CoinAccount,
-  CoinOrderDebit,
-  CoinReservation,
-} from '@/modules/coins/entities';
+import { COIN_TRANSACTION_TYPE } from '@/modules/coins/constants/coin.constant';
+import { CoinAccount, CoinTransaction } from '@/modules/coins/entities';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { Order } from '@/modules/order/entities';
@@ -213,13 +210,11 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       coinDiscount: 20000,
     });
     expect(
-      await f.db.getRepository(CoinOrderDebit).countBy({ orderId: order.id }),
-    ).toBe(0);
-    expect(
-      await f.db
-        .getRepository(CoinReservation)
-        .findOneByOrFail({ orderId: order.id, state: 'COD' }),
-    ).toMatchObject({ amount: 20000, expiresAt: null });
+      await f.db.getRepository(CoinTransaction).findOneByOrFail({
+        orderId: order.id,
+        type: COIN_TRANSACTION_TYPE.DEBIT,
+      }),
+    ).toMatchObject({ amount: 20000 });
     await f.db
       .getRepository(Checkout)
       .update(f.checkout.id, { expiresAt: new Date(Date.now() - 1000) });
@@ -232,7 +227,7 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       await f.db
         .getRepository(CoinAccount)
         .findOneByOrFail({ userId: f.buyer.id }),
-    ).toMatchObject({ balance: 0, heldBalance: 20000 });
+    ).toMatchObject({ balance: 0 });
   });
 
   it('places one COD order once, keeps stock locked beyond checkout expiry and never credits unpaid money', async () => {
