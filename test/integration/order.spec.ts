@@ -317,7 +317,7 @@ describe('paid order acceptance with PostgreSQL', () => {
         'SELECT amount FROM wallet_credits WHERE "orderId" = $1',
         [f.order.id],
       ),
-    ).toEqual([{ amount: 230000 }]);
+    ).toEqual([{ amount: '230000' }]);
     expect(
       (await f.db.getRepository(Product).findOneByOrFail({ id: f.product.id }))
         .status,

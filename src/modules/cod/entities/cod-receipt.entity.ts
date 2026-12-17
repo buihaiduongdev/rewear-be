@@ -1,5 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import { bigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Media } from '@/modules/media/entities';
 import { Order } from '@/modules/order/entities';
@@ -20,10 +21,10 @@ export class CodReceipt extends BaseEntity {
   @Column('uuid')
   actorId: string;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   cashAmount: number;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   feeDeducted: number;
 
   @Column({ length: 200 })

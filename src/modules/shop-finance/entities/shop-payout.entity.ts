@@ -1,5 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import { bigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Media } from '@/modules/media/entities';
 
@@ -29,7 +30,7 @@ export class ShopPayout extends BaseEntity {
   @Column({ type: 'varchar', length: 20, default: 'PENDING' })
   status: PayoutStatus;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   amount: number;
 
   @Column('uuid')

@@ -24,6 +24,7 @@ export class ProductMedia extends BaseEntity {
   @JoinColumn({ name: 'productId' })
   product: Product;
 
+  @Index()
   @Column('uuid')
   mediaId: string;
 

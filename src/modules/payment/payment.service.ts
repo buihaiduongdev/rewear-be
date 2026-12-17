@@ -121,8 +121,21 @@ export class PaymentService {
       .orderBy('COALESCE(credit.createdAt, attempt.updatedAt)', 'DESC')
       .addOrderBy('attempt.id', 'DESC')
       .limit(100)
-      .getRawMany();
-    return { refunds };
+      .getRawMany<{
+        paymentId: string;
+        checkoutId: string;
+        provider: string;
+        providerTransId: string | null;
+        amount: string | number | null;
+        createdAt: Date;
+        state: string;
+      }>();
+    return {
+      refunds: refunds.map((refund) => ({
+        ...refund,
+        amount: refund.amount === null ? null : Number(refund.amount),
+      })),
+    };
   }
 
   async create(

@@ -2,6 +2,7 @@ import {
   Column,
   CreateDateColumn,
   Entity,
+  Index,
   JoinColumn,
   ManyToOne,
   PrimaryGeneratedColumn,
@@ -20,6 +21,7 @@ export class WishlistItem {
   @Column({ type: 'uuid' })
   userId: string;
 
+  @Index()
   @Column({ type: 'uuid' })
   productId: string;
 

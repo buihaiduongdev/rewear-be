@@ -71,7 +71,7 @@ export const previewSchema = z.object({
   code: z.literal(200),
   data: z.object({
     order_code: z.string().default(''),
-    total_fee: z.number().int().nonnegative().max(2147483647),
+    total_fee: z.number().int().nonnegative().max(MAX_VND_AMOUNT),
     expected_delivery_time: date.nullish(),
   }),
 });

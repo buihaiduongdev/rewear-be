@@ -1,5 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import { bigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
@@ -9,6 +10,7 @@ import { User } from '@/modules/user/entities';
 @Index(['checkoutId'], { unique: true })
 @Check('CHK_wallet_debit_amount', '"amount" > 0')
 export class WalletDebit extends BaseEntity {
+  @Index()
   @Column('uuid')
   buyerId: string;
 
@@ -23,7 +25,7 @@ export class WalletDebit extends BaseEntity {
   @JoinColumn({ name: 'checkoutId' })
   checkout: Checkout;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   amount: number;
 
   @Column('jsonb', { default: () => "'[]'::jsonb" })

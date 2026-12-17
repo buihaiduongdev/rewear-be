@@ -21,6 +21,7 @@ export class ShopRating extends BaseEntity {
   @ManyToOne(() => Shop, { onDelete: 'RESTRICT' })
   @JoinColumn({ name: 'shopId' })
   shop: Shop;
+  @Index()
   @Column('uuid')
   orderId: string;
   @ManyToOne(() => Order, { onDelete: 'RESTRICT' })

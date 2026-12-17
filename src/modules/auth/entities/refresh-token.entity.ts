@@ -15,6 +15,7 @@ export class RefreshToken extends BaseEntity {
   @Column({ type: 'timestamptz', nullable: true })
   revokedAt: Date | null;
 
+  @Index()
   @Column('uuid')
   userId: string;
 

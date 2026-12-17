@@ -1,5 +1,9 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import {
+  bigintTransformer,
+  nullableBigintTransformer,
+} from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import type { CarrierQuoteInput } from '@/infrastructure/shipping';
 import { Order } from '@/modules/order/entities';
@@ -37,10 +41,14 @@ export class Shipment extends BaseEntity {
   @Column('jsonb')
   quotedParcel: CarrierQuoteInput['parcel'];
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   codAmount: number;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({
+    type: 'bigint',
+    nullable: true,
+    transformer: nullableBigintTransformer,
+  })
   carrierFee: number | null;
 
   @Column({ type: 'timestamptz', nullable: true })

@@ -1,5 +1,6 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import { bigintTransformer } from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Order } from '@/modules/order/entities';
 import { User } from '@/modules/user/entities';
@@ -31,10 +32,10 @@ export class WalletCredit extends BaseEntity {
   @Column('uuid', { nullable: true })
   paymentId: string | null;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   amount: number;
 
-  @Column('integer', { default: 0 })
+  @Column('bigint', { default: 0, transformer: bigintTransformer })
   coinAmount: number;
 
   @Column({

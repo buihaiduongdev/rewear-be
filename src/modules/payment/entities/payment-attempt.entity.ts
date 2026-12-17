@@ -1,5 +1,9 @@
 import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import {
+  bigintTransformer,
+  nullableBigintTransformer,
+} from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 import { Checkout } from '@/modules/checkout/entities/checkout.entity';
 
@@ -37,7 +41,7 @@ export class PaymentAttempt extends BaseEntity {
   @Column({ type: 'bigint', nullable: true })
   providerOrderCode: string | null;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   amount: number;
 
   @Column('jsonb')
@@ -55,7 +59,11 @@ export class PaymentAttempt extends BaseEntity {
   @Column({ type: 'varchar', length: 24, nullable: true })
   providerStatus: string | null;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({
+    type: 'bigint',
+    nullable: true,
+    transformer: nullableBigintTransformer,
+  })
   capturedAmount: number | null;
 
   @Column('timestamptz')

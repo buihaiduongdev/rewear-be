@@ -1,5 +1,9 @@
 import { Check, Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
+import {
+  bigintTransformer,
+  nullableBigintTransformer,
+} from '@/common/constants/money.constant';
 import { BaseEntity } from '@/common/entities';
 
 import type {
@@ -31,10 +35,14 @@ export class DisputeDecision extends BaseEntity {
   @Column('text')
   reason: string;
 
-  @Column('integer')
+  @Column('bigint', { transformer: bigintTransformer })
   itemPrice: number;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({
+    type: 'bigint',
+    nullable: true,
+    transformer: nullableBigintTransformer,
+  })
   refundAmount: number | null;
 
   @Column('timestamptz')
@@ -49,7 +57,11 @@ export class DisputeDecision extends BaseEntity {
   @Column({ type: 'varchar', length: 24, nullable: true })
   finalOutcome: DisputeDecisionOutcome | null;
 
-  @Column({ type: 'integer', nullable: true })
+  @Column({
+    type: 'bigint',
+    nullable: true,
+    transformer: nullableBigintTransformer,
+  })
   finalRefundAmount: number | null;
 
   @Column({ type: 'text', nullable: true })
