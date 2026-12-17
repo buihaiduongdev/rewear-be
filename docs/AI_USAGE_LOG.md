@@ -1777,4 +1777,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Cô lập đúng phạm vi 2 mục đã chốt với nhánh chính (tách phần Coin để bàn riêng), yêu cầu rebase thẳng lên `main`, bỏ file migration để reload trực tiếp trên DB dev và kiểm tra lại kết quả test.
 - **Cách kiểm chứng:** Chạy `pnpm check` (0 lỗi), `pnpm test:unit` (64/64 suites, 389/389 tests pass), và các suite integration liên quan đến ví, thanh toán, đơn hàng, đánh giá, khiếu nại trên PostgreSQL test.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI gộp cả phần Coin và tạo nhánh từ PR khác; đã yêu cầu revert phần Coin, bỏ file migration và rebase lại thẳng lên `main`.
-- **Minh chứng:** PR #TBD, branch `refactor/consolidate-wallet-coin-rating-tables`, commit `36cbffb`.
+- **Minh chứng:** PR #130, branch `refactor/consolidate-wallet-coin-rating-tables`, commit `36cbffb`.
