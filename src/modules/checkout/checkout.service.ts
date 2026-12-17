@@ -6,7 +6,7 @@ import { EntityManager, In, LessThanOrEqual, Not, Repository } from 'typeorm';
 
 import { resolveShippingPackage } from '@/common/schemas/shipping-package.schema';
 import { CartService } from '@/modules/cart';
-import { Cart, CartItem } from '@/modules/cart/entities';
+import { CartItem } from '@/modules/cart/entities';
 import { CartAvailability } from '@/modules/cart/enums/cart-availability.enum';
 import { CoinService } from '@/modules/coins/coin.service';
 import { PAYMENT_ATTEMPT_STATE } from '@/modules/payment/constants/payment.constant';
@@ -154,10 +154,9 @@ export class CheckoutService {
           },
         );
       }
-      const cart = await manager.findOneBy(Cart, { userId: buyerId });
-      if (cart && checkout.removedItems.length) {
+      if (checkout.removedItems.length) {
         await manager.delete(CartItem, {
-          cartId: cart.id,
+          userId: buyerId,
           productId: In(checkout.removedItems.map((i) => i.productId)),
         });
       }

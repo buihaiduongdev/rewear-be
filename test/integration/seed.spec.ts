@@ -5,7 +5,7 @@ import { DEFAULT_SEED_PASSWORD } from '@/database/seeds/catalog';
 import { runInitialDataSeed } from '@/database/seeds/initial-data.seed';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { CartService } from '@/modules/cart/cart.service';
-import { Cart, CartItem } from '@/modules/cart/entities';
+import { CartItem } from '@/modules/cart/entities';
 import { Category } from '@/modules/category/entities';
 import { ChatService } from '@/modules/chat/chat.service';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
@@ -132,7 +132,6 @@ describe('Seed data (PostgreSQL)', () => {
     }
     expect(await db.getRepository(UserAddress).count()).toBe(13);
     expect(await db.getRepository(PickupLocation).count()).toBe(3);
-    expect(await db.getRepository(Cart).count()).toBe(2);
     expect(await db.getRepository(CartItem).count()).toBe(5);
     expect(await db.getRepository(ProductMedia).count()).toBe(132);
     const admin = await db.getRepository(User).findOneOrFail({

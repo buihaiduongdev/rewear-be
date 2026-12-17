@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 
 import { CartItemFactory } from '@/database/factories/cart-item.factory';
-import { CartFactory } from '@/database/factories/cart.factory';
 import { CategoryFactory } from '@/database/factories/category.factory';
 import { ChatConversationFactory } from '@/database/factories/chat-conversation.factory';
 import { ChatMessageFactory } from '@/database/factories/chat-message.factory';
@@ -25,7 +24,7 @@ import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constant
 import { ShopMemberRoleAssignment } from '@/modules/authorization/entities/shop-member-role-assignment.entity';
 import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import { ShopRoleService } from '@/modules/authorization/shop-role.service';
-import { Cart, CartItem } from '@/modules/cart/entities';
+import { CartItem } from '@/modules/cart/entities';
 import { Category } from '@/modules/category/entities';
 import { ChatConversation, ChatMessage } from '@/modules/chat/entities';
 import { sendChatSchema } from '@/modules/chat/schemas/chat.schema';
@@ -96,7 +95,6 @@ export async function runInitialDataSeed(manager: EntityManager) {
   const pickupLocationFactory = new PickupLocationFactory(
     manager.getRepository(PickupLocation),
   );
-  const cartFactory = new CartFactory(manager.getRepository(Cart));
   const cartItemFactory = new CartItemFactory(manager.getRepository(CartItem));
   const wishlistItemFactory = new WishlistItemFactory(
     manager.getRepository(WishlistItem),
@@ -369,31 +367,29 @@ export async function runInitialDataSeed(manager: EntityManager) {
   // Seed cart with initial items for demo accounts (Admin and Buyer)
   const admin = users[0];
   const buyer = users[1];
-  const adminCart = await cartFactory.create({ userId: admin.id });
-  const buyerCart = await cartFactory.create({ userId: buyer.id });
 
   const adminCartItems: CartItem[] = [
     await cartItemFactory.create({
-      cartId: adminCart.id,
+      userId: admin.id,
       productId: products[0].id,
     }),
     await cartItemFactory.create({
-      cartId: adminCart.id,
+      userId: admin.id,
       productId: products[1].id,
     }),
     await cartItemFactory.create({
-      cartId: adminCart.id,
+      userId: admin.id,
       productId: products[6].id,
     }),
   ];
 
   const buyerCartItems: CartItem[] = [
     await cartItemFactory.create({
-      cartId: buyerCart.id,
+      userId: buyer.id,
       productId: products[2].id,
     }),
     await cartItemFactory.create({
-      cartId: buyerCart.id,
+      userId: buyer.id,
       productId: products[7].id,
     }),
   ];
@@ -491,7 +487,6 @@ export async function runInitialDataSeed(manager: EntityManager) {
     }
   }
 
-  const carts: Cart[] = [adminCart, buyerCart];
   const cartItems: CartItem[] = [...adminCartItems, ...buyerCartItems];
 
   return {
@@ -501,13 +496,11 @@ export async function runInitialDataSeed(manager: EntityManager) {
     products,
     userAddresses,
     pickupLocations,
-    carts,
     cartItems,
     orders,
     wishlist,
     follows,
     conversations,
-    cart: adminCart,
   };
 }
 

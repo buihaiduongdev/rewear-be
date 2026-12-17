@@ -14,7 +14,6 @@ class Checkout {}
 class Product {}
 class Shop {}
 class User {}
-class Cart {}
 class CartItem {}
 class PaymentAttempt {}
 class WalletTransaction {}
@@ -68,8 +67,7 @@ async function createOrdersFromSnapshots(manager, outboxService, input) {
   return orders;
 }
 async function clearCheckoutCartItems(manager, buyerId, productIds) {
-  const cart = await manager.findOneBy(Cart, { userId: buyerId });
-  if (cart && productIds.length > 0) await manager.delete(CartItem, { cartId: cart.id, productId: In(productIds) });
+  if (productIds.length > 0) await manager.delete(CartItem, { userId: buyerId, productId: In(productIds) });
 }
 const deps = {
   ms,
@@ -98,7 +96,6 @@ const deps = {
   Product,
   Shop,
   User,
-  Cart,
   CartItem,
   PaymentAttempt,
   WalletTransaction,

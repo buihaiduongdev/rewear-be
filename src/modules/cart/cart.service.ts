@@ -30,7 +30,6 @@ export class CartService {
   ): Promise<CartView> {
     const items = await manager
       .createQueryBuilder(CartItem, 'item')
-      .innerJoin('item.cart', 'cart', 'cart.userId = :userId', { userId })
       .innerJoinAndSelect('item.product', 'product')
       .leftJoinAndSelect('product.category', 'category')
       .innerJoinAndSelect('product.shop', 'shop')
@@ -41,6 +40,7 @@ export class CartService {
         { coverRole: MediaRole.COVER },
       )
       .leftJoinAndSelect('coverLink.media', 'coverMedia')
+      .where('item.userId = :userId', { userId })
       .orderBy('item.createdAt', 'DESC')
       .addOrderBy('item.id', 'ASC')
       .getMany();
@@ -79,19 +79,9 @@ export class CartService {
 
       await manager.query(
         `
-        WITH inserted AS (
-          INSERT INTO carts ("userId") VALUES ($1)
-          ON CONFLICT ("userId") DO NOTHING
-          RETURNING id
-        ), ensured_cart AS (
-          SELECT id FROM inserted
-          UNION ALL
-          SELECT id FROM carts WHERE "userId" = $1
-          LIMIT 1
-        )
-        INSERT INTO cart_items ("cartId", "productId")
-        SELECT id, $2 FROM ensured_cart
-        ON CONFLICT ("cartId", "productId") DO NOTHING
+        INSERT INTO cart_items ("userId", "productId")
+        VALUES ($1, $2)
+        ON CONFLICT ("userId", "productId") DO NOTHING
         `,
         [userId, productId],
       );
@@ -100,16 +90,7 @@ export class CartService {
   }
 
   async remove(userId: string, productId: string): Promise<CartView> {
-    await this.dataSource.query(
-      `
-      DELETE FROM cart_items ci
-      USING carts c
-      WHERE ci."cartId" = c.id
-        AND c."userId" = $1
-        AND ci."productId" = $2
-      `,
-      [userId, productId],
-    );
+    await this.dataSource.manager.delete(CartItem, { userId, productId });
     return this.findMine(userId);
   }
 

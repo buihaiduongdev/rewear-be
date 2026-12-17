@@ -5,10 +5,10 @@ import { StorageModule } from '@/infrastructure/storage';
 
 import { CartController } from './cart.controller';
 import { CartService } from './cart.service';
-import { Cart, CartItem } from './entities';
+import { CartItem } from './entities';
 
 @Module({
-  imports: [StorageModule, TypeOrmModule.forFeature([Cart, CartItem])],
+  imports: [StorageModule, TypeOrmModule.forFeature([CartItem])],
   controllers: [CartController],
   providers: [CartService],
   exports: [CartService],
