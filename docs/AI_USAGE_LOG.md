@@ -1816,4 +1816,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đánh giá từng cột nên giữ hay bỏ dựa trên truy vấn thực tế và quy ước phân lớp, yêu cầu tách pure mapper về `schemas/order.schema.ts` thay vì đặt lẫn query DB trong helper và nghiệm thu toàn bộ diff cùng kiểm thử.
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho đơn hàng, thanh quyết toán, COD, đánh giá, khiếu nại và vận đơn đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện luồng xử lý hàng hoàn về đang ghi trùng sự kiện `CANCEL_APPROVED` với luồng người mua hủy và ban đầu đặt hàm map kèm query DB trong helper; đã chỉnh sang sự kiện `RETURN_INSPECTED` và tách pure mapper về tầng schema.
-- **Minh chứng:** Branch `refactor/trim-order-columns`, commit `ddf503c`.
+- **Minh chứng:** PR #133, branch `refactor/trim-order-columns`, commit `ddf503c`.
