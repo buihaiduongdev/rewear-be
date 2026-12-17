@@ -1791,3 +1791,16 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (390/390 tests), 9 bộ integration test liên quan đến xu, thanh toán, COD, ví, tranh chấp và seed đều pass, `pnpm seed:reset` pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Lần đầu còn bỏ lỏng kiểm tra `checkout.status` khi hoàn xu checkout, bỏ mất bước đối chiếu tổng chiết khấu xu của đơn hàng với checkout và để trùng hai hàm trừ xu; đã yêu cầu sửa đủ 4 điểm review và chạy lại kiểm thử pass trước khi push.
 - **Minh chứng:** PR #131, branch `refactor/consolidate-coin-transactions`, commit `92121d8`.
+
+
+### 2026-12-17 — Tinh gọn lược đồ cơ sở dữ liệu (bỏ 5 bảng thừa ở giỏ hàng, xác thực, đánh giá, báo cáo và xác minh giao hàng)
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Rút gọn các bảng trung gian và bảng dư thừa trong `rewear-be` mà vẫn giữ nguyên nghiệp vụ chính và hợp đồng API đang dùng ở frontend.
+- **Prompt chính:** Rà soát toàn bộ lược đồ cơ sở dữ liệu backend để loại bỏ các bảng trùng lặp và ít giá trị: bỏ bảng giỏ hàng cha và gắn trực tiếp sản phẩm giỏ hàng theo người dùng; gộp bảng refresh token vào bảng auth token theo loại token và bỏ quan hệ ngược không dùng; bỏ bảng lịch sử phiên bản đánh giá cùng cơ chế kiểm duyệt ẩn từng phần đánh giá không dùng; bỏ bảng trung gian bằng chứng báo cáo vi phạm để lưu trực tiếp mảng media trên báo cáo; bỏ bảng xác minh giao hàng riêng và chuyển bằng chứng ảnh giao hàng sang bảng vận đơn, đồng thời xóa hàm xác minh giao hàng thủ công đã bỏ route.
+- **Đầu ra AI được sử dụng:** Bỏ 5 bảng (`carts`, `refresh_tokens`, `shop_rating_versions`, `violation_report_evidence`, `order_delivery_verifications`) cùng các entity/factory/endpoint thừa tương ứng; cập nhật `cart_items`, `auth_tokens`, `shop_ratings`, `violation_reports`, `shipments` và toàn bộ các service, seed, unit/integration/e2e tests liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp đánh giá và chốt từng bảng nên xóa hay giữ lại (giữ nguyên tách bạch sổ cái và thanh quyết toán shop, giữ bằng chứng ảnh giao hàng của shipper trên vận đơn để không vỡ giao diện chi tiết đơn), phát hiện và yêu cầu sửa lỗi decorator dư trên controller đánh giá, đồng thời nghiệm thu diff và kiểm thử trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho giỏ hàng, xác thực, đánh giá, báo cáo, vận đơn, đơn hàng, khiếu nại và thưởng xu đều pass.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện còn sót decorator `@Get(':id/history')` trên hàm phản hồi đánh giá và ban đầu nhận định nhầm bảng xác minh giao hàng không lưu ảnh giao hàng của shipper; đã kiểm tra lại luồng webhook vận đơn và chuyển cột `deliveryEvidence` sang `shipments` trước khi chốt.
+- **Minh chứng:** Branch `refactor/drop-carts-table`, commit `7e3f4a5`.
