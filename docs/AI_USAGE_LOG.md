@@ -1790,4 +1790,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Phản biện kiến trúc bỏ bảng tạm giữ xu và các cột tàn dư, tự review diff phát hiện và yêu cầu bổ sung kiểm tra bắt buộc trạng thái `HELD` khi hoàn xu checkout, khôi phục bước đối chiếu tổng xu đơn hàng với checkout, gộp hai hàm trừ xu trùng lặp và tối ưu chỉ mục lịch sử trước khi mở PR.
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (390/390 tests), 9 bộ integration test liên quan đến xu, thanh toán, COD, ví, tranh chấp và seed đều pass, `pnpm seed:reset` pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Lần đầu còn bỏ lỏng kiểm tra `checkout.status` khi hoàn xu checkout, bỏ mất bước đối chiếu tổng chiết khấu xu của đơn hàng với checkout và để trùng hai hàm trừ xu; đã yêu cầu sửa đủ 4 điểm review và chạy lại kiểm thử pass trước khi push.
-- **Minh chứng:** Branch `refactor/consolidate-coin-transactions`, commit `92121d8`.
+- **Minh chứng:** PR #131, branch `refactor/consolidate-coin-transactions`, commit `92121d8`.
