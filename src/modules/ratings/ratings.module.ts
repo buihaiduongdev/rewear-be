@@ -6,7 +6,7 @@ import { StorageModule } from '@/infrastructure/storage';
 import { AuthorizationModule } from '@/modules/authorization/authorization.module';
 import { MediaModule } from '@/modules/media/media.module';
 
-import { ShopRating, ShopRatingMedia, ShopRatingVersion } from './entities';
+import { ShopRating, ShopRatingVersion } from './entities';
 import { RatingsController } from './ratings.controller';
 import { RatingsService } from './ratings.service';
 
@@ -16,7 +16,7 @@ import { RatingsService } from './ratings.service';
     ShippingModule,
     MediaModule,
     AuthorizationModule,
-    TypeOrmModule.forFeature([ShopRating, ShopRatingVersion, ShopRatingMedia]),
+    TypeOrmModule.forFeature([ShopRating, ShopRatingVersion]),
   ],
   controllers: [RatingsController],
   providers: [RatingsService],

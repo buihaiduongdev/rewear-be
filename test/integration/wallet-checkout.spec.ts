@@ -37,11 +37,8 @@ import { ShipmentService } from '@/modules/shipment/shipment.service';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
-import {
-  WalletAccount,
-  WalletCredit,
-  WalletDebit,
-} from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 import { WalletCheckoutService } from '@/modules/wallet/wallet-checkout.service';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
@@ -205,9 +202,12 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       userId: buyerId,
       balance: 230000,
     });
-    await db
-      .getRepository(WalletCredit)
-      .save({ userId: buyerId, orderId: order.id, amount: 230000 });
+    await db.getRepository(WalletTransaction).save({
+      type: WALLET_TRANSACTION_TYPE.CREDIT,
+      userId: buyerId,
+      orderId: order.id,
+      amount: 230000,
+    });
   }
   async function coinSelection(buyerId: string, checkoutId: string) {
     const db = database.dataSource;
@@ -342,7 +342,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await db.getRepository(Product).findOneByOrFail({ id: product.id }),
     ).toMatchObject({ status: ProductStatus.ACTIVE });
     expect(
-      await db.getRepository(WalletCredit).findBy({ orderId: order.id }),
+      await db.getRepository(WalletTransaction).findBy({
+        orderId: order.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toEqual([expect.objectContaining({ amount: 210000 })]);
     expect(
       await db
@@ -405,7 +408,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     ).toEqual({ synced: false });
     expect(carrierClient.cancel).toHaveBeenCalledWith('GHNWALLET', 123456);
     expect(
-      await db.getRepository(WalletCredit).countBy({ orderId: order.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        orderId: order.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(0);
     status = 'cancel';
     await db
@@ -416,7 +422,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       await db.getRepository(Order).findOneByOrFail({ id: order.id }),
     ).toMatchObject({ status: 'cancelled' });
     expect(
-      await db.getRepository(WalletCredit).countBy({ orderId: order.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        orderId: order.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(1);
   });
 
@@ -449,7 +458,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       wallet.pay(buyer.id, checkout.id, { expectedTotal: 230000 }),
     ).rejects.toThrow('Active order limit reached');
     expect(
-      await db.getRepository(WalletDebit).countBy({ checkoutId: checkout.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        checkoutId: checkout.id,
+        type: WALLET_TRANSACTION_TYPE.DEBIT,
+      }),
     ).toBe(0);
     expect(
       await db
@@ -785,7 +797,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         .findOneByOrFail({ userId: buyer.id }),
     ).toMatchObject({ balance: 0 });
     expect(
-      await db.getRepository(WalletDebit).countBy({ checkoutId: checkout.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        checkoutId: checkout.id,
+        type: WALLET_TRANSACTION_TYPE.DEBIT,
+      }),
     ).toBe(1);
     const order = await db
       .getRepository(Order)
@@ -867,7 +882,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       ).state,
     ).toBe('REFUNDED');
     expect(
-      await db.getRepository(WalletCredit).countBy({ paymentId: attempt.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        paymentId: attempt.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(1);
     expect(
       await db
@@ -917,7 +935,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       .findOneByOrFail({ userId: buyer.id });
     expect(account.balance).toBe(230000);
     expect(
-      await db.getRepository(WalletCredit).countBy({ orderId: order.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        orderId: order.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(1);
   });
   it('captured wallet proves Shop funding and dispute refund funding', async () => {
@@ -953,9 +974,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         shopId: order.shopId,
         amount: 194000,
       });
-      expect(
-        await refundFunding(manager, order, new Date(Date.now() + 2000)),
-      ).toMatchObject({
+      expect(await refundFunding(manager, order)).toMatchObject({
         type: SHOP_LEDGER_TYPE.WALLET_FUNDED_HELD,
         shopId: order.shopId,
         amount: 194000,
@@ -971,17 +990,15 @@ describe('Wallet full checkout (PostgreSQL)', () => {
     const changed = await db
       .getRepository(Order)
       .findOneByOrFail({ id: order.id });
-    expect(
-      await refundFunding(db.manager, changed, new Date(Date.now() + 2000)),
-    ).toBeNull();
+    expect(await refundFunding(db.manager, changed)).toBeNull();
     await db
       .getRepository(Order)
       .update(order.id, { subtotal: 199999, total: 229999 });
     const inconsistent = await db
       .getRepository(Order)
       .findOneByOrFail({ id: order.id });
-    await expect(
-      refundFunding(db.manager, inconsistent, new Date(Date.now() + 2000)),
-    ).rejects.toThrow('Invalid order money');
+    await expect(refundFunding(db.manager, inconsistent)).rejects.toThrow(
+      'Invalid order money',
+    );
   });
 });

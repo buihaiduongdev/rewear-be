@@ -38,8 +38,11 @@ import { ProductStatus } from '@/modules/product/enums';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
-import { WALLET_CREDIT_REASON } from '@/modules/wallet/constants/wallet.constant';
-import { WalletCredit } from '@/modules/wallet/entities';
+import {
+  WALLET_CREDIT_REASON,
+  WALLET_TRANSACTION_TYPE,
+} from '@/modules/wallet/constants/wallet.constant';
+import { WalletTransaction } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
@@ -86,10 +89,11 @@ export class PaymentService {
       .getRepository(PaymentAttempt)
       .createQueryBuilder('attempt')
       .leftJoin(
-        WalletCredit,
+        WalletTransaction,
         'credit',
-        'credit.paymentId = attempt.id AND credit.reason = :reason',
+        'credit.paymentId = attempt.id AND credit.type = :txType AND credit.reason = :reason',
         {
+          txType: WALLET_TRANSACTION_TYPE.CREDIT,
           reason: WALLET_CREDIT_REASON.LATE_PAYMENT_REFUND,
         },
       )

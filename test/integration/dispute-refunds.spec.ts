@@ -24,7 +24,8 @@ import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service';
 import { User } from '@/modules/user/entities';
-import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 
 import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase, type TestDatabase } from '../support/database';
@@ -354,7 +355,8 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
 
     // Cancellation overlap check on another order
     const cancelled = await fundedCodFixture();
-    await cancelled.db.getRepository(WalletCredit).save({
+    await cancelled.db.getRepository(WalletTransaction).save({
+      type: WALLET_TRANSACTION_TYPE.CREDIT,
       userId: cancelled.buyer.id,
       orderId: cancelled.order.id,
       amount: cancelled.order.total,

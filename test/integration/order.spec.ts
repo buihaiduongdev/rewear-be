@@ -314,7 +314,7 @@ describe('paid order acceptance with PostgreSQL', () => {
     ).toEqual([{ balance: '230000' }]);
     expect(
       await f.db.query(
-        'SELECT amount FROM wallet_credits WHERE "orderId" = $1',
+        'SELECT amount FROM wallet_transactions WHERE "orderId" = $1 AND type = \'CREDIT\'',
         [f.order.id],
       ),
     ).toEqual([{ amount: '230000' }]);
@@ -353,7 +353,7 @@ describe('paid order acceptance with PostgreSQL', () => {
     ).toBe('SELLER_CONFIRM_TIMEOUT');
     expect(
       await f.db.query(
-        'SELECT COUNT(*)::int AS count FROM wallet_credits WHERE "orderId" = $1',
+        'SELECT COUNT(*)::int AS count FROM wallet_transactions WHERE "orderId" = $1 AND type = \'CREDIT\'',
         [f.order.id],
       ),
     ).toEqual([{ count: 1 }]);
@@ -435,7 +435,7 @@ describe('paid order acceptance with PostgreSQL', () => {
       `CREATE FUNCTION fail_order_credit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'ledger unavailable'; END $$`,
     );
     await f.db.query(
-      'CREATE TRIGGER fail_order_credit BEFORE INSERT ON wallet_credits FOR EACH ROW EXECUTE FUNCTION fail_order_credit()',
+      'CREATE TRIGGER fail_order_credit BEFORE INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION fail_order_credit()',
     );
     try {
       await expect(
@@ -455,7 +455,7 @@ describe('paid order acceptance with PostgreSQL', () => {
         ).status,
       ).toBe(ProductStatus.SOLD);
     } finally {
-      await f.db.query('DROP TRIGGER fail_order_credit ON wallet_credits');
+      await f.db.query('DROP TRIGGER fail_order_credit ON wallet_transactions');
       await f.db.query('DROP FUNCTION fail_order_credit()');
     }
   });
@@ -473,7 +473,7 @@ describe('paid order acceptance with PostgreSQL', () => {
       `CREATE FUNCTION fail_one_order_credit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."orderId" = '${failed.order.id}'::uuid THEN RAISE EXCEPTION 'one ledger unavailable'; END IF; RETURN NEW; END $$`,
     );
     await failed.db.query(
-      'CREATE TRIGGER fail_one_order_credit BEFORE INSERT ON wallet_credits FOR EACH ROW EXECUTE FUNCTION fail_one_order_credit()',
+      'CREATE TRIGGER fail_one_order_credit BEFORE INSERT ON wallet_transactions FOR EACH ROW EXECUTE FUNCTION fail_one_order_credit()',
     );
     try {
       await service.expireDue();
@@ -493,7 +493,7 @@ describe('paid order acceptance with PostgreSQL', () => {
       ).toBe('pending');
     } finally {
       await failed.db.query(
-        'DROP TRIGGER fail_one_order_credit ON wallet_credits',
+        'DROP TRIGGER fail_one_order_credit ON wallet_transactions',
       );
       await failed.db.query('DROP FUNCTION fail_one_order_credit()');
     }
@@ -529,7 +529,7 @@ describe('paid order acceptance with PostgreSQL', () => {
       );
       expect(
         await f.db.query(
-          'SELECT COUNT(*)::int AS count FROM wallet_credits WHERE "orderId" = $1',
+          'SELECT COUNT(*)::int AS count FROM wallet_transactions WHERE "orderId" = $1 AND type = \'CREDIT\'',
           [f.order.id],
         ),
       ).toEqual([{ count: 0 }]);

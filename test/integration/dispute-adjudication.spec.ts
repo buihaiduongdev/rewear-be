@@ -9,7 +9,8 @@ import { DisputeService } from '@/modules/dispute/dispute.service';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
-import { WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletTransaction } from '@/modules/wallet/entities';
 
 import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase, type TestDatabase } from '../support/database';
@@ -85,9 +86,11 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
     expect(decision.outcome).toBe('REQUIRE_RETURN');
     expect(decision.refundAmount).toBe(100001);
     expect(decision.appealUntil).toBeInstanceOf(Date);
-    expect(await database.dataSource.getRepository(WalletCredit).count()).toBe(
-      0,
-    );
+    expect(
+      await database.dataSource
+        .getRepository(WalletTransaction)
+        .countBy({ type: WALLET_TRANSACTION_TYPE.CREDIT }),
+    ).toBe(0);
   });
 
   it('supports partial keep-refund agreement and blocks duplicate initial decisions', async () => {

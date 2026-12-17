@@ -17,7 +17,7 @@ class User {}
 class Cart {}
 class CartItem {}
 class PaymentAttempt {}
-class WalletCredit {}
+class WalletTransaction {}
 class Order {}
 class OrderEvent {}
 class CoinService {
@@ -101,7 +101,7 @@ const deps = {
   Cart,
   CartItem,
   PaymentAttempt,
-  WalletCredit,
+  WalletTransaction,
   Order,
   OrderEvent,
   CoinService,

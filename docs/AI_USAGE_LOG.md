@@ -1765,3 +1765,16 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi, kiểm thử đơn vị phân hệ thông báo đạt 4/4 suites (6/6 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #128, branch `fix/seller-notification-entity-type`, commit `01f4038`.
+
+
+### 2026-12-17 — Gộp bảng giao dịch ví và bỏ bảng trung gian ảnh đánh giá shop
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Rút gọn lược đồ cơ sở dữ liệu theo đề xuất đã thống nhất (giảm bảng trung gian và bảng tách đôi cùng bản chất), giữ nguyên hợp đồng API cho frontend.
+- **Prompt chính:** Gộp hai bảng ghi nhận cộng/trừ ví người mua thành một bảng giao dịch ví thống nhất có phân loại và giữ các chỉ mục duy nhất theo loại giao dịch; bỏ bảng trung gian gắn ảnh đánh giá shop để kiểm tra quyền sở hữu và đính kèm trực tiếp qua bảng media; đồng bộ seed và bỏ tham số thừa ở hàm hoàn tiền khiếu nại.
+- **Đầu ra AI được sử dụng:** Tạo entity giao dịch ví hợp nhất (`WalletTransaction`) kèm 3 partial unique index, cập nhật các service ví/đơn hàng/thanh toán/khiếu nại/seed/test sang dùng `WalletTransaction`, xoá `ShopRatingMedia` và cập nhật `RatingsService` dùng trực tiếp `MediaService`, xoá tham số `_now` không dùng ở `refundFunding`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Cô lập đúng phạm vi 2 mục đã chốt với nhánh chính (tách phần Coin để bàn riêng), yêu cầu rebase thẳng lên `main`, bỏ file migration để reload trực tiếp trên DB dev và kiểm tra lại kết quả test.
+- **Cách kiểm chứng:** Chạy `pnpm check` (0 lỗi), `pnpm test:unit` (64/64 suites, 389/389 tests pass), và các suite integration liên quan đến ví, thanh toán, đơn hàng, đánh giá, khiếu nại trên PostgreSQL test.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI gộp cả phần Coin và tạo nhánh từ PR khác; đã yêu cầu revert phần Coin, bỏ file migration và rebase lại thẳng lên `main`.
+- **Minh chứng:** PR #130, branch `refactor/consolidate-wallet-coin-rating-tables`, commit `36cbffb`.

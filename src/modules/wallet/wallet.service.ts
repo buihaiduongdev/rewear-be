@@ -15,8 +15,11 @@ import { ORDER_PAYMENT_METHOD } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
 import { verifiedPayosCapture } from '@/modules/payment/payment-capture.helper';
 
-import { WALLET_CREDIT_REASON } from './constants/wallet.constant';
-import { WalletAccount, WalletCredit } from './entities';
+import {
+  WALLET_CREDIT_REASON,
+  WALLET_TRANSACTION_TYPE,
+} from './constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from './entities';
 import {
   orderRefundSchema,
   walletBalanceSchema,
@@ -24,7 +27,10 @@ import {
 } from './schemas/wallet.schema';
 import { verifiedWalletCapture } from './wallet-capture.helper';
 
-function assertCancellationCreditMatches(credit: WalletCredit, order: Order) {
+function assertCancellationCreditMatches(
+  credit: WalletTransaction,
+  order: Order,
+) {
   const coinAmount = order.coinDiscount ?? 0;
   const matchesCashAndCoins =
     credit.amount === order.total && credit.coinAmount === coinAmount;
@@ -97,8 +103,9 @@ export class WalletService {
         'Cancellation coin source requires reconciliation',
       );
     const account = await this.lockOrCreateAccount(manager, order.buyerId);
-    const existing = await manager.findOneBy(WalletCredit, {
+    const existing = await manager.findOneBy(WalletTransaction, {
       orderId: order.id,
+      type: WALLET_TRANSACTION_TYPE.CREDIT,
     });
     if (existing) {
       assertCancellationCreditMatches(existing, order);
@@ -108,11 +115,13 @@ export class WalletService {
     if (!walletBalanceSchema.safeParse(balance).success)
       throw new ConflictException('Wallet balance requires reconciliation');
     const credit = await manager.save(
-      WalletCredit,
-      manager.create(WalletCredit, {
+      WalletTransaction,
+      manager.create(WalletTransaction, {
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
         userId: order.buyerId,
         orderId: order.id,
         paymentId: null,
+        checkoutId: null,
         amount: refundAmount,
         coinAmount,
         reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
@@ -140,8 +149,9 @@ export class WalletService {
       throw new ConflictException('Invalid late payment refund amount');
     }
     const account = await this.lockOrCreateAccount(manager, input.userId);
-    const existing = await manager.findOneBy(WalletCredit, {
+    const existing = await manager.findOneBy(WalletTransaction, {
       paymentId: input.paymentId,
+      type: WALLET_TRANSACTION_TYPE.CREDIT,
     });
     if (existing) {
       if (
@@ -157,11 +167,13 @@ export class WalletService {
       throw new ConflictException('Wallet balance requires reconciliation');
     }
     const credit = await manager.save(
-      WalletCredit,
-      manager.create(WalletCredit, {
+      WalletTransaction,
+      manager.create(WalletTransaction, {
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
         userId: input.userId,
         orderId: null,
         paymentId: input.paymentId,
+        checkoutId: null,
         amount: input.amount,
         reason: WALLET_CREDIT_REASON.LATE_PAYMENT_REFUND,
       }),
@@ -177,8 +189,8 @@ export class WalletService {
     const skip = input.offset ?? 0;
     const [account, credits, disputeRefunds] = await Promise.all([
       manager.findOneBy(WalletAccount, { userId }),
-      manager.find(WalletCredit, {
-        where: { userId },
+      manager.find(WalletTransaction, {
+        where: { userId, type: WALLET_TRANSACTION_TYPE.CREDIT },
         order: { createdAt: 'DESC', id: 'DESC' },
         take,
         skip,

@@ -37,7 +37,8 @@ import { ShopFinanceService } from '@/modules/shop-finance/shop-finance.service'
 import { ShopMember } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
-import { WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletTransaction } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
@@ -423,7 +424,10 @@ describe('COD placement and reservations (PostgreSQL)', () => {
       providerTransId: 'FT987654321',
     });
     expect(
-      await f.db.getRepository(WalletCredit).countBy({ paymentId: failed.id }),
+      await f.db.getRepository(WalletTransaction).countBy({
+        paymentId: failed.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(1);
     expect(
       (await f.db.getRepository(Product).findOneByOrFail({ id: f.product.id }))

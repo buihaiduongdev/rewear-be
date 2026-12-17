@@ -32,7 +32,8 @@ import { PickupLocation } from '@/modules/shipment/entities/pickup-location.enti
 import { Shop } from '@/modules/shop/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
-import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import { createTestDatabase } from '../support/database';
@@ -284,7 +285,10 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       await db.getRepository(Order).findOneByOrFail({ id: order.id }),
     ).toMatchObject({ status: 'cancelled' });
     expect(
-      await db.getRepository(WalletCredit).findBy({ orderId: order.id }),
+      await db.getRepository(WalletTransaction).findBy({
+        orderId: order.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toEqual([
       expect.objectContaining({
         amount: 225000,
@@ -389,7 +393,10 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     ]);
     expect(await repository.countBy({ paymentId: payment.id })).toBe(0);
     expect(
-      await db.getRepository(WalletCredit).findBy({ paymentId: payment.id }),
+      await db.getRepository(WalletTransaction).findBy({
+        paymentId: payment.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toEqual([expect.objectContaining({ amount: 230000 })]);
     expect(
       await db.getRepository(Product).findOneByOrFail({ id: product.id }),
@@ -423,7 +430,10 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       await db.getRepository(Order).countBy({ paymentId: payment.id }),
     ).toBe(0);
     expect(
-      await db.getRepository(WalletCredit).countBy({ paymentId: payment.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        paymentId: payment.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(1);
     expect(
       (await db.getRepository(Product).findOneByOrFail({ id: product.id }))
@@ -493,9 +503,10 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
     });
     expect(
       (
-        await db
-          .getRepository(WalletCredit)
-          .findOneByOrFail({ paymentId: payment.id })
+        await db.getRepository(WalletTransaction).findOneByOrFail({
+          paymentId: payment.id,
+          type: WALLET_TRANSACTION_TYPE.CREDIT,
+        })
       ).amount,
     ).toBe(220000);
     expect(
@@ -600,7 +611,10 @@ describe('PayOS checkout settlement (PostgreSQL)', () => {
       (await db.getRepository(Order).findOneByOrFail({ id: order.id })).status,
     ).toBe('cancelled');
     expect(
-      await db.getRepository(WalletCredit).countBy({ paymentId: payment.id }),
+      await db.getRepository(WalletTransaction).countBy({
+        paymentId: payment.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
     ).toBe(0);
     expect(
       (await db.getRepository(Product).findOneByOrFail({ id: product.id }))

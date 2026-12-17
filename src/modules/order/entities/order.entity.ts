@@ -7,7 +7,7 @@ import type {
   CheckoutItem,
 } from '@/modules/checkout/schemas/checkout.schema';
 import { PaymentAttempt } from '@/modules/payment/entities';
-import { WalletDebit } from '@/modules/wallet/entities';
+import { WalletTransaction } from '@/modules/wallet/entities';
 
 import {
   ORDER_PAYMENT_METHOD,
@@ -43,9 +43,9 @@ export class Order extends BaseEntity {
   @Column({ type: 'uuid', nullable: true })
   walletDebitId: string | null;
 
-  @ManyToOne(() => WalletDebit, { onDelete: 'RESTRICT', nullable: true })
+  @ManyToOne(() => WalletTransaction, { onDelete: 'RESTRICT', nullable: true })
   @JoinColumn({ name: 'walletDebitId' })
-  walletDebit: WalletDebit | null;
+  walletDebit: WalletTransaction | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   receiptConfirmedAt: Date | null;
