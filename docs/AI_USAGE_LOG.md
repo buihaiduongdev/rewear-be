@@ -1753,4 +1753,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Kiểm tra luồng click thông báo thực tế trên giao diện người bán, đối chiếu với phía frontend và xác nhận các kiểm thử liên quan.
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi, kiểm thử đơn vị phân hệ thông báo đạt 4/4 suites (6/6 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** PR #TBD, branch `fix/seller-notification-entity-type`.
+- **Minh chứng:** PR #128, branch `fix/seller-notification-entity-type`, commit `01f4038`.
