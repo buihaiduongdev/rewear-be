@@ -129,7 +129,12 @@ export class CodReceiptService {
         }
       >();
     return {
-      items: rows.slice(0, pageSize),
+      items: rows.slice(0, pageSize).map((row) => ({
+        ...row,
+        cashReceived: Number(row.cashReceived),
+        feeDeducted: Number(row.feeDeducted),
+        expectedAmount: Number(row.expectedAmount),
+      })),
       nextOffset: rows.length > pageSize ? offset + pageSize : null,
     };
   }
@@ -160,7 +165,11 @@ export class CodReceiptService {
       >();
 
     return {
-      items: rows.slice(0, pageSize),
+      items: rows.slice(0, pageSize).map((row) => ({
+        ...row,
+        cashAmount: Number(row.cashAmount),
+        feeDeducted: Number(row.feeDeducted),
+      })),
       nextOffset: rows.length > pageSize ? offset + pageSize : null,
     };
   }
