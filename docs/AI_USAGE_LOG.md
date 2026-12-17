@@ -1753,4 +1753,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Rà soát phạm vi chỉ sửa ở các entity/schema phù hợp, đồng bộ lại schema trên cơ sở dữ liệu cục bộ kèm chạy seed kiểm chứng toàn bộ.
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, unit tests đạt 64/64 suites (390/390 tests), `pnpm seed:reset` đồng bộ schema và dữ liệu mẫu thành công.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện 2 unit test biên giá trị `int4` cũ (`2147483648`) không còn phù hợp sau khi nâng `bigint`, đã cập nhật lại theo `Number.MAX_SAFE_INTEGER + 1`.
-- **Minh chứng:** PR #TBD, branch `refactor/db-indexes-and-bigint`.
+- **Minh chứng:** PR #129, branch `refactor/db-indexes-and-bigint`, commit `0326724`.
