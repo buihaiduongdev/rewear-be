@@ -21,7 +21,6 @@ export const DELIVERY_VERIFICATION_STATES: readonly OrderState[] = [
 export function requiresFulfillmentReview(
   order: Order,
   shipment: Shipment,
-  _now?: Date,
 ): boolean {
   const isDeliveryVerified =
     DELIVERY_VERIFICATION_STATES.includes(order.status) &&
@@ -49,12 +48,12 @@ export function requiresFulfillmentReview(
 }
 
 export function hasVerifiedSettlementWindow(
-  order: Pick<Order, 'deliveryVerifiedAt' | 'disputeDeadlineAt'>,
+  order: Pick<Order, 'deliveryObservedAt' | 'disputeDeadlineAt'>,
 ): boolean {
   return Boolean(
-    order.deliveryVerifiedAt &&
+    order.deliveryObservedAt &&
     order.disputeDeadlineAt &&
     order.disputeDeadlineAt.getTime() ===
-      order.deliveryVerifiedAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
+      order.deliveryObservedAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
   );
 }

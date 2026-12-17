@@ -138,7 +138,6 @@ export class OrderService {
         return { order, expired: true };
       }
       order.status = ORDER_STATUS.PREPARING;
-      order.acceptedAt = now;
       if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD)
         order.handoverBy = new Date(
           now.getTime() + ORDER_POLICY.HANDOVER_WINDOW_MS,
@@ -291,7 +290,6 @@ export class OrderService {
       }
       if (order.cancelState === ORDER_CANCEL_STATE.APPROVED) return order;
       order.cancelState = ORDER_CANCEL_STATE.APPROVED;
-      order.cancelRequestedAt ??= now;
       shipment.cancelRequestedAt ??= now;
       shipment.state = SHIPMENT_STATE.CANCEL_PENDING;
       shipment.nextQueryAt = now;
@@ -354,11 +352,7 @@ export class OrderService {
     if (codReturnIsUnverified)
       throw new ConflictException('Verified uncollected COD return required');
     await this.coinService.releaseOrderCoins(manager, order);
-    order.stockReleaseReviewIds = await this.releaseStock(
-      manager,
-      order,
-      sellable,
-    );
+    await this.releaseStock(manager, order, sellable);
     order.status = ORDER_STATUS.CANCELLED;
     order.cancelledAt = now;
     order.cancellationReason = ORDER_CANCELLATION_REASON.CARRIER_RETURNED;
@@ -388,7 +382,7 @@ export class OrderService {
     if (order.paymentMethod !== ORDER_PAYMENT_METHOD.COD)
       await this.walletService.creditCancellation(manager, order);
     else await this.coinService.releaseOrderCoins(manager, order);
-    order.stockReleaseReviewIds = await this.releaseStock(manager, order);
+    await this.releaseStock(manager, order);
     order.status = ORDER_STATUS.CANCELLED;
     order.cancelledAt = now;
     order.cancellationReason = reason;

@@ -51,9 +51,6 @@ export class Order extends BaseEntity {
   receiptConfirmedAt: Date | null;
 
   @Column({ type: 'timestamptz', nullable: true })
-  deliveryVerifiedAt: Date | null;
-
-  @Column({ type: 'timestamptz', nullable: true })
   disputeDeadlineAt: Date | null;
 
   @Column('uuid')
@@ -88,9 +85,6 @@ export class Order extends BaseEntity {
 
   @Column({ type: 'varchar', length: 20, nullable: true })
   cancelState: OrderCancelState | null;
-
-  @Column({ type: 'timestamptz', nullable: true })
-  cancelRequestedAt: Date | null;
 
   @Column('uuid')
   buyerId: string;
@@ -129,9 +123,6 @@ export class Order extends BaseEntity {
   sellerConfirmBy: Date;
 
   @Column({ type: 'timestamptz', nullable: true })
-  acceptedAt: Date | null;
-
-  @Column({ type: 'timestamptz', nullable: true })
   cancelledAt: Date | null;
 
   @Column({ type: 'varchar', length: 30, nullable: true })
@@ -139,9 +130,6 @@ export class Order extends BaseEntity {
 
   @Column({ type: 'varchar', length: 1000, nullable: true })
   cancellationNote: string | null;
-
-  @Column({ type: 'jsonb', default: [] })
-  stockReleaseReviewIds: string[];
 
   @Column({ type: 'timestamptz', nullable: true })
   expiryRetryAt: Date | null;

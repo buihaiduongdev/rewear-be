@@ -60,7 +60,7 @@ export class OrderSettlementService {
       const canConfirm =
         DELIVERY_VERIFICATION_STATES.includes(order.status) &&
         shipment &&
-        !requiresFulfillmentReview(order, shipment, now);
+        !requiresFulfillmentReview(order, shipment);
       if (!canConfirm)
         throw new ConflictException(
           'Verified delivery is required to confirm receipt',
@@ -92,7 +92,7 @@ export class OrderSettlementService {
       const canConsider =
         DELIVERY_VERIFICATION_STATES.includes(order.status) &&
         shipment &&
-        !requiresFulfillmentReview(order, shipment, now);
+        !requiresFulfillmentReview(order, shipment);
       if (!canConsider) return null;
       const hasOpenDispute = await manager
         .createQueryBuilder(DisputeIssue, 'issue')

@@ -51,16 +51,16 @@ describe('verified shop rating policy', () => {
   it('requires durable delivery proof rather than a delivered status', () => {
     expect(
       hasDeliveryProof(
-        { deliveryVerifiedAt: proof.deliveredAt },
+        { deliveryObservedAt: proof.deliveredAt },
         new Date('2026-02-01'),
       ),
     ).toBe(true);
-    expect(hasDeliveryProof({ deliveryVerifiedAt: null }, new Date())).toBe(
+    expect(hasDeliveryProof({ deliveryObservedAt: null }, new Date())).toBe(
       false,
     );
     expect(
       hasDeliveryProof(
-        { deliveryVerifiedAt: new Date('2030-01-01') },
+        { deliveryObservedAt: new Date('2030-01-01') },
         new Date('2026-02-01'),
       ),
     ).toBe(false);

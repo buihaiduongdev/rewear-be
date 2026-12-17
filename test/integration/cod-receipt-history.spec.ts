@@ -139,7 +139,6 @@ describe('COD receipt history HTTP (PostgreSQL)', () => {
       total: 55_000,
       sellerConfirmBy: new Date(),
       deliveryObservedAt: new Date(),
-      deliveryVerifiedAt: new Date(),
       address: {} as Order['address'],
       items: [],
     });

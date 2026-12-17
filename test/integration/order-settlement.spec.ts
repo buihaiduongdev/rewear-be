@@ -115,10 +115,10 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
     const deliveredAt = new Date(f.verification.deliveredAt);
     const disputeDeadlineAt = new Date(deliveredAt.getTime() + ms('72h'));
     await f.db.getRepository(Order).update(f.order.id, {
-      deliveryVerifiedAt: deliveredAt,
+      deliveryObservedAt: deliveredAt,
       disputeDeadlineAt,
     });
-    return { ...f.order, deliveryVerifiedAt: deliveredAt, disputeDeadlineAt };
+    return { ...f.order, deliveryObservedAt: deliveredAt, disputeDeadlineAt };
   }
 
   it('holds COD until the remittance is fully reconciled', async () => {
@@ -408,7 +408,7 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
         id: `00000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`,
         orderCode: `RW-${String(index + 1).padStart(10, '0')}`,
         checkoutOrderId: randomUUID(),
-        deliveryVerifiedAt: null,
+        deliveryObservedAt: null,
         disputeDeadlineAt: null,
       })),
     );

@@ -5,7 +5,7 @@ it('does not treat a cancellation preceding delivery as verified eligibility', (
   expect(
     hasDeliveryProof(
       {
-        deliveryVerifiedAt: deliveredAt,
+        deliveryObservedAt: deliveredAt,
         cancelledAt: new Date('2026-01-01'),
       } as never,
       new Date('2026-01-03'),

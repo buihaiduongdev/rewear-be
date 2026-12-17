@@ -64,7 +64,7 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     const disputeDeadlineAt = new Date(deliveredAt.getTime() + ms('72h'));
     await db.getRepository(Order).update(f.order.id, {
       status: 'completed',
-      deliveryVerifiedAt: deliveredAt,
+      deliveryObservedAt: deliveredAt,
       disputeDeadlineAt,
     });
     const shipment = await db.getRepository(Shipment).save({

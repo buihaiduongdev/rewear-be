@@ -659,12 +659,10 @@ export async function seedBuyerOrders(
     });
     const now = order.createdAt;
     const milestone = {
-      acceptedAt: accepted ? now : null,
       handoverBy: accepted
         ? new Date(now.getTime() + ORDER_POLICY.HANDOVER_WINDOW_MS)
         : null,
       deliveryObservedAt: delivered ? now : null,
-      deliveryVerifiedAt: delivered ? now : null,
       disputeDeadlineAt: delivered
         ? new Date(now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS)
         : null,
@@ -867,9 +865,7 @@ export async function seedBuyerOrders(
             cancellationNote: 'Buyer changed their mind',
           }
         : {
-            acceptedAt: ts,
             deliveryObservedAt: ts,
-            deliveryVerifiedAt: ts,
             receiptConfirmedAt: ts,
           },
     );
@@ -1113,11 +1109,9 @@ async function seedShopRatings(
         sellerConfirmBy: now,
         address: addressSnap,
         items,
-        acceptedAt: now,
         deliveryObservedAt: now,
       });
       await manager.getRepository(Order).update(order.id, {
-        deliveryVerifiedAt: now,
         disputeDeadlineAt: new Date(
           now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
         ),

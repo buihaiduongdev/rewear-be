@@ -39,13 +39,13 @@ import {
 } from './schemas/rating.schema';
 
 export function hasDeliveryProof(
-  order: { deliveryVerifiedAt?: Date | null; cancelledAt?: Date | null },
+  order: { deliveryObservedAt?: Date | null; cancelledAt?: Date | null },
   now: Date,
 ) {
   return Boolean(
-    order.deliveryVerifiedAt &&
-    order.deliveryVerifiedAt <= now &&
-    (!order.cancelledAt || order.cancelledAt > order.deliveryVerifiedAt),
+    order.deliveryObservedAt &&
+    order.deliveryObservedAt <= now &&
+    (!order.cancelledAt || order.cancelledAt > order.deliveryObservedAt),
   );
 }
 
@@ -257,9 +257,8 @@ export class RatingsService {
         lock: { mode: 'pessimistic_read' },
       });
       if (
-        !order.deliveryVerifiedAt &&
-        (!order.deliveryObservedAt ||
-          (order.cancelledAt && order.cancelledAt <= order.deliveryObservedAt))
+        !order.deliveryObservedAt ||
+        (order.cancelledAt && order.cancelledAt <= order.deliveryObservedAt)
       )
         throw new ForbiddenException('Verified delivery required to rate Shop');
       await this.attachMedia(manager, buyerId, order, value.mediaIds);
