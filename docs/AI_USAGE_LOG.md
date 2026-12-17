@@ -1754,3 +1754,14 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, unit tests đạt 64/64 suites (390/390 tests), `pnpm seed:reset` đồng bộ schema và dữ liệu mẫu thành công.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện 2 unit test biên giá trị `int4` cũ (`2147483648`) không còn phù hợp sau khi nâng `bigint`, đã cập nhật lại theo `Number.MAX_SAFE_INTEGER + 1`.
 - **Minh chứng:** PR #129, branch `refactor/db-indexes-and-bigint`, commit `0326724`.
+### 2026-12-17 — Tách loại thực thể thông báo cho người bán để điều hướng đúng trang
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Khắc phục lỗi khi người bán bấm vào thông báo đơn hàng hoặc khiếu nại bị chuyển nhầm sang trang chi tiết đơn của người mua (gây lỗi 404).
+- **Prompt chính:** Kiểm tra nguyên nhân người bán bấm vào thông báo đơn hàng/khiếu nại bị báo lỗi 404 không tìm thấy đơn hàng, tách loại thực thể thông báo riêng cho phía người bán để frontend điều hướng đúng sang trang quản lý đơn và khiếu nại của shop.
+- **Đầu ra AI được sử dụng:** Tách `entityType` cho thông báo gửi tới thành viên/chủ shop (`seller_order`, `seller_dispute`) thay vì dùng chung `order` với người mua.
+- **Phần tự làm hoặc đã chỉnh sửa:** Kiểm tra luồng click thông báo thực tế trên giao diện người bán, đối chiếu với phía frontend và xác nhận các kiểm thử liên quan.
+- **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi, kiểm thử đơn vị phân hệ thông báo đạt 4/4 suites (6/6 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #128, branch `fix/seller-notification-entity-type`, commit `01f4038`.
