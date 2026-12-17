@@ -5,7 +5,7 @@ import { StorageModule } from '@/infrastructure/storage';
 import { MediaModule } from '@/modules/media/media.module';
 import { ModerationModule } from '@/modules/moderation/moderation.module';
 
-import { ReportEvidence, ViolationReport } from './entities';
+import { ViolationReport } from './entities';
 import { ReportController } from './report.controller';
 import { ViolationReportService } from './violation-report.service';
 
@@ -14,7 +14,7 @@ import { ViolationReportService } from './violation-report.service';
     StorageModule,
     MediaModule,
     ModerationModule,
-    TypeOrmModule.forFeature([ViolationReport, ReportEvidence]),
+    TypeOrmModule.forFeature([ViolationReport]),
   ],
   controllers: [ReportController],
   providers: [ViolationReportService],

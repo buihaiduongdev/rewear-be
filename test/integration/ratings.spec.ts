@@ -10,7 +10,7 @@ import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import type { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
-import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
+import { ShopRating } from '@/modules/ratings/entities';
 import { RatingsService } from '@/modules/ratings/ratings.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopMember } from '@/modules/shop/entities';
@@ -101,12 +101,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       .getRepository(ShopRating)
       .findBy({ buyerId: f.buyer.id, shopId: f.shop.id });
     expect(rows).toHaveLength(1);
-    expect(rows[0].revision).toBe(2);
-    expect(
-      await f.db
-        .getRepository(ShopRatingVersion)
-        .countBy({ ratingId: rows[0].id, kind: 'BUYER' }),
-    ).toBe(2);
+    expect(rows[0].stars).toBe(2);
   });
   it('requires delivery verification and preserves eligibility after dispute/return', async () => {
     const f = await fixture();
@@ -164,7 +159,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       .findOneByOrFail({ id: f.order.id });
     expect(order.deliveryVerifiedAt).toBeNull();
   });
-  it('denies implicit Staff reply, keeps Owner reply on buyer edits, preserves reply history', async () => {
+  it('denies implicit Staff reply and keeps Owner reply on buyer edits', async () => {
     const f = await fixture();
     const row = await ratings.upsert(f.buyer.id, f.input);
     await expect(ratings.reply(f.staff.id, row.id, 'Staff')).rejects.toThrow(
@@ -174,54 +169,6 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
     await ratings.reply(f.owner.id, row.id, 'Updated reply');
     const updated = await ratings.upsert(f.buyer.id, { ...f.input, stars: 2 });
     expect(updated.reply).toBe('Updated reply');
-    const history = await ratings.replyHistory(f.owner.id, row.id);
-    expect(history.map((version) => version.snapshot)).toEqual([
-      { text: 'We will improve' },
-      { text: 'Updated reply' },
-    ]);
-    await expect(ratings.replyHistory(f.staff.id, row.id)).rejects.toThrow(
-      'Shop rating reply permission required',
-    );
-    expect(
-      await f.db
-        .getRepository(ShopRatingVersion)
-        .countBy({ ratingId: row.id, kind: 'REPLY' }),
-    ).toBe(2);
-  });
-  it('retains valid stars on component moderation and prevents buyer edits from resurrecting content', async () => {
-    const f = await fixture();
-    const row = await ratings.upsert(f.buyer.id, f.input);
-    await ratings.moderate(f.admin.id, row.id, {
-      component: 'comment',
-      hidden: true,
-      basis: 'CONTENT_VIOLATION',
-      reason: 'Abusive text',
-      evidence: 'Reviewed text',
-    });
-    await ratings.upsert(f.buyer.id, {
-      ...f.input,
-      comment: 'Changed after moderation',
-    });
-    const page = await ratings.publicShop(f.shop.id, 0);
-    expect(page.summary.count).toBe(1);
-    expect(page.ratings[0].comment).toBeNull();
-    await expect(
-      ratings.moderate(f.owner.id, row.id, {
-        component: 'rating',
-        hidden: true,
-        basis: 'FRAUD',
-        reason: 'Bad',
-        evidence: 'Allegation',
-      }),
-    ).rejects.toThrow('Admin required');
-    await ratings.moderate(f.admin.id, row.id, {
-      component: 'rating',
-      hidden: true,
-      basis: 'FRAUD',
-      reason: 'Verified fake transaction',
-      evidence: 'Investigation case',
-    });
-    expect((await ratings.publicShop(f.shop.id, 0)).summary.count).toBe(0);
   });
   it('allows explicitly granted Staff replies and denies them immediately after revocation', async () => {
     const f = await fixture();
@@ -245,30 +192,6 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
     await expect(
       ratings.reply(f.staff.id, row.id, 'After revocation'),
     ).rejects.toThrow('Shop rating reply permission required');
-  });
-  it('keeps edited Shop replies hidden until current review', async () => {
-    const f = await fixture();
-    const row = await ratings.upsert(f.buyer.id, f.input);
-    await ratings.reply(f.owner.id, row.id, 'First reply');
-    await ratings.moderate(f.admin.id, row.id, {
-      component: 'reply',
-      hidden: true,
-      basis: 'CONTENT_VIOLATION',
-      reason: 'Reviewed abusive reply',
-      evidence: 'Reply review',
-    });
-    await ratings.reply(f.owner.id, row.id, 'Changed reply');
-    expect((await ratings.publicShop(f.shop.id)).ratings[0].reply).toBeNull();
-    await ratings.moderate(f.admin.id, row.id, {
-      component: 'reply',
-      hidden: false,
-      basis: 'REVIEW_APPROVED',
-      reason: 'Current reply is compliant',
-      evidence: 'Review case',
-    });
-    expect((await ratings.publicShop(f.shop.id)).ratings[0].reply).toBe(
-      'Changed reply',
-    );
   });
   it('updates one buyer/Shop rating when a legitimate later order becomes the basis', async () => {
     const f = await fixture();
@@ -300,13 +223,9 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
         .countBy({ shopId: f.shop.id, buyerId: f.buyer.id }),
     ).toBe(1);
   });
-  it('requires active actors for edits and protects private version history', async () => {
+  it('requires active actors for edits', async () => {
     const f = await fixture();
-    const row = await ratings.upsert(f.buyer.id, f.input);
-    await expect(ratings.history(f.staff.id, row.id)).rejects.toThrow(
-      'Admin required',
-    );
-    expect(await ratings.history(f.admin.id, row.id)).toHaveLength(1);
+    await ratings.upsert(f.buyer.id, f.input);
     await f.db
       .getRepository(User)
       .update(f.buyer.id, { status: UserStatus.INACTIVE });

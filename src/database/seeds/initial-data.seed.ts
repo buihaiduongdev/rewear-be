@@ -47,7 +47,7 @@ import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
-import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
+import { ShopRating } from '@/modules/ratings/entities';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -73,6 +73,9 @@ import {
   SEED_SHOPS,
   SEED_USER_ADDRESSES,
 } from './catalog';
+
+const SEED_DELIVERY_PROOF_URL =
+  'https://pub-ec1e548287564fbcb0ba1e73616ca130.r2.dev/seed/shipper/delivery-proof-v2.jpg';
 
 export async function runInitialDataSeed(manager: EntityManager) {
   const userFactory = new UserFactory(manager.getRepository(User));
@@ -737,7 +740,7 @@ export async function seedBuyerOrders(
           ),
           actorId: users[0].id,
           reason: 'Simulated delivery for demo orders',
-          evidence: 'Seed fixture; not a carrier record',
+          evidence: SEED_DELIVERY_PROOF_URL,
         });
         await manager.getRepository(OrderEvent).save({
           orderId: order.id,
@@ -1164,10 +1167,10 @@ async function seedShopRatings(
           ),
           actorId: users[0].id,
           reason: 'Simulated delivery for seeded shop review',
-          evidence: 'Seed fixture',
+          evidence: SEED_DELIVERY_PROOF_URL,
         });
 
-      const rating = await manager.getRepository(ShopRating).save({
+      await manager.getRepository(ShopRating).save({
         buyerId: reviewer.id,
         shopId: shop.id,
         orderId: order.id,
@@ -1175,30 +1178,8 @@ async function seedShopRatings(
         stars: copy.stars,
         comment: copy.comment,
         mediaIds: [],
-        revision: 1,
         reply: copy.reply,
-        replyRevision: copy.reply ? 1 : 0,
       });
-      await manager.getRepository(ShopRatingVersion).save({
-        ratingId: rating.id,
-        actorId: reviewer.id,
-        kind: 'BUYER',
-        revision: 1,
-        snapshot: {
-          stars: copy.stars,
-          comment: copy.comment,
-          mediaIds: [],
-        },
-      });
-      if (copy.reply) {
-        await manager.getRepository(ShopRatingVersion).save({
-          ratingId: rating.id,
-          actorId: users[shopIndex + 2].id,
-          kind: 'REPLY',
-          revision: 1,
-          snapshot: { reply: copy.reply },
-        });
-      }
     }
   }
 }

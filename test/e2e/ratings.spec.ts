@@ -195,37 +195,11 @@ describe('Verified Shop ratings HTTP', () => {
       .expect(200);
     expect(rated.body.data.mediaIds).toEqual([ticketId]);
     expect(rated.body.data).not.toHaveProperty('storageKey');
-    const beforeModeration = await request(app.getHttpServer())
-      .get(`/api/ratings/shops/${order.shopId}`)
-      .expect(200);
-    expect(beforeModeration.body.data.ratings[0].mediaUrls).toHaveLength(1);
-    await request(app.getHttpServer())
-      .post(`/api/ratings/${ratingId}/moderation`)
-      .auth(token(owner), { type: 'bearer' })
-      .send({
-        component: 'media',
-        hidden: true,
-        basis: 'CONTENT_VIOLATION',
-        reason: 'Reviewed violation',
-        evidence: 'Review record',
-      })
-      .expect(403);
-    await request(app.getHttpServer())
-      .post(`/api/ratings/${ratingId}/moderation`)
-      .auth(token(admin), { type: 'bearer' })
-      .send({
-        component: 'media',
-        hidden: true,
-        basis: 'CONTENT_VIOLATION',
-        reason: 'Reviewed violation',
-        evidence: 'Review record',
-      })
-      .expect(200);
     const page = await request(app.getHttpServer())
       .get(`/api/ratings/shops/${order.shopId}`)
       .expect(200);
     expect(page.body.data.summary.count).toBe(1);
-    expect(page.body.data.ratings[0].mediaIds).toEqual([]);
-    expect(page.body.data.ratings[0].mediaUrls).toEqual([]);
+    expect(page.body.data.ratings[0].mediaIds).toEqual([ticketId]);
+    expect(page.body.data.ratings[0].mediaUrls).toHaveLength(1);
   });
 });

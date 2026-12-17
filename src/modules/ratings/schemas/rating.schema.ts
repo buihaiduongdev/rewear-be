@@ -4,7 +4,6 @@ import { dateTimeSchema } from '@/common/schemas/date-time.schema';
 
 import {
   RATING_MIME_TYPES,
-  RATING_MODERATION_BASES,
   RATING_POLICY,
   SHOP_REVIEW_RANK,
 } from '../constants/rating.constant';
@@ -26,26 +25,6 @@ export const ratingListSchema = z.strictObject({
   offset: z.coerce.number().int().nonnegative().max(100000).default(0),
 });
 export const ratingEligibilitySchema = z.object({ eligible: z.boolean() });
-export const ratingModerationSchema = z
-  .strictObject({
-    component: z.enum(['comment', 'media', 'reply', 'rating']),
-    hidden: z.boolean(),
-    basis: z.enum(RATING_MODERATION_BASES),
-    reason: z.string().trim().min(3).max(2000),
-    evidence: z.string().trim().min(3).max(5000),
-  })
-  .superRefine((input, ctx) => {
-    const invalidBasis = input.hidden
-      ? input.component === 'rating'
-        ? !['FRAUD', 'INELIGIBLE'].includes(input.basis)
-        : input.basis !== 'CONTENT_VIOLATION'
-      : input.basis !== 'REVIEW_APPROVED';
-    if (invalidBasis)
-      ctx.addIssue({
-        code: 'custom',
-        message: 'Explicit verified moderation basis required',
-      });
-  });
 
 export const publicRatingSchema = z.object({
   id: z.uuid(),
@@ -65,23 +44,15 @@ export const publicRatingSchema = z.object({
     )
     .default([]),
   reply: z.string().nullable(),
-  revision: z.number().int(),
   updatedAt: dateTimeSchema,
   verifiedTransaction: z.boolean(),
 });
 export const privateRatingSchema = publicRatingSchema.extend({
   orderId: z.uuid(),
-  replyRevision: z.number().int(),
-  commentHidden: z.boolean(),
-  mediaHidden: z.boolean(),
-  replyHidden: z.boolean(),
   invalidated: z.boolean(),
   createdAt: dateTimeSchema,
 });
-export const shopReplyRatingSchema = publicRatingSchema.extend({
-  replyHidden: z.boolean(),
-  replyRevision: z.number().int(),
-});
+export const shopReplyRatingSchema = publicRatingSchema;
 export const publicRatingPageSchema = z.object({
   summary: z.object({
     count: z.number().int(),
@@ -92,17 +63,5 @@ export const publicRatingPageSchema = z.object({
   }),
   ratings: z.array(publicRatingSchema),
 });
-export const ratingVersionSchema = z.object({
-  id: z.uuid(),
-  ratingId: z.uuid(),
-  actorId: z.uuid(),
-  kind: z.enum(['BUYER', 'REPLY']),
-  revision: z.number().int(),
-  snapshot: z.record(z.string(), z.unknown()),
-  createdAt: dateTimeSchema,
-  updatedAt: dateTimeSchema,
-});
 export const privateRatingListSchema = z.array(privateRatingSchema);
-export const ratingVersionListSchema = z.array(ratingVersionSchema);
 export type RatingInput = z.infer<typeof ratingInputSchema>;
-export type RatingModerationInput = z.infer<typeof ratingModerationSchema>;

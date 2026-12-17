@@ -89,13 +89,13 @@ describe('Violation report private evidence PostgreSQL', () => {
     expect(JSON.stringify(report)).not.toContain('storageKey');
     const evidenceId = report.evidence[0].id;
     await expect(
-      reports.downloadEvidence(f.owner.id, evidenceId),
+      reports.downloadEvidence(f.owner.id, report.id, evidenceId),
     ).rejects.toThrow('Report not found');
     expect(
-      await reports.downloadEvidence(f.admin.id, evidenceId),
+      await reports.downloadEvidence(f.admin.id, report.id, evidenceId),
     ).toHaveProperty('url');
     expect(
-      await reports.downloadEvidence(f.buyer.id, evidenceId),
+      await reports.downloadEvidence(f.buyer.id, report.id, evidenceId),
     ).toHaveProperty('url');
     await expect(
       reports.create(f.buyer.id, {
