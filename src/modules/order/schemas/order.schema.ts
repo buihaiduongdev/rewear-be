@@ -35,13 +35,6 @@ export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
 
 export const acceptOrderSchema = z.strictObject({});
 
-export const verifyDeliverySchema = z.strictObject({
-  deliveredAt: z.iso.datetime({ offset: true }),
-  reason: trimmedTextSchema.min(1).max(1000),
-  evidence: trimmedTextSchema.min(1).max(2000),
-});
-export type VerifyDeliveryInput = z.output<typeof verifyDeliverySchema>;
-
 export const orderSchema = z.object({
   coinDiscount: z.number().int().nonnegative().default(0),
   id: z.uuid(),

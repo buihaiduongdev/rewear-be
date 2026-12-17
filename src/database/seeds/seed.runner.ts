@@ -31,7 +31,7 @@ async function run() {
 
     if (keepAuth) {
       console.log('Resetting non-auth tables (--keep-auth)...');
-      const authTables = new Set(['users', 'refresh_tokens', 'auth_tokens']);
+      const authTables = new Set(['users', 'auth_tokens']);
       const tables = AppDataSource.entityMetadatas
         .map((meta) => meta.tableName)
         .filter((name) => !authTables.has(name))
@@ -109,7 +109,7 @@ async function run() {
       `Seeded ${result.pickupLocations.length} shop pickup locations.`,
     );
     console.log(
-      `Seeded carts with ${result.cartItems.length} items across ${result.carts.length} accounts (Admin: ${result.users[0].email}, Buyer: ${result.users[1].email}).`,
+      `Seeded cart items (${result.cartItems.length} items across Admin: ${result.users[0].email}, Buyer: ${result.users[1].email}).`,
     );
   } catch (error) {
     console.error('Database seeding failed:', error);

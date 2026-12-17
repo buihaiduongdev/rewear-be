@@ -9,14 +9,13 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
-import { CurrentUser, Roles, Serialize } from '@/common/decorators';
+import { CurrentUser, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { RequirePermission } from '@/modules/authorization/decorators/permission.decorator';
 import { PublicAccess } from '@/modules/authorization/decorators/public-access.decorator';
 import { User } from '@/modules/user/entities';
-import { UserRole } from '@/modules/user/enums';
 
 import { RatingsService } from './ratings.service';
 import {
@@ -27,10 +26,7 @@ import {
   type RatingInput,
   ratingInputSchema,
   ratingListSchema,
-  type RatingModerationInput,
-  ratingModerationSchema,
   ratingReplySchema,
-  ratingVersionListSchema,
   shopReplyRatingSchema,
 } from './schemas/rating.schema';
 
@@ -76,16 +72,6 @@ export class RatingsController {
   ) {
     return this.ratings.upsert(user.id, input);
   }
-  @Get(':id/history')
-  @Serialize(ratingVersionListSchema)
-  history(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-    @Query({ schema: ratingListSchema })
-    query: { offset: number },
-  ) {
-    return this.ratings.history(user.id, id, query.offset);
-  }
   @Post(':id/reply')
   @RequirePermission(SHOP_PERMISSIONS.RATING_REPLY)
   @HttpCode(200)
@@ -96,27 +82,5 @@ export class RatingsController {
     @Body({ schema: ratingReplySchema }) input: { text: string },
   ) {
     return this.ratings.reply(user.id, id, input.text);
-  }
-  @Get(':id/reply/history')
-  @RequirePermission(SHOP_PERMISSIONS.RATING_REPLY)
-  @Serialize(ratingVersionListSchema)
-  replyHistory(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-    @Query({ schema: ratingListSchema })
-    query: { offset: number },
-  ) {
-    return this.ratings.replyHistory(user.id, id, query.offset);
-  }
-  @Post(':id/moderation')
-  @Roles(UserRole.ADMIN)
-  @HttpCode(200)
-  @Serialize(privateRatingSchema)
-  moderate(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: ratingModerationSchema }) input: RatingModerationInput,
-  ) {
-    return this.ratings.moderate(user.id, id, input);
   }
 }

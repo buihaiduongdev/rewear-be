@@ -77,4 +77,7 @@ export class Shipment extends BaseEntity {
 
   @Column({ type: 'text', nullable: true })
   reviewReason: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  deliveryEvidence: string | null;
 }

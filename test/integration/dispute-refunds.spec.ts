@@ -16,7 +16,6 @@ import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { PaymentAttempt } from '@/modules/payment/entities';
@@ -285,10 +284,10 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       new OrderFundingService(),
       new OutboxService(),
     );
-    await settlement.verifyDelivery(f.admin.id, f.order.id, {
-      deliveredAt: f.order.deliveryObservedAt!.toISOString(),
-      reason: 'Verified delivery timestamp',
-      evidence: 'Carrier receipt',
+    const deliveredAt = f.order.deliveryObservedAt!;
+    await f.db.getRepository(Order).update(f.order.id, {
+      deliveryVerifiedAt: deliveredAt,
+      disputeDeadlineAt: new Date(deliveredAt.getTime() + 72 * 3600000),
     });
     await f.db.getRepository(CodReceipt).save({
       orderId: f.order.id,
@@ -422,14 +421,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       deliveryObservedAt: deliveredAt,
       deliveryVerifiedAt: deliveredAt,
       disputeDeadlineAt,
-    });
-    await f.db.getRepository(OrderDeliveryVerification).save({
-      orderId: f.order.id,
-      deliveredAt,
-      disputeDeadlineAt,
-      actorId: f.admin.id,
-      reason: 'Verified delivery',
-      evidence: 'Signed handoff',
     });
     const rewards = new CoinRewardService(f.db, new CoinService(f.db));
     expect(await rewards.evaluate(f.order.id)).toMatchObject({

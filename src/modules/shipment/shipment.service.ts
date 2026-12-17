@@ -22,11 +22,7 @@ import {
   ORDER_POLICY,
   ORDER_STATUS,
 } from '@/modules/order/constants/order.constant';
-import {
-  Order,
-  OrderDeliveryVerification,
-  OrderEvent,
-} from '@/modules/order/entities';
+import { Order, OrderEvent } from '@/modules/order/entities';
 import { recordOrderEvent } from '@/modules/order/order-event.helper';
 import { OrderService } from '@/modules/order/order.service';
 import type {
@@ -406,7 +402,7 @@ export class ShipmentService {
       snapshot.status === SHIPMENT_STATUS.DELIVERED &&
       !deliveryTerminalStatuses.includes(order.status)
     ) {
-      await this.markDelivered(manager, order, now, evidence);
+      await this.markDelivered(manager, row, order, now, evidence);
     } else if (
       returning.has(snapshot.status) &&
       !returnTerminalStatuses.includes(order.status)
@@ -518,6 +514,7 @@ export class ShipmentService {
 
   private async markDelivered(
     manager: EntityManager,
+    row: Shipment,
     order: Order,
     now: Date,
     evidence?: string,
@@ -525,28 +522,13 @@ export class ShipmentService {
     order.status = ORDER_STATUS.DELIVERED;
     order.deliveryObservedAt ??= now;
     const deliveredAt = order.deliveryObservedAt;
-    const existingVerification = await manager.findOneBy(
-      OrderDeliveryVerification,
-      { orderId: order.id },
+    const disputeDeadlineAt = new Date(
+      deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
     );
-    if (!existingVerification) {
-      const disputeDeadlineAt = new Date(
-        deliveredAt.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
-      );
-      await manager.save(
-        OrderDeliveryVerification,
-        manager.create(OrderDeliveryVerification, {
-          orderId: order.id,
-          deliveredAt,
-          disputeDeadlineAt,
-          actorId: null,
-          reason: 'Carrier delivery confirmed',
-          evidence: evidence ?? 'GHN status: delivered',
-        }),
-      );
-      order.deliveryVerifiedAt ??= deliveredAt;
-      order.disputeDeadlineAt ??= disputeDeadlineAt;
-    }
+    row.deliveryEvidence =
+      evidence ?? row.deliveryEvidence ?? 'GHN status: delivered';
+    order.deliveryVerifiedAt ??= deliveredAt;
+    order.disputeDeadlineAt ??= disputeDeadlineAt;
     await this.event(manager, order.id, ORDER_EVENT_ACTION.DELIVERED, now);
     if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD) {
       const itemIds = order.items.map((item) => item.productId);

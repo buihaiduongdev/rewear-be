@@ -11,7 +11,6 @@ import { DisputeDecision } from '@/modules/dispute/entities/dispute-decision.ent
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeRefundCredit } from '@/modules/dispute/entities/dispute-refund-credit.entity';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 
@@ -67,14 +66,6 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
       status: 'completed',
       deliveryVerifiedAt: deliveredAt,
       disputeDeadlineAt,
-    });
-    await db.getRepository(OrderDeliveryVerification).save({
-      orderId: f.order.id,
-      deliveredAt,
-      disputeDeadlineAt,
-      actorId: f.admin.id,
-      reason: 'Verified delivery',
-      evidence: 'signed proof',
     });
     const shipment = await db.getRepository(Shipment).save({
       orderId: f.order.id,

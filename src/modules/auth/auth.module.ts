@@ -11,7 +11,7 @@ import { UserModule } from '@/modules/user/user.module';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { AuthToken, RefreshToken } from './entities';
+import { AuthToken } from './entities';
 import { CredentialAuthStrategy } from './strategies/credential.strategy';
 import { GoogleAuthStrategy } from './strategies/google.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
@@ -19,7 +19,7 @@ import { OAuthStrategyFactory } from './strategies/oauth-strategy.factory';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([AuthToken, RefreshToken]),
+    TypeOrmModule.forFeature([AuthToken]),
     PassportModule,
     JwtModule.registerAsync({
       inject: [ConfigService],

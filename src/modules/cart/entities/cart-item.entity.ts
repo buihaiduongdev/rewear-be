@@ -2,19 +2,19 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { BaseEntity } from '@/common/entities';
 import { Product } from '@/modules/product/entities';
-
-import { Cart } from './cart.entity';
+import { User } from '@/modules/user/entities';
 
 @Entity('cart_items')
 @Index('IDX_cart_items_product', ['productId'])
-@Index('UQ_cart_items_cart_product', ['cartId', 'productId'], { unique: true })
+@Index('UQ_cart_items_user_product', ['userId', 'productId'], { unique: true })
+@Index(['userId', 'createdAt'])
 export class CartItem extends BaseEntity {
   @Column('uuid')
-  cartId: string;
+  userId: string;
 
-  @ManyToOne(() => Cart, { onDelete: 'CASCADE' })
-  @JoinColumn({ name: 'cartId' })
-  cart: Cart;
+  @ManyToOne(() => User, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'userId' })
+  user: User;
 
   @Column('uuid')
   productId: string;

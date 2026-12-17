@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto';
 import type { EntityManager } from 'typeorm';
 
 import { CartItemFactory } from '@/database/factories/cart-item.factory';
-import { CartFactory } from '@/database/factories/cart.factory';
 import { CategoryFactory } from '@/database/factories/category.factory';
 import { ChatConversationFactory } from '@/database/factories/chat-conversation.factory';
 import { ChatMessageFactory } from '@/database/factories/chat-message.factory';
@@ -25,7 +24,7 @@ import { SHIPMENT_STATUS } from '@/infrastructure/shipping/provider/ghn/constant
 import { ShopMemberRoleAssignment } from '@/modules/authorization/entities/shop-member-role-assignment.entity';
 import { ShopRole } from '@/modules/authorization/entities/shop-role.entity';
 import { ShopRoleService } from '@/modules/authorization/shop-role.service';
-import { Cart, CartItem } from '@/modules/cart/entities';
+import { CartItem } from '@/modules/cart/entities';
 import { Category } from '@/modules/category/entities';
 import { ChatConversation, ChatMessage } from '@/modules/chat/entities';
 import { sendChatSchema } from '@/modules/chat/schemas/chat.schema';
@@ -45,10 +44,9 @@ import {
   ORDER_STATUS,
 } from '@/modules/order/constants';
 import { Order, OrderEvent } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
-import { ShopRating, ShopRatingVersion } from '@/modules/ratings/entities';
+import { ShopRating } from '@/modules/ratings/entities';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -75,6 +73,9 @@ import {
   SEED_USER_ADDRESSES,
 } from './catalog';
 
+const SEED_DELIVERY_PROOF_URL =
+  'https://pub-ec1e548287564fbcb0ba1e73616ca130.r2.dev/seed/shipper/delivery-proof-v2.jpg';
+
 export async function runInitialDataSeed(manager: EntityManager) {
   const userFactory = new UserFactory(manager.getRepository(User));
   const categoryFactory = new CategoryFactory(manager.getRepository(Category));
@@ -96,7 +97,6 @@ export async function runInitialDataSeed(manager: EntityManager) {
   const pickupLocationFactory = new PickupLocationFactory(
     manager.getRepository(PickupLocation),
   );
-  const cartFactory = new CartFactory(manager.getRepository(Cart));
   const cartItemFactory = new CartItemFactory(manager.getRepository(CartItem));
   const wishlistItemFactory = new WishlistItemFactory(
     manager.getRepository(WishlistItem),
@@ -369,31 +369,29 @@ export async function runInitialDataSeed(manager: EntityManager) {
   // Seed cart with initial items for demo accounts (Admin and Buyer)
   const admin = users[0];
   const buyer = users[1];
-  const adminCart = await cartFactory.create({ userId: admin.id });
-  const buyerCart = await cartFactory.create({ userId: buyer.id });
 
   const adminCartItems: CartItem[] = [
     await cartItemFactory.create({
-      cartId: adminCart.id,
+      userId: admin.id,
       productId: products[0].id,
     }),
     await cartItemFactory.create({
-      cartId: adminCart.id,
+      userId: admin.id,
       productId: products[1].id,
     }),
     await cartItemFactory.create({
-      cartId: adminCart.id,
+      userId: admin.id,
       productId: products[6].id,
     }),
   ];
 
   const buyerCartItems: CartItem[] = [
     await cartItemFactory.create({
-      cartId: buyerCart.id,
+      userId: buyer.id,
       productId: products[2].id,
     }),
     await cartItemFactory.create({
-      cartId: buyerCart.id,
+      userId: buyer.id,
       productId: products[7].id,
     }),
   ];
@@ -491,7 +489,6 @@ export async function runInitialDataSeed(manager: EntityManager) {
     }
   }
 
-  const carts: Cart[] = [adminCart, buyerCart];
   const cartItems: CartItem[] = [...adminCartItems, ...buyerCartItems];
 
   return {
@@ -501,13 +498,11 @@ export async function runInitialDataSeed(manager: EntityManager) {
     products,
     userAddresses,
     pickupLocations,
-    carts,
     cartItems,
     orders,
     wishlist,
     follows,
     conversations,
-    cart: adminCart,
   };
 }
 
@@ -728,6 +723,7 @@ export async function seedBuyerOrders(
         providerUpdatedAt: now,
         pickedObservedAt: now,
         nextQueryAt: null,
+        deliveryEvidence: delivered ? SEED_DELIVERY_PROOF_URL : null,
       });
       await manager.getRepository(OrderEvent).save({
         orderId: order.id,
@@ -736,16 +732,6 @@ export async function seedBuyerOrders(
         reason: null,
       });
       if (delivered) {
-        await manager.getRepository(OrderDeliveryVerification).save({
-          orderId: order.id,
-          deliveredAt: now,
-          disputeDeadlineAt: new Date(
-            now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
-          ),
-          actorId: users[0].id,
-          reason: 'Simulated delivery for demo orders',
-          evidence: 'Seed fixture; not a carrier record',
-        });
         await manager.getRepository(OrderEvent).save({
           orderId: order.id,
           action: ORDER_EVENT_ACTION.DELIVERED,
@@ -1159,53 +1145,19 @@ async function seedShopRatings(
           providerUpdatedAt: now,
           pickedObservedAt: now,
           nextQueryAt: null,
+          deliveryEvidence: SEED_DELIVERY_PROOF_URL,
         });
       }
-      const verification = await manager
-        .getRepository(OrderDeliveryVerification)
-        .save({
-          orderId: order.id,
-          deliveredAt: now,
-          disputeDeadlineAt: new Date(
-            now.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
-          ),
-          actorId: users[0].id,
-          reason: 'Simulated delivery for seeded shop review',
-          evidence: 'Seed fixture',
-        });
 
-      const rating = await manager.getRepository(ShopRating).save({
+      await manager.getRepository(ShopRating).save({
         buyerId: reviewer.id,
         shopId: shop.id,
         orderId: order.id,
-        deliveryVerificationId: verification.id,
         stars: copy.stars,
         comment: copy.comment,
         mediaIds: [],
-        revision: 1,
         reply: copy.reply,
-        replyRevision: copy.reply ? 1 : 0,
       });
-      await manager.getRepository(ShopRatingVersion).save({
-        ratingId: rating.id,
-        actorId: reviewer.id,
-        kind: 'BUYER',
-        revision: 1,
-        snapshot: {
-          stars: copy.stars,
-          comment: copy.comment,
-          mediaIds: [],
-        },
-      });
-      if (copy.reply) {
-        await manager.getRepository(ShopRatingVersion).save({
-          ratingId: rating.id,
-          actorId: users[shopIndex + 2].id,
-          kind: 'REPLY',
-          revision: 1,
-          snapshot: { reply: copy.reply },
-        });
-      }
     }
   }
 }

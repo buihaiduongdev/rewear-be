@@ -31,6 +31,8 @@ export class ViolationReport extends BaseEntity {
   reason: ReportReason;
   @Column('text')
   description: string;
+  @Column({ type: 'jsonb', default: [] })
+  mediaIds: string[];
   @Column('varchar', { length: 16 })
   status: ReportStatus;
   @Column('uuid', { nullable: true })

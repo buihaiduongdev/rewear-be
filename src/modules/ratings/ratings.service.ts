@@ -15,7 +15,6 @@ import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import {
   SHIPMENT_STATE,
   UNSAFE_CARRIER_REVIEW_REASONS,
@@ -24,7 +23,7 @@ import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { Shop } from '@/modules/shop/entities';
 import { ShopStatus } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
-import { UserRole, UserStatus } from '@/modules/user/enums';
+import { UserStatus } from '@/modules/user/enums';
 
 import {
   RATING_MIME_TYPES,
@@ -32,33 +31,21 @@ import {
   SHOP_REVIEW_RANK,
   SHOP_REVIEW_RANK_POLICY,
 } from './constants/rating.constant';
-import { ShopRating, ShopRatingVersion } from './entities';
+import { ShopRating } from './entities';
 import {
   type RatingInput,
   ratingInputSchema,
-  type RatingModerationInput,
-  ratingModerationSchema,
   ratingReplySchema,
 } from './schemas/rating.schema';
 
 export function hasDeliveryProof(
   order: { deliveryVerifiedAt?: Date | null; cancelledAt?: Date | null },
-  proof: {
-    deliveredAt: Date;
-    actorId: string | null;
-    reason: string;
-    evidence: string;
-  } | null,
   now: Date,
 ) {
   return Boolean(
-    proof &&
-    proof.deliveredAt <= now &&
-    (!order.cancelledAt || order.cancelledAt > proof.deliveredAt) &&
-    order.deliveryVerifiedAt?.getTime() === proof.deliveredAt.getTime() &&
-    proof.actorId &&
-    proof.reason?.trim() &&
-    proof.evidence?.trim(),
+    order.deliveryVerifiedAt &&
+    order.deliveryVerifiedAt <= now &&
+    (!order.cancelledAt || order.cancelledAt > order.deliveryVerifiedAt),
   );
 }
 
@@ -77,12 +64,11 @@ export function publicRating(
     shopId: row.shopId,
     ...(row.buyer ? { buyerName: row.buyer.fullName } : {}),
     stars: row.stars,
-    comment: row.commentHidden ? null : row.comment,
-    mediaIds: row.mediaHidden ? [] : row.mediaIds,
-    mediaUrls: row.mediaHidden ? [] : attachments.map(({ url }) => url),
-    attachments: row.mediaHidden ? [] : attachments,
-    reply: row.replyHidden ? null : row.reply,
-    revision: row.revision,
+    comment: row.comment,
+    mediaIds: row.mediaIds,
+    mediaUrls: attachments.map(({ url }) => url),
+    attachments,
+    reply: row.reply,
     updatedAt: row.updatedAt,
     verifiedTransaction: true,
   };
@@ -143,11 +129,7 @@ export class RatingsService {
     await this.assertActiveUser(manager, buyerId);
     const order = await manager.findOneBy(Order, { id: orderId, buyerId });
     if (!order) throw new NotFoundException('Order not found');
-    const proof = await manager.findOneBy(OrderDeliveryVerification, {
-      orderId,
-    });
-    if (hasDeliveryProof(order, proof, now))
-      return { eligible: true, order, proofId: proof!.id };
+    if (hasDeliveryProof(order, now)) return { eligible: true, order };
 
     const observed = order.deliveryObservedAt;
     if (
@@ -155,7 +137,7 @@ export class RatingsService {
       observed > now ||
       (order.cancelledAt && order.cancelledAt <= observed)
     )
-      return { eligible: false, order, proofId: null };
+      return { eligible: false, order };
 
     const shipment = await manager.findOneBy(Shipment, { orderId });
     if (
@@ -165,7 +147,7 @@ export class RatingsService {
       (shipment.reviewReason &&
         UNSAFE_CARRIER_REVIEW_REASONS.includes(shipment.reviewReason))
     )
-      return { eligible: false, order, proofId: null };
+      return { eligible: false, order };
 
     const snapshot = await this.shipping
       .query(shipment.id, shipment.carrierShopId)
@@ -174,7 +156,7 @@ export class RatingsService {
       snapshot?.status === SHIPMENT_STATUS.DELIVERED &&
       snapshot.orderCode === shipment.orderCode &&
       snapshot.codAmount === shipment.codAmount;
-    return { eligible, order, proofId: null };
+    return { eligible, order };
   }
 
   async eligibility(buyerId: string, orderId: string) {
@@ -207,12 +189,6 @@ export class RatingsService {
       ))
     )
       throw new ForbiddenException('Shop rating reply permission required');
-  }
-
-  private async assertAdmin(manager: EntityManager, actorId: string) {
-    const actor = await this.assertActiveUser(manager, actorId);
-    if (actor.role !== UserRole.ADMIN)
-      throw new ForbiddenException('Admin required');
   }
 
   async find(manager: EntityManager, id: string) {
@@ -263,36 +239,11 @@ export class RatingsService {
     }
   }
 
-  private async version(
-    manager: EntityManager,
-    row: ShopRating,
-    actorId: string,
-    kind: 'BUYER' | 'REPLY',
-  ) {
-    const snapshot =
-      kind === 'BUYER'
-        ? {
-            orderId: row.orderId,
-            deliveryVerificationId: row.deliveryVerificationId,
-            stars: row.stars,
-            comment: row.comment,
-            mediaIds: row.mediaIds,
-          }
-        : { text: row.reply };
-    await manager.getRepository(ShopRatingVersion).save({
-      ratingId: row.id,
-      actorId,
-      kind,
-      revision: kind === 'BUYER' ? row.revision : row.replyRevision,
-      snapshot,
-    });
-  }
-
   async upsert(buyerId: string, input: RatingInput) {
     const parsed = ratingInputSchema.safeParse(input);
     if (!parsed.success) throw new BadRequestException('Invalid rating');
     const value = parsed.data;
-    const { eligible, proofId } = await this.reviewEligibility(
+    const { eligible } = await this.reviewEligibility(
       this.db.manager,
       buyerId,
       value.orderId,
@@ -306,7 +257,7 @@ export class RatingsService {
         lock: { mode: 'pessimistic_read' },
       });
       if (
-        !proofId &&
+        !order.deliveryVerifiedAt &&
         (!order.deliveryObservedAt ||
           (order.cancelledAt && order.cancelledAt <= order.deliveryObservedAt))
       )
@@ -322,24 +273,16 @@ export class RatingsService {
         row = repo.create({
           buyerId,
           shopId: order.shopId,
-          revision: 0,
           reply: null,
-          replyRevision: 0,
-          commentHidden: false,
-          mediaHidden: false,
-          replyHidden: false,
           invalidated: false,
         });
       Object.assign(row, {
         orderId: order.id,
-        deliveryVerificationId: proofId,
         stars: value.stars,
         comment: value.comment,
         mediaIds: value.mediaIds,
-        revision: row.revision + 1,
       });
       row = await repo.save(row);
-      await this.version(manager, row, buyerId, 'BUYER');
       return this.privateView(
         row,
         (await this.resolveAttachments(manager, [row])).get(row.id),
@@ -354,41 +297,11 @@ export class RatingsService {
       const row = await this.find(manager, ratingId);
       await this.assertReplyAccess(manager, actorId, row.shopId);
       row.reply = parsed.data.text;
-      row.replyRevision++;
       await manager.save(row);
-      await this.version(manager, row, actorId, 'REPLY');
       return {
         ...publicRating(row),
         reply: row.reply,
-        replyHidden: row.replyHidden,
-        replyRevision: row.replyRevision,
       };
-    });
-  }
-
-  async moderate(
-    actorId: string,
-    ratingId: string,
-    input: RatingModerationInput,
-  ) {
-    const parsed = ratingModerationSchema.safeParse(input);
-    if (!parsed.success)
-      throw new BadRequestException(
-        'Verified moderation basis required; low stars are not a violation',
-      );
-    return this.db.transaction(async (manager) => {
-      await this.assertAdmin(manager, actorId);
-      const row = await this.find(manager, ratingId);
-      const decision = parsed.data;
-      if (decision.component === 'rating') row.invalidated = decision.hidden;
-      if (decision.component === 'comment') row.commentHidden = decision.hidden;
-      if (decision.component === 'media') row.mediaHidden = decision.hidden;
-      if (decision.component === 'reply') row.replyHidden = decision.hidden;
-      await manager.save(row);
-      return this.privateView(
-        row,
-        (await this.resolveAttachments(manager, [row])).get(row.id),
-      );
     });
   }
 
@@ -425,10 +338,6 @@ export class RatingsService {
       mediaUrls: attachments.map(({ url }) => url),
       attachments,
       reply: row.reply,
-      replyRevision: row.replyRevision,
-      commentHidden: row.commentHidden,
-      mediaHidden: row.mediaHidden,
-      replyHidden: row.replyHidden,
       invalidated: row.invalidated,
       createdAt: row.createdAt,
     };
@@ -444,31 +353,6 @@ export class RatingsService {
     });
     const urlMap = await this.resolveAttachments(this.db.manager, rows);
     return rows.map((row) => this.privateView(row, urlMap.get(row.id) ?? []));
-  }
-
-  async history(actorId: string, ratingId: string, offset = 0) {
-    const manager = this.db.manager;
-    await this.assertActiveUser(manager, actorId);
-    const row = await this.find(manager, ratingId);
-    if (row.buyerId !== actorId) await this.assertAdmin(manager, actorId);
-    return manager.find(ShopRatingVersion, {
-      where: { ratingId },
-      order: { createdAt: 'ASC', id: 'ASC' },
-      skip: offset,
-      take: 50,
-    });
-  }
-
-  async replyHistory(actorId: string, ratingId: string, offset = 0) {
-    const manager = this.db.manager;
-    const row = await this.find(manager, ratingId);
-    await this.assertReplyAccess(manager, actorId, row.shopId);
-    return manager.find(ShopRatingVersion, {
-      where: { ratingId, kind: 'REPLY' },
-      order: { revision: 'ASC' },
-      skip: offset,
-      take: 50,
-    });
   }
 
   async publicShop(shopId: string, offset = 0) {

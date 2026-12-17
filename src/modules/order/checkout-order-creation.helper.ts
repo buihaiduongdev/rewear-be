@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 
 import { EntityManager, In } from 'typeorm';
 
-import { Cart, CartItem } from '@/modules/cart/entities';
+import { CartItem } from '@/modules/cart/entities';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
@@ -140,10 +140,9 @@ export async function clearCheckoutCartItems(
   buyerId: string,
   productIds: string[],
 ): Promise<void> {
-  const cart = await manager.findOneBy(Cart, { userId: buyerId });
-  if (cart && productIds.length > 0) {
+  if (productIds.length > 0) {
     await manager.delete(CartItem, {
-      cartId: cart.id,
+      userId: buyerId,
       productId: In(productIds),
     });
   }

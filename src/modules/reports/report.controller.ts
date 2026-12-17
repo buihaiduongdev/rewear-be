@@ -58,13 +58,14 @@ export class ReportController {
     return this.reports.list(user.id, input);
   }
 
-  @Get('evidence/:id/download')
+  @Get(':id/evidence/:mediaId/download')
   @Serialize(reportDownloadSchema)
   download(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
+    @Param('mediaId', { schema: uuidSchema }) mediaId: string,
   ) {
-    return this.reports.downloadEvidence(user.id, id);
+    return this.reports.downloadEvidence(user.id, id, mediaId);
   }
 
   @Get('admin')

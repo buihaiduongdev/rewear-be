@@ -3,10 +3,7 @@ import {
   publicRating,
   summarizeRatings,
 } from '@/modules/ratings/ratings.service';
-import {
-  ratingInputSchema,
-  ratingModerationSchema,
-} from '@/modules/ratings/schemas/rating.schema';
+import { ratingInputSchema } from '@/modules/ratings/schemas/rating.schema';
 
 const proof = {
   deliveredAt: new Date('2026-01-01'),
@@ -24,12 +21,8 @@ const row = {
   comment: 'private',
   mediaIds: ['media'],
   reply: 'reply',
-  commentHidden: true,
-  mediaHidden: true,
-  replyHidden: true,
   invalidated: false,
   mode: 'EVIDENCE',
-  revision: 2,
   updatedAt: new Date(),
 };
 describe('verified shop rating policy', () => {
@@ -59,39 +52,26 @@ describe('verified shop rating policy', () => {
     expect(
       hasDeliveryProof(
         { deliveryVerifiedAt: proof.deliveredAt },
-        proof,
         new Date('2026-02-01'),
       ),
     ).toBe(true);
+    expect(hasDeliveryProof({ deliveryVerifiedAt: null }, new Date())).toBe(
+      false,
+    );
     expect(
       hasDeliveryProof(
-        { deliveryVerifiedAt: proof.deliveredAt },
-        null,
-        new Date(),
-      ),
-    ).toBe(false);
-    expect(
-      hasDeliveryProof(
-        { deliveryVerifiedAt: new Date('2025-01-01') },
-        proof,
-        new Date(),
-      ),
-    ).toBe(false);
-    expect(
-      hasDeliveryProof(
-        { deliveryVerifiedAt: proof.deliveredAt },
-        { ...proof, evidence: '' },
-        new Date(),
+        { deliveryVerifiedAt: new Date('2030-01-01') },
+        new Date('2026-02-01'),
       ),
     ).toBe(false);
   });
-  it('retains stars while excluding every hidden component and private order references', () => {
+  it('excludes private order references from public ratings', () => {
     const view = publicRating(row as never);
     expect(view).toMatchObject({
       stars: 1,
-      comment: null,
-      mediaIds: [],
-      reply: null,
+      comment: 'private',
+      mediaIds: ['media'],
+      reply: 'reply',
     });
     expect(view).not.toHaveProperty('orderId');
     expect(view).not.toHaveProperty('buyerId');
@@ -122,34 +102,5 @@ describe('verified shop rating policy', () => {
       stars: value,
     }));
     expect(summarizeRatings(ratings as never).rank).toBe(rank);
-  });
-  it('requires violation basis for content hiding and explicit fraud proof for exclusion', () => {
-    expect(
-      ratingModerationSchema.safeParse({
-        component: 'rating',
-        hidden: true,
-        basis: 'LOW_STARS',
-        reason: 'bad stars',
-        evidence: 'one star',
-      }).success,
-    ).toBe(false);
-    expect(
-      ratingModerationSchema.safeParse({
-        component: 'rating',
-        hidden: true,
-        basis: 'FRAUD',
-        reason: 'verified fake order',
-        evidence: 'investigation record',
-      }).success,
-    ).toBe(true);
-    expect(
-      ratingModerationSchema.safeParse({
-        component: 'comment',
-        hidden: true,
-        basis: 'CONTENT_VIOLATION',
-        reason: 'abuse',
-        evidence: 'reviewed text',
-      }).success,
-    ).toBe(true);
   });
 });

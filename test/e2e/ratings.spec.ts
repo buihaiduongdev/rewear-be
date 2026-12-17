@@ -15,7 +15,6 @@ import { AuthProvider } from '@/modules/auth/enums';
 import { CoinRewardWorker } from '@/modules/coins/coin-reward.worker';
 import { DisputeWorker } from '@/modules/dispute/dispute.worker';
 import { Order } from '@/modules/order/entities';
-import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
 import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
 import { ShipmentWorker } from '@/modules/shipment/shipment.worker';
@@ -30,7 +29,7 @@ import { createShopWithLogo } from '../support/shop-fixture';
 describe('Verified Shop ratings HTTP', () => {
   let app: INestApplication;
   let db: DataSource;
-  let buyer: User, owner: User, staff: User, admin: User, order: Order;
+  let buyer: User, owner: User, staff: User, _admin: User, order: Order;
   let token: (user: User) => string;
   let ratingId: string;
   const storage = {
@@ -82,7 +81,7 @@ describe('Verified Shop ratings HTTP', () => {
       app
         .get(JwtService)
         .sign({ sub: user.id }, { secret: process.env.JWT_ACCESS_SECRET });
-    [buyer, owner, staff, admin] = await db.getRepository(User).save(
+    [buyer, owner, staff, _admin] = await db.getRepository(User).save(
       [UserRole.USER, UserRole.USER, UserRole.USER, UserRole.ADMIN].map(
         (role) => ({
           email: `${randomUUID()}@test.local`,
@@ -116,15 +115,6 @@ describe('Verified Shop ratings HTTP', () => {
       deliveryVerifiedAt: deliveredAt,
       address: {},
       items: [],
-    });
-    await db.getRepository(OrderDeliveryVerification).save({
-      orderId: order.id,
-      deliveredAt,
-      disputeDeadlineAt: new Date(),
-      mode: 'EVIDENCE',
-      actorId: admin.id,
-      reason: 'Carrier verified',
-      evidence: 'Signed delivery record',
     });
   });
   afterAll(async () => app?.close());
@@ -195,37 +185,11 @@ describe('Verified Shop ratings HTTP', () => {
       .expect(200);
     expect(rated.body.data.mediaIds).toEqual([ticketId]);
     expect(rated.body.data).not.toHaveProperty('storageKey');
-    const beforeModeration = await request(app.getHttpServer())
-      .get(`/api/ratings/shops/${order.shopId}`)
-      .expect(200);
-    expect(beforeModeration.body.data.ratings[0].mediaUrls).toHaveLength(1);
-    await request(app.getHttpServer())
-      .post(`/api/ratings/${ratingId}/moderation`)
-      .auth(token(owner), { type: 'bearer' })
-      .send({
-        component: 'media',
-        hidden: true,
-        basis: 'CONTENT_VIOLATION',
-        reason: 'Reviewed violation',
-        evidence: 'Review record',
-      })
-      .expect(403);
-    await request(app.getHttpServer())
-      .post(`/api/ratings/${ratingId}/moderation`)
-      .auth(token(admin), { type: 'bearer' })
-      .send({
-        component: 'media',
-        hidden: true,
-        basis: 'CONTENT_VIOLATION',
-        reason: 'Reviewed violation',
-        evidence: 'Review record',
-      })
-      .expect(200);
     const page = await request(app.getHttpServer())
       .get(`/api/ratings/shops/${order.shopId}`)
       .expect(200);
     expect(page.body.data.summary.count).toBe(1);
-    expect(page.body.data.ratings[0].mediaIds).toEqual([]);
-    expect(page.body.data.ratings[0].mediaUrls).toEqual([]);
+    expect(page.body.data.ratings[0].mediaIds).toEqual([ticketId]);
+    expect(page.body.data.ratings[0].mediaUrls).toHaveLength(1);
   });
 });

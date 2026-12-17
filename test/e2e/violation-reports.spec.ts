@@ -120,11 +120,11 @@ describe('Violation reports HTTP', () => {
       .auth(token(f.owner), { type: 'bearer' })
       .expect(404);
     await request(server)
-      .get(`/api/reports/evidence/${evidenceId}/download`)
+      .get(`/api/reports/${reportId}/evidence/${evidenceId}/download`)
       .auth(token(f.owner), { type: 'bearer' })
       .expect(404);
     await request(server)
-      .get(`/api/reports/evidence/${evidenceId}/download`)
+      .get(`/api/reports/${reportId}/evidence/${evidenceId}/download`)
       .auth(token(f.admin), { type: 'bearer' })
       .expect(200);
   });
@@ -172,6 +172,8 @@ describe('Violation reports HTTP', () => {
     );
     expect(doc.paths).toHaveProperty('/api/reports');
     expect(doc.paths).toHaveProperty('/api/reports/admin/{id}/resolve');
-    expect(doc.paths).toHaveProperty('/api/reports/evidence/{id}/download');
+    expect(doc.paths).toHaveProperty(
+      '/api/reports/{id}/evidence/{mediaId}/download',
+    );
   });
 });

@@ -6,12 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 
-import { DataSource, type EntityManager } from 'typeorm';
+import { DataSource, type EntityManager, In } from 'typeorm';
 
 import { StorageService } from '@/infrastructure/storage';
 import { Category } from '@/modules/category/entities';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { ModerationService } from '@/modules/moderation/moderation.service';
@@ -31,7 +32,7 @@ import {
   REPORT_STATUS,
   REPORT_TARGET,
 } from './constants/report.constant';
-import { ReportEvidence, ViolationReport } from './entities';
+import { ViolationReport } from './entities';
 import {
   type CreateReportInput,
   type ReportAction,
@@ -133,6 +134,7 @@ export class ViolationReportService {
           target,
           reason: data.reason,
           description: data.description,
+          mediaIds: [],
           status: REPORT_STATUS.OPEN,
           assignedAdminId: null,
           outcome: null,
@@ -209,15 +211,18 @@ export class ViolationReportService {
     return this.loadDetail(this.db.manager, row, true);
   }
 
-  async downloadEvidence(userId: string, id: string) {
+  async downloadEvidence(userId: string, reportId: string, mediaId: string) {
     const actor = await this.assertActiveUser(this.db.manager, userId);
-    const row = await this.db.manager.findOneBy(ReportEvidence, { id });
-    if (!row || row.media.retiredAt)
+    const row =
+      actor.role === UserRole.ADMIN
+        ? await this.loadAdminReport(this.db.manager, userId, reportId)
+        : await this.loadOwn(this.db.manager, userId, reportId);
+    if (!row.mediaIds.includes(mediaId))
       throw new NotFoundException('Attached report evidence not found');
-    if (actor.role === UserRole.ADMIN)
-      await this.loadAdminReport(this.db.manager, userId, row.reportId);
-    else await this.loadOwn(this.db.manager, userId, row.reportId);
-    return this.storage.createDownloadUrl(row.media.storageKey);
+    const media = await this.db.manager.findOneBy(Media, { id: mediaId });
+    if (!media || media.retiredAt)
+      throw new NotFoundException('Attached report evidence not found');
+    return this.storage.createDownloadUrl(media.storageKey);
   }
 
   async list(userId: string, input: ReportQuery, admin = false) {
@@ -275,16 +280,19 @@ export class ViolationReportService {
     row: ViolationReport,
     admin = false,
   ) {
-    const evidence = await manager.find(ReportEvidence, {
-      where: { reportId: row.id },
-      order: { createdAt: 'ASC', id: 'ASC' },
-    });
+    const mediaRows = row.mediaIds.length
+      ? await manager.findBy(Media, { id: In(row.mediaIds) })
+      : [];
+    const mediaById = new Map(mediaRows.map((item) => [item.id, item]));
+    const evidence = row.mediaIds
+      .map((id) => mediaById.get(id))
+      .filter((item): item is Media => Boolean(item));
     const result = {
       ...this.summary(row),
-      evidence: evidence.map((item) => ({
-        id: item.id,
-        mimeType: item.media.mimeType,
-        sizeBytes: item.media.sizeBytes,
+      evidence: evidence.map((media) => ({
+        id: media.id,
+        mimeType: media.mimeType,
+        sizeBytes: media.sizeBytes,
       })),
     };
     if (!admin) return result;
@@ -387,9 +395,9 @@ export class ViolationReportService {
     mediaIds: string[],
   ) {
     if (!mediaIds.length) return;
-    const count = await manager.countBy(ReportEvidence, { reportId: row.id });
-    if (count + mediaIds.length > REPORT_POLICY.MAX_EVIDENCE)
+    if (row.mediaIds.length + mediaIds.length > REPORT_POLICY.MAX_EVIDENCE)
       throw new BadRequestException('Report evidence limit reached');
+    const verifiedIds: string[] = [];
     for (const mediaId of mediaIds) {
       const file = await this.mediaService.verifyMedia(
         manager,
@@ -399,14 +407,10 @@ export class ViolationReportService {
       );
       if (!REPORT_MIME_TYPES.some((mimeType) => mimeType === file.mimeType))
         throw new BadRequestException('Unsupported report evidence type');
-      await manager.save(
-        ReportEvidence,
-        manager.create(ReportEvidence, {
-          reportId: row.id,
-          mediaId: file.id,
-        }),
-      );
+      verifiedIds.push(file.id);
     }
+    row.mediaIds = [...row.mediaIds, ...verifiedIds];
+    await manager.save(row);
   }
 
   private async applyReportMeasure(
