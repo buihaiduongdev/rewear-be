@@ -9,10 +9,11 @@ import {
 import { Order } from '@/modules/order/entities';
 import type { PaymentOrderSnapshot } from '@/modules/payment/schemas/payment.schema';
 
-import { WalletDebit } from './entities';
+import { WALLET_TRANSACTION_TYPE } from './constants/wallet.constant';
+import { WalletTransaction } from './entities';
 
 function matchesWalletDebit(
-  debit: WalletDebit,
+  debit: WalletTransaction,
   checkout: Checkout | null,
   order: Order,
 ): boolean {
@@ -22,7 +23,8 @@ function matchesWalletDebit(
     0,
   );
   if (
-    debit.buyerId !== order.buyerId ||
+    debit.type !== WALLET_TRANSACTION_TYPE.DEBIT ||
+    debit.userId !== order.buyerId ||
     debit.checkoutId !== order.checkoutId ||
     debit.amount <= 0 ||
     debit.amount !== total
@@ -63,10 +65,11 @@ export async function verifiedWalletCapture(
     !order.walletDebitId
   )
     return null;
-  const debit = await manager.findOneBy(WalletDebit, {
+  const debit = await manager.findOneBy(WalletTransaction, {
     id: order.walletDebitId,
+    type: WALLET_TRANSACTION_TYPE.DEBIT,
   });
-  if (!debit) return null;
+  if (!debit || !debit.checkoutId) return null;
   const checkout = await manager.findOneBy(Checkout, {
     id: debit.checkoutId,
   });

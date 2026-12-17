@@ -18,7 +18,8 @@ import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
 import { UserStatus } from '@/modules/user/enums';
-import { WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletTransaction } from '@/modules/wallet/entities';
 
 import { createTestDatabase, type TestDatabase } from '../support/database';
 import { createShopWithLogo } from '../support/shop-fixture';
@@ -346,7 +347,8 @@ describe('Receipt and evidenced 72-hour settlement (PostgreSQL)', () => {
         .getRepository(PaymentAttempt)
         .update(f.payment.id, { state: 'REFUNDED' });
     if (change === 'wallet refund')
-      await f.db.getRepository(WalletCredit).save({
+      await f.db.getRepository(WalletTransaction).save({
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
         orderId: f.order.id,
         userId: f.buyer.id,
         amount: f.order.total,

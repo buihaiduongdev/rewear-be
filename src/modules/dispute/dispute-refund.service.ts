@@ -12,7 +12,8 @@ import { Order } from '@/modules/order/entities';
 import { resolveOrderHeldCredit } from '@/modules/order/order-funding.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
-import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 import { walletBalanceSchema } from '@/modules/wallet/schemas/wallet.schema';
 
 import {
@@ -122,12 +123,14 @@ export async function shopRefundDeductions(
   };
 }
 
-export async function refundFunding(
-  manager: EntityManager,
-  order: Order,
-  _now: Date,
-) {
-  if (await manager.existsBy(WalletCredit, { orderId: order.id })) return null;
+export async function refundFunding(manager: EntityManager, order: Order) {
+  if (
+    await manager.existsBy(WalletTransaction, {
+      orderId: order.id,
+      type: WALLET_TRANSACTION_TYPE.CREDIT,
+    })
+  )
+    return null;
   const shipment = await manager.findOneBy(Shipment, { orderId: order.id });
   if (!shipment) return null;
   if (
@@ -217,7 +220,7 @@ export class DisputeRefundService {
     )
       return null;
 
-    const funding = await refundFunding(manager, order, now);
+    const funding = await refundFunding(manager, order);
     if (!funding) return null;
 
     const allocation = refundAllocation(

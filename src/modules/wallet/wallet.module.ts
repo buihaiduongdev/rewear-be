@@ -3,7 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { PaymentModule } from '@/modules/payment/payment.module';
 
-import { WalletAccount, WalletCredit, WalletDebit } from './entities';
+import { WalletAccount, WalletTransaction } from './entities';
 import { WalletCheckoutService } from './wallet-checkout.service';
 import { WalletController } from './wallet.controller';
 import { WalletService } from './wallet.service';
@@ -11,7 +11,7 @@ import { WalletService } from './wallet.service';
 @Module({
   imports: [
     forwardRef(() => PaymentModule),
-    TypeOrmModule.forFeature([WalletAccount, WalletCredit, WalletDebit]),
+    TypeOrmModule.forFeature([WalletAccount, WalletTransaction]),
   ],
   controllers: [WalletController],
   providers: [WalletService, WalletCheckoutService],

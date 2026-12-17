@@ -22,7 +22,8 @@ import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
 import { User } from '@/modules/user/entities';
 
-import { WalletAccount, WalletDebit } from './entities';
+import { WALLET_TRANSACTION_TYPE } from './constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from './entities';
 import {
   walletBalanceSchema,
   type WalletCheckoutInput,
@@ -71,7 +72,10 @@ export class WalletCheckoutService {
         where: { id: checkoutId, buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      const existing = await manager.findOneBy(WalletDebit, { checkoutId });
+      const existing = await manager.findOneBy(WalletTransaction, {
+        checkoutId,
+        type: WALLET_TRANSACTION_TYPE.DEBIT,
+      });
       if (existing) return existing;
 
       if (
@@ -133,10 +137,13 @@ export class WalletCheckoutService {
       await manager.save(account);
 
       const savedDebit = await manager.save(
-        WalletDebit,
-        manager.create(WalletDebit, {
-          buyerId,
+        WalletTransaction,
+        manager.create(WalletTransaction, {
+          type: WALLET_TRANSACTION_TYPE.DEBIT,
+          userId: buyerId,
           checkoutId,
+          orderId: null,
+          paymentId: null,
           amount,
           orders,
         }),
@@ -179,7 +186,7 @@ export class WalletCheckoutService {
     buyerId: string,
     checkout: Checkout,
     orders: PaymentOrderSnapshot[],
-    debit: WalletDebit,
+    debit: WalletTransaction,
     now: Date,
   ) {
     return createOrdersFromSnapshots(manager, this.outboxService, {

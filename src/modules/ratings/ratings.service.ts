@@ -12,6 +12,7 @@ import { ShippingService } from '@/infrastructure/shipping/shipping.service';
 import { StorageService } from '@/infrastructure/storage';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
+import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
 import { OrderDeliveryVerification } from '@/modules/order/entities/order-delivery-verification.entity';
@@ -31,7 +32,7 @@ import {
   SHOP_REVIEW_RANK,
   SHOP_REVIEW_RANK_POLICY,
 } from './constants/rating.constant';
-import { ShopRating, ShopRatingMedia, ShopRatingVersion } from './entities';
+import { ShopRating, ShopRatingVersion } from './entities';
 import {
   type RatingInput,
   ratingInputSchema,
@@ -227,25 +228,24 @@ export class RatingsService {
     mediaIds: string[],
   ) {
     if (!mediaIds.length) return;
-    const existing = await manager.findBy(ShopRatingMedia, {
-      mediaId: In(mediaIds),
+    const existingRating = await manager.findOneBy(ShopRating, {
       buyerId,
       shopId: order.shopId,
     });
-    if (existing.some((row) => row.media.retiredAt))
+    const retainedIds = new Set(existingRating?.mediaIds ?? []);
+    const retainedFiles = retainedIds.size
+      ? await manager.findBy(Media, {
+          id: In(mediaIds.filter((id) => retainedIds.has(id))),
+          uploadedById: buyerId,
+        })
+      : [];
+    if (retainedFiles.some((file) => file.retiredAt))
       throw new BadRequestException(
         'Only owned Shop rating media can be attached',
       );
-    if (existing.length) {
-      await manager.update(
-        ShopRatingMedia,
-        { id: In(existing.map((row) => row.id)) },
-        { orderId: order.id },
-      );
-    }
-    const existingIds = new Set(existing.map((row) => row.mediaId));
+    const verifiedRetainedIds = new Set(retainedFiles.map((file) => file.id));
     for (const mediaId of mediaIds) {
-      if (existingIds.has(mediaId)) continue;
+      if (verifiedRetainedIds.has(mediaId)) continue;
       const file = await this.media.verifyMedia(
         manager,
         buyerId,
@@ -260,12 +260,6 @@ export class RatingsService {
         file.sizeBytes > limit
       )
         throw new BadRequestException('Invalid rating media');
-      await manager.getRepository(ShopRatingMedia).save({
-        buyerId,
-        shopId: order.shopId,
-        orderId: order.id,
-        mediaId: file.id,
-      });
     }
   }
 
@@ -402,18 +396,14 @@ export class RatingsService {
     const allIds = [...new Set(rows.flatMap((row) => row.mediaIds))];
     const map = new Map<string, RatingAttachment[]>();
     if (!allIds.length) return map;
-    const links = await manager.findBy(ShopRatingMedia, {
-      mediaId: In(allIds),
-    });
+    const files = await manager.findBy(Media, { id: In(allIds) });
     const byMediaId = new Map<string, RatingAttachment>();
-    for (const link of links) {
-      const mimeType = RATING_MIME_TYPES.find(
-        (type) => type === link.media.mimeType,
-      );
-      if (link.media.retiredAt || !mimeType) continue;
-      byMediaId.set(link.mediaId, {
-        id: link.mediaId,
-        url: this.storage.getPublicUrl(link.media.storageKey),
+    for (const file of files) {
+      const mimeType = RATING_MIME_TYPES.find((type) => type === file.mimeType);
+      if (file.retiredAt || !mimeType) continue;
+      byMediaId.set(file.id, {
+        id: file.id,
+        url: this.storage.getPublicUrl(file.storageKey),
         mimeType,
       });
     }

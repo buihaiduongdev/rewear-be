@@ -105,9 +105,7 @@ describe('Verified purchase coin rewards (PostgreSQL)', () => {
     );
     expect(funding).toMatchObject({ amount: 97001 });
     expect(
-      await f.db.transaction((manager) =>
-        refundFunding(manager, order, new Date()),
-      ),
+      await f.db.transaction((manager) => refundFunding(manager, order)),
     ).toMatchObject({ type: 'COD_FUNDED_HELD', amount: 97001 });
   });
 

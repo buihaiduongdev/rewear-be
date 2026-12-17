@@ -19,7 +19,8 @@ import {
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole, ShopStatus } from '@/modules/shop/enums';
-import { WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletTransaction } from '@/modules/wallet/entities';
 import { WalletService } from '@/modules/wallet/wallet.service';
 
 import {
@@ -571,7 +572,10 @@ export class OrderService {
         where: { orderId: order.id },
         order: { createdAt: 'ASC', id: 'ASC' },
       }),
-      manager.findOneBy(WalletCredit, { orderId: order.id }),
+      manager.findOneBy(WalletTransaction, {
+        orderId: order.id,
+        type: WALLET_TRANSACTION_TYPE.CREDIT,
+      }),
       manager.findOneBy(OrderDeliveryVerification, { orderId: order.id }),
       manager.findOne(Shipment, {
         where: { orderId: order.id },

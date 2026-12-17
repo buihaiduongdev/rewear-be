@@ -13,7 +13,8 @@ import { verifiedPayosCapture } from '@/modules/payment/payment-capture.helper';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
-import { WalletCredit } from '@/modules/wallet/entities';
+import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
+import { WalletTransaction } from '@/modules/wallet/entities';
 import { verifiedWalletCapture } from '@/modules/wallet/wallet-capture.helper';
 
 import { ORDER_PAYMENT_METHOD, ORDER_POLICY } from './constants/order.constant';
@@ -50,8 +51,9 @@ export async function resolveOrderHeldCredit(
       lock: { mode: 'pessimistic_write' },
     });
   }
-  const refunded = await manager.existsBy(WalletCredit, {
+  const refunded = await manager.existsBy(WalletTransaction, {
     orderId: order.id,
+    type: WALLET_TRANSACTION_TYPE.CREDIT,
   });
   if (refunded) return null;
   const money = reconciliationMoney(order);

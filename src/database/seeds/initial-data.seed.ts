@@ -59,8 +59,11 @@ import { ShopMemberRole } from '@/modules/shop/enums';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
 import { UserRole } from '@/modules/user/enums';
-import { WALLET_CREDIT_REASON } from '@/modules/wallet/constants/wallet.constant';
-import { WalletAccount, WalletCredit } from '@/modules/wallet/entities';
+import {
+  WALLET_CREDIT_REASON,
+  WALLET_TRANSACTION_TYPE,
+} from '@/modules/wallet/constants/wallet.constant';
+import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 import { WishlistItem } from '@/modules/wishlist/entities';
 
 import {
@@ -457,7 +460,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
 
   const coinAccountRepo = manager.getRepository(CoinAccount);
   const walletAccountRepo = manager.getRepository(WalletAccount);
-  const walletCreditRepo = manager.getRepository(WalletCredit);
+  const walletCreditRepo = manager.getRepository(WalletTransaction);
   for (const account of [admin, buyer]) {
     if (!(await coinAccountRepo.findOneBy({ userId: account.id }))) {
       await coinAccountRepo.save(
@@ -477,6 +480,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
       );
       await walletCreditRepo.save(
         walletCreditRepo.create({
+          type: WALLET_TRANSACTION_TYPE.CREDIT,
           userId: account.id,
           orderId: null,
           paymentId: null,
