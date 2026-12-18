@@ -1804,3 +1804,16 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho giỏ hàng, xác thực, đánh giá, báo cáo, vận đơn, đơn hàng, khiếu nại và thưởng xu đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện còn sót decorator `@Get(':id/history')` trên hàm phản hồi đánh giá và ban đầu nhận định nhầm bảng xác minh giao hàng không lưu ảnh giao hàng của shipper; đã kiểm tra lại luồng webhook vận đơn và chuyển cột `deliveryEvidence` sang `shipments` trước khi chốt.
 - **Minh chứng:** PR #132, branch `refactor/drop-carts-table`, commit `7e3f4a5`.
+
+
+### 2026-12-18 — Bỏ bảng trung gian bằng chứng khiếu nại và cơ chế gắn nhãn giả
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Xóa bảng `dispute_evidence` và cơ chế kiểm tra nhãn bằng chứng (`tags`) không được sử dụng trên giao diện người dùng, thống nhất luồng đính kèm và tải bằng chứng khiếu nại trực tiếp qua bảng `media` tương tự báo cáo vi phạm.
+- **Prompt chính:** Xóa bảng trung gian `dispute_evidence`, bỏ cơ chế `DISPUTE_EVIDENCE_TAG` và hàm kiểm tra nhãn tối thiểu hình thức, chuyển các bảng khiếu nại (`dispute_issues`, `dispute_messages`, `dispute_appeals`) sang lưu trực tiếp `mediaIds`, bỏ endpoint gắn bằng chứng trung gian và đổi 2 endpoint tải bằng chứng theo cặp mã đơn hàng và mã media, cập nhật kiểm thử liên quan và mở PR.
+- **Đầu ra AI được sử dụng:** Xóa entity `DisputeEvidence` và gỡ khỏi module khiếu nại; đổi `evidenceIds` sang `mediaIds` trên 3 bảng issue/message/appeal; bỏ `DISPUTE_EVIDENCE_TAG`, `hasMinimumDisputeEvidence`, `POST orders/:id/dispute-evidence` và field `tags`; cập nhật `DisputeService` và `DisputeAdjudicationService` kiểm tra media riêng tư trực tiếp qua `MediaService` và tải bằng chứng theo `orderId + mediaId`; cập nhật toàn bộ fixture và bộ kiểm thử liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Phát hiện cơ chế `tags` thực tế không được người dùng chọn trên giao diện mà chỉ tự gán cứng để vượt qua kiểm tra hình thức, quyết định bỏ hẳn bảng trung gian và thống nhất mô hình lưu `mediaIds` với phân hệ báo cáo vi phạm.
+- **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (387/387 unit tests); 9/9 bộ kiểm thử khiếu nại (unit, integration, e2e — 32/32 tests) đều pass.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất giữ bảng `dispute_evidence` vì thấy có cột `tags` ở backend, sau khi người dùng yêu cầu kiểm tra thực tế giao diện frontend mới phát hiện `tags` chỉ được gán cứng tự động nên đã thống nhất xóa bỏ hoàn toàn.
+- **Minh chứng:** Branch `refactor/drop-dispute-evidence`, commit `06af679`.
