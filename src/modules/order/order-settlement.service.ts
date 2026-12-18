@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, In } from 'typeorm';
 
 import { hasFullCodReceipt } from '@/modules/cod/cod-receipt.service';
 import { OPEN_DISPUTE_STATES } from '@/modules/dispute/constants/dispute.constant';
@@ -25,6 +25,10 @@ import {
 } from './order-delivery-verification';
 import { recordOrderEvent } from './order-event.helper';
 import { OrderFundingService } from './order-funding.service';
+import {
+  HYDRATE_ORDER_EVENT_ACTIONS,
+  toOrderResponse,
+} from './schemas/order.schema';
 
 export function isSettlementWindowDue(
   order: Parameters<typeof hasVerifiedSettlementWindow>[0],
@@ -55,17 +59,29 @@ export class OrderSettlementService {
         where: { id: orderId, buyerId },
         lock: { mode: 'pessimistic_write' },
       });
-      if (order.receiptConfirmedAt) return order;
+      const events = await manager.find(OrderEvent, {
+        where: {
+          orderId,
+          action: In([...HYDRATE_ORDER_EVENT_ACTIONS]),
+        },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      });
+      if (
+        events.some(
+          (event) => event.action === ORDER_EVENT_ACTION.RECEIPT_CONFIRMED,
+        )
+      ) {
+        return toOrderResponse(order, events);
+      }
       const shipment = await manager.findOneBy(Shipment, { orderId });
       const canConfirm =
         DELIVERY_VERIFICATION_STATES.includes(order.status) &&
         shipment &&
-        !requiresFulfillmentReview(order, shipment, now);
+        !requiresFulfillmentReview(order, shipment);
       if (!canConfirm)
         throw new ConflictException(
           'Verified delivery is required to confirm receipt',
         );
-      order.receiptConfirmedAt = now;
       order.status = ORDER_STATUS.COMPLETED;
       await manager.save(order);
       await this.event(
@@ -75,7 +91,14 @@ export class OrderSettlementService {
         now,
         buyerId,
       );
-      return order;
+      return toOrderResponse(order, [
+        ...events,
+        {
+          action: ORDER_EVENT_ACTION.RECEIPT_CONFIRMED,
+          reason: null,
+          createdAt: now,
+        },
+      ]);
     });
   }
 
@@ -92,7 +115,7 @@ export class OrderSettlementService {
       const canConsider =
         DELIVERY_VERIFICATION_STATES.includes(order.status) &&
         shipment &&
-        !requiresFulfillmentReview(order, shipment, now);
+        !requiresFulfillmentReview(order, shipment);
       if (!canConsider) return null;
       const hasOpenDispute = await manager
         .createQueryBuilder(DisputeIssue, 'issue')

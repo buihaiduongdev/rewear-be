@@ -11,7 +11,6 @@ import type { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
 import { ShopRating } from '@/modules/ratings/entities';
 import { RatingsService } from '@/modules/ratings/ratings.service';
-import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -70,7 +69,7 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
       shippingFee: 0,
       total: 100000,
       sellerConfirmBy: new Date(),
-      deliveryVerifiedAt: deliveredAt,
+      deliveryObservedAt: deliveredAt,
       address: {},
       items: [],
     });
@@ -98,57 +97,17 @@ describe('Verified Shop ratings (PostgreSQL)', () => {
     const f = await fixture();
     await f.db
       .getRepository(Order)
-      .update(f.order.id, { deliveryVerifiedAt: null });
+      .update(f.order.id, { deliveryObservedAt: null });
     await expect(ratings.upsert(f.buyer.id, f.input)).rejects.toThrow(
       'Verified delivery',
     );
     await f.db.getRepository(Order).update(f.order.id, {
-      deliveryVerifiedAt: f.deliveredAt,
+      deliveryObservedAt: f.deliveredAt,
       status: 'dispute',
     });
     await expect(ratings.upsert(f.buyer.id, f.input)).resolves.toMatchObject({
       stars: 1,
     });
-  });
-  it('allows the same buyer to rate a GHN-confirmed delivery without an Admin record', async () => {
-    const f = await fixture();
-    await f.db.getRepository(Order).update(f.order.id, {
-      status: 'delivered',
-      deliveryVerifiedAt: null,
-      deliveryObservedAt: f.deliveredAt,
-    });
-    const shipment = await f.db.getRepository(Shipment).save({
-      orderId: f.order.id,
-      orderCode: 'GHNTEST123',
-      input: { carrierShopId: 12 },
-      quotedParcel: {},
-      payload: {},
-      state: 'BOOKED',
-      codAmount: 100000,
-    } as Partial<Shipment>);
-    queryShipment.mockResolvedValue({
-      orderCode: 'GHNTEST123',
-      status: 'ready_to_pick',
-      codAmount: 100000,
-    });
-    await expect(ratings.eligibility(f.buyer.id, f.order.id)).resolves.toEqual({
-      eligible: false,
-    });
-    queryShipment.mockResolvedValue({
-      orderCode: 'GHNTEST123',
-      status: 'delivered',
-      codAmount: 100000,
-    });
-    await expect(ratings.eligibility(f.buyer.id, f.order.id)).resolves.toEqual({
-      eligible: true,
-    });
-    const review = await ratings.upsert(f.buyer.id, f.input);
-    expect(queryShipment).toHaveBeenCalledWith(shipment.id, 12);
-    expect(review.stars).toBe(1);
-    const order = await f.db
-      .getRepository(Order)
-      .findOneByOrFail({ id: f.order.id });
-    expect(order.deliveryVerifiedAt).toBeNull();
   });
   it('denies implicit Staff reply and keeps Owner reply on buyer edits', async () => {
     const f = await fixture();

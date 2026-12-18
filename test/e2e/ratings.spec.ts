@@ -112,7 +112,7 @@ describe('Verified Shop ratings HTTP', () => {
       shippingFee: 0,
       total: 100000,
       sellerConfirmBy: new Date(),
-      deliveryVerifiedAt: deliveredAt,
+      deliveryObservedAt: deliveredAt,
       address: {},
       items: [],
     });

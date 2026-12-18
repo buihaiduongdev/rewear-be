@@ -23,7 +23,7 @@ import { refundFunding } from '@/modules/dispute/dispute-refund.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductModeration } from '@/modules/moderation/entities';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
-import { Order } from '@/modules/order/entities';
+import { Order, OrderEvent } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
 import { getOrderPlacementRestriction } from '@/modules/order/order-placement-limits';
 import { OrderService } from '@/modules/order/order.service';
@@ -335,9 +335,7 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       orders.cancelBuyerOrder(buyer.id, order.id, 'WALLET'),
       orders.cancelBuyerOrder(buyer.id, order.id, 'WALLET'),
     ]);
-    expect(
-      await db.getRepository(Order).findOneByOrFail({ id: order.id }),
-    ).toMatchObject({
+    expect(await orders.buyerDetail(buyer.id, order.id)).toMatchObject({
       status: 'cancelled',
       cancellationReason: 'BUYER_CANCELLED',
     });
@@ -492,12 +490,10 @@ describe('Wallet full checkout (PostgreSQL)', () => {
       shippingFee: 30000,
       total: 230000,
       sellerConfirmBy: now,
-      cancelledAt: now,
-      cancellationReason: 'BUYER_CANCELLED',
     } as const;
     const sharedCheckout = randomUUID();
     const methods = ['COD', 'COD', 'WALLET', 'PAYOS', 'WALLET'] as const;
-    await repository.save(
+    const seededOrders = await repository.save(
       methods.map((paymentMethod, index) =>
         repository.create({
           ...order,
@@ -507,25 +503,46 @@ describe('Wallet full checkout (PostgreSQL)', () => {
         }),
       ),
     );
-    await repository.save(
+    const rejectedOrder = await repository.save(
       repository.create({
         ...order,
         checkoutOrderId: randomUUID(),
-        cancellationReason: 'SELLER_REJECTED',
         paymentMethod: 'PAYOS',
       }),
     );
+    await db.getRepository(OrderEvent).save([
+      ...seededOrders.map((row) => ({
+        orderId: row.id,
+        action: 'BUYER_CANCELLED' as const,
+        actorId: buyer.id,
+        reason: null,
+        createdAt: now,
+      })),
+      {
+        orderId: rejectedOrder.id,
+        action: 'REJECTED' as const,
+        actorId: null,
+        reason: null,
+        createdAt: now,
+      },
+    ]);
     expect(
       await getOrderPlacementRestriction(db.manager, buyer.id, 'COD', 1, now),
     ).toBeNull();
-    await repository.save(
+    const approvedCancelOrder = await repository.save(
       repository.create({
         ...order,
         checkoutOrderId: randomUUID(),
-        cancellationReason: 'BUYER_CANCEL_APPROVED',
         paymentMethod: 'PAYOS',
       }),
     );
+    await db.getRepository(OrderEvent).save({
+      orderId: approvedCancelOrder.id,
+      action: 'CANCEL_APPROVED',
+      actorId: buyer.id,
+      reason: null,
+      createdAt: now,
+    });
     expect(
       await getOrderPlacementRestriction(db.manager, buyer.id, 'COD', 1, now),
     ).toMatch(/COD is temporarily restricted/);

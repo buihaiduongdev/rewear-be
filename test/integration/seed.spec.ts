@@ -68,7 +68,6 @@ describe('Seed data (PostgreSQL)', () => {
       (order) => order.status === ORDER_STATUS.PREPARING,
     );
     expect(preparing?.buyerId).toBe(seed.users[1].id);
-    expect(preparing?.acceptedAt).toBeTruthy();
     expect(preparing?.handoverBy!.getTime()).toBeGreaterThan(Date.now());
     expect(
       await db.getRepository(OrderEvent).findOneBy({
@@ -237,7 +236,6 @@ describe('Seed data (PostgreSQL)', () => {
       { reason: 'Cannot fulfill this item' },
     );
     expect(rejected.status).toBe(ORDER_STATUS.CANCELLED);
-    expect(rejected.stockReleaseReviewIds).toEqual([]);
     const released = await db
       .getRepository(Product)
       .findOneByOrFail({ id: seed.orders[1].items[0].productId });

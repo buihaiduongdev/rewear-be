@@ -129,7 +129,6 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
       createdAt: new Date(Date.now() - ms('24h')),
       sellerConfirmBy: new Date(),
       deliveryObservedAt: deliveredAt,
-      deliveryVerifiedAt: deliveredAt,
       disputeDeadlineAt: deadline,
       address: {},
       items: [

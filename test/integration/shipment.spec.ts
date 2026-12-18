@@ -152,7 +152,6 @@ describe('GHN booking and COD cancellation (PostgreSQL)', () => {
         },
       ],
       sellerConfirmBy: new Date(Date.now() + 86400000),
-      acceptedAt: new Date(),
       handoverBy: new Date(Date.now() + 48 * 3600000),
     });
     await db.getRepository(Product).update(product.id, {

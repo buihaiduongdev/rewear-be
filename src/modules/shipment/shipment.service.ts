@@ -527,7 +527,6 @@ export class ShipmentService {
     );
     row.deliveryEvidence =
       evidence ?? row.deliveryEvidence ?? 'GHN status: delivered';
-    order.deliveryVerifiedAt ??= deliveredAt;
     order.disputeDeadlineAt ??= disputeDeadlineAt;
     await this.event(manager, order.id, ORDER_EVENT_ACTION.DELIVERED, now);
     if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD) {

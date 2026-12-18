@@ -101,7 +101,7 @@ export class CodReceiptService {
         states: DELIVERY_VERIFICATION_STATES,
       })
       .andWhere(
-        'orders.deliveryVerifiedAt IS NOT NULL AND orders.carrierReturnedAt IS NULL',
+        'orders.deliveryObservedAt IS NOT NULL AND orders.carrierReturnedAt IS NULL',
       )
       .andWhere(
         'shipment.providerStatus = :delivered AND shipment.returnRequestedAt IS NULL',
@@ -218,7 +218,7 @@ export class CodReceiptService {
       }
       const shipment = await manager.findOneByOrFail(Shipment, { orderId });
       const eligible =
-        order.deliveryVerifiedAt &&
+        order.deliveryObservedAt &&
         shipment.codAmount === order.total &&
         !requiresFulfillmentReview(order, shipment);
       if (!eligible || (await manager.existsBy(ShopSettlement, { orderId })))

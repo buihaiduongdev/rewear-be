@@ -286,7 +286,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
     );
     const deliveredAt = f.order.deliveryObservedAt!;
     await f.db.getRepository(Order).update(f.order.id, {
-      deliveryVerifiedAt: deliveredAt,
+      deliveryObservedAt: deliveredAt,
       disputeDeadlineAt: new Date(deliveredAt.getTime() + 72 * 3600000),
     });
     await f.db.getRepository(CodReceipt).save({
@@ -419,7 +419,6 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       status: 'completed',
       createdAt: new Date(deliveredAt.getTime() - 3600000),
       deliveryObservedAt: deliveredAt,
-      deliveryVerifiedAt: deliveredAt,
       disputeDeadlineAt,
     });
     const rewards = new CoinRewardService(f.db, new CoinService(f.db));
