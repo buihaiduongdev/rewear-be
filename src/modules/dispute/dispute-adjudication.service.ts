@@ -1,10 +1,11 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common';
 
-import { DataSource, EntityManager, In, Not } from 'typeorm';
+import { DataSource, EntityManager, Not } from 'typeorm';
 
 import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { MediaService } from '@/modules/media/media.service';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { User } from '@/modules/user/entities';
@@ -25,11 +26,11 @@ import { DisputeReturnService } from './dispute-return.service';
 import {
   assertDisputeParty,
   restoreDisputeCaseIfClear,
+  verifyDisputeMedia,
 } from './dispute.service';
 import { DisputeAppeal } from './entities/dispute-appeal.entity';
 import { DisputeCase } from './entities/dispute-case.entity';
 import { DisputeDecision } from './entities/dispute-decision.entity';
-import { DisputeEvidence } from './entities/dispute-evidence.entity';
 import { DisputeIssue } from './entities/dispute-issue.entity';
 import { DisputeMessage } from './entities/dispute-message.entity';
 import type {
@@ -91,6 +92,7 @@ export class DisputeAdjudicationService {
     private readonly disputeRefundService: DisputeRefundService,
     private readonly disputeReturnService: DisputeReturnService,
     private readonly outboxService: OutboxService,
+    private readonly mediaService: MediaService,
   ) {}
 
   private async lockOrderIssueAndDecision(
@@ -240,20 +242,12 @@ export class DisputeAdjudicationService {
           'Party appeal already filed for this decision',
         );
       }
-      if (data.evidenceIds.length) {
-        const files = await manager.find(DisputeEvidence, {
-          where: {
-            id: In(data.evidenceIds),
-            orderId: row.orderId,
-            uploadedById: userId,
-          },
-        });
-        if (files.length !== data.evidenceIds.length) {
-          throw new ConflictException(
-            'Appeal evidence must belong to this uploader and order',
-          );
-        }
-      }
+      await verifyDisputeMedia(
+        manager,
+        this.mediaService,
+        userId,
+        data.mediaIds,
+      );
 
       const appeal = await manager.save(
         DisputeAppeal,
@@ -262,7 +256,7 @@ export class DisputeAdjudicationService {
           actorId: userId,
           party,
           reason: data.reason,
-          evidenceIds: [...data.evidenceIds].sort(),
+          mediaIds: [...data.mediaIds].sort(),
           filedAt: now,
           reviewDueAt: businessDeadline(
             now,

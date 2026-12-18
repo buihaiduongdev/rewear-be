@@ -25,5 +25,5 @@ export class DisputeMessage extends BaseEntity {
   text: string;
 
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
-  evidenceIds: string[];
+  mediaIds: string[];
 }

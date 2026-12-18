@@ -34,6 +34,7 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
       refunds,
       returns,
       outbox,
+      {} as never,
     );
     disputes = new DisputeService(
       database.dataSource,
@@ -76,7 +77,7 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
 
     await disputes.reply(f.owner.id, f.issue.id, {
       text: 'Confirmed mix-up at warehouse',
-      evidenceIds: [],
+      mediaIds: [],
     });
     const decision = await adjudication.decide(f.admin.id, f.issue.id, {
       outcome: 'REQUIRE_RETURN',
@@ -112,7 +113,7 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
     await expect(
       disputes.reply(f.buyer.id, f.issue.id, {
         text: 'Reply after decision',
-        evidenceIds: [],
+        mediaIds: [],
       }),
     ).rejects.toThrow('not active');
   });

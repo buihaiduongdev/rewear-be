@@ -1,5 +1,4 @@
 import { businessDeadline } from '@/common/utils/business-calendar.util';
-import { hasMinimumDisputeEvidence } from '@/modules/dispute/constants/dispute.constant';
 import { resolveDecisionRefundAmount } from '@/modules/dispute/dispute-adjudication.service';
 import { reverseReturnPayload } from '@/modules/dispute/dispute-return.service';
 
@@ -18,31 +17,6 @@ describe('Dispute business deadlines, evidence rules, and return payload', () =>
     expect(businessDeadline(friday, 5).toISOString()).toBe(
       '2026-11-27T10:00:00.000Z',
     );
-  });
-
-  it('accepts unboxing video or kind-specific photo tags for dispute intake', () => {
-    expect(hasMinimumDisputeEvidence('WRONG_ITEM', ['ISSUE'])).toBe(true);
-    expect(hasMinimumDisputeEvidence('NOT_AS_DESCRIBED', ['UNBOX'])).toBe(true);
-    expect(hasMinimumDisputeEvidence('WRONG_ITEM', ['LABEL'])).toBe(false);
-
-    expect(
-      hasMinimumDisputeEvidence('MISSING_ITEM', [
-        'PARCEL',
-        'LABEL',
-        'RECEIVED_ITEMS',
-      ]),
-    ).toBe(true);
-    expect(hasMinimumDisputeEvidence('MISSING_ITEM', ['UNBOX'])).toBe(true);
-    expect(hasMinimumDisputeEvidence('MISSING_ITEM', ['ISSUE'])).toBe(false);
-
-    expect(
-      hasMinimumDisputeEvidence('TRANSIT_DAMAGE', [
-        'PARCEL',
-        'LABEL',
-        'DAMAGE',
-      ]),
-    ).toBe(true);
-    expect(hasMinimumDisputeEvidence('TRANSIT_DAMAGE', ['UNBOX'])).toBe(true);
   });
 
   it('validates adjudication outcomes and bounded refund amounts', () => {

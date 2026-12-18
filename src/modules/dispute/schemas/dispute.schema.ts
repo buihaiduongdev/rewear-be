@@ -8,7 +8,6 @@ import {
   DISPUTE_CASE_STATE,
   DISPUTE_DECISION_OUTCOME,
   DISPUTE_EVIDENCE_MIME_TYPES,
-  DISPUTE_EVIDENCE_TAG,
   DISPUTE_ISSUE_STATE,
   DISPUTE_KIND,
   DISPUTE_PARTY,
@@ -25,7 +24,7 @@ const disputeDecisionOutcomeSchema = z.enum(DISPUTE_DECISION_OUTCOME);
 const disputeResponsibilitySchema = z.enum(DISPUTE_RESPONSIBILITY);
 const returnStateSchema = z.enum(RETURN_STATE);
 
-const evidenceIdsSchema = z
+const mediaIdsSchema = z
   .array(z.uuid())
   .max(DISPUTE_POLICY.MAX_EVIDENCE_PER_REQUEST)
   .refine((ids) => new Set(ids).size === ids.length, 'Duplicate evidence');
@@ -34,12 +33,12 @@ export const openDisputeIssueSchema = z.strictObject({
   productId: z.uuid(),
   kind: disputeKindSchema,
   description: trimmedTextSchema.min(1).max(2000),
-  evidenceIds: evidenceIdsSchema.min(1),
+  mediaIds: mediaIdsSchema.min(1),
 });
 
 export const disputeReplySchema = z.strictObject({
   text: trimmedTextSchema.min(1).max(2000),
-  evidenceIds: evidenceIdsSchema.default([]),
+  mediaIds: mediaIdsSchema.default([]),
 });
 
 export const disputeFileSchema = z
@@ -55,15 +54,6 @@ export const disputeFileSchema = z
         : DISPUTE_POLICY.MAX_IMAGE_BYTES),
     'Evidence exceeds size limit',
   );
-
-export const disputeUploadSchema = z.strictObject({
-  mediaId: z.uuid(),
-  tags: z
-    .array(z.enum(DISPUTE_EVIDENCE_TAG))
-    .min(1)
-    .max(7)
-    .refine((tags) => new Set(tags).size === tags.length),
-});
 
 export const disputeExtensionSchema = z.strictObject({
   reason: trimmedTextSchema.min(1).max(1000),
@@ -92,7 +82,7 @@ export const disputeDecisionInputSchema = z
 
 export const disputeAppealInputSchema = z.strictObject({
   reason: trimmedTextSchema.min(1).max(2000),
-  evidenceIds: evidenceIdsSchema.default([]),
+  mediaIds: mediaIdsSchema.default([]),
 });
 
 const returnParcelSchema = z.strictObject({
@@ -119,9 +109,10 @@ export const returnCarrierStatusSchema = z.strictObject({
 
 export const disputeEvidenceViewSchema = z.object({
   id: z.uuid(),
+  orderId: z.uuid(),
   mimeType: z.string(),
   sizeBytes: z.number().int().positive(),
-  tags: z.array(z.string()),
+  createdAt: dateTimeSchema,
 });
 
 export const disputeIssueViewSchema = z.object({
@@ -131,7 +122,7 @@ export const disputeIssueViewSchema = z.object({
   productTitle: z.string().optional(),
   kind: disputeKindSchema,
   description: z.string(),
-  evidenceIds: z.array(z.uuid()),
+  mediaIds: z.array(z.uuid()),
   status: disputeIssueStateSchema,
   sellerRespondBy: dateTimeSchema,
   reviewDueAt: dateTimeSchema,
@@ -148,7 +139,7 @@ export const disputeMessageViewSchema = z.object({
   actorId: z.uuid(),
   party: disputePartySchema,
   text: z.string(),
-  evidenceIds: z.array(z.uuid()),
+  mediaIds: z.array(z.uuid()),
   createdAt: dateTimeSchema,
 });
 
@@ -176,7 +167,7 @@ export const disputeAppealViewSchema = z.object({
   actorId: z.uuid(),
   party: disputePartySchema,
   reason: z.string(),
-  evidenceIds: z.array(z.uuid()),
+  mediaIds: z.array(z.uuid()),
   filedAt: dateTimeSchema,
   reviewDueAt: dateTimeSchema,
   reviewOverdue: z.boolean(),
@@ -231,7 +222,6 @@ export type DisputeResponsibility = z.infer<typeof disputeResponsibilitySchema>;
 export type ReturnState = z.infer<typeof returnStateSchema>;
 export type OpenDisputeIssueInput = z.infer<typeof openDisputeIssueSchema>;
 export type DisputeReplyInput = z.infer<typeof disputeReplySchema>;
-export type DisputeUploadInput = z.infer<typeof disputeUploadSchema>;
 export type DisputeDecisionInput = z.infer<typeof disputeDecisionInputSchema>;
 export type DisputeAppealInput = z.infer<typeof disputeAppealInputSchema>;
 export type ReturnParcelInput = z.infer<typeof returnParcelSchema>;

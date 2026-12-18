@@ -6,7 +6,6 @@ import type { DataSource } from 'typeorm';
 import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { AuthProvider } from '@/modules/auth/enums';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
-import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { Order } from '@/modules/order/entities';
 import { ShopMember } from '@/modules/shop/entities';
@@ -67,21 +66,14 @@ export async function adjudicationFixture(db: DataSource) {
     state: 'OPEN',
     previousOrderStatus: 'completed',
   });
-  const media = await createPrivateMedia(db, buyer.id);
-  const evidence = await db.getRepository(DisputeEvidence).save({
-    orderId: order.id,
-    uploadedById: buyer.id,
-    mediaId: media.id,
-    media,
-    tags: ['ISSUE'],
-  });
+  const evidence = await createPrivateMedia(db, buyer.id);
   const openedAt = new Date(Date.now() - ms('4d'));
   const issue = await db.getRepository(DisputeIssue).save({
     caseId: row.id,
     productId,
     kind: 'WRONG_ITEM',
     description: 'Not the jacket from listing',
-    evidenceIds: [evidence.id],
+    mediaIds: [evidence.id],
     status: 'ACTIVE',
     createdAt: openedAt,
     sellerRespondBy: businessDeadline(openedAt, 1),
