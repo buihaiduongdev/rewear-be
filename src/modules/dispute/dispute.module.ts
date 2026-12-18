@@ -15,7 +15,6 @@ import { DisputeWorker } from './dispute.worker';
 import { DisputeAppeal } from './entities/dispute-appeal.entity';
 import { DisputeCase } from './entities/dispute-case.entity';
 import { DisputeDecision } from './entities/dispute-decision.entity';
-import { DisputeEvidence } from './entities/dispute-evidence.entity';
 import { DisputeIssue } from './entities/dispute-issue.entity';
 import { DisputeMessage } from './entities/dispute-message.entity';
 import { DisputeRefundCredit } from './entities/dispute-refund-credit.entity';
@@ -30,7 +29,6 @@ import { DisputeReturn } from './entities/dispute-return.entity';
     TypeOrmModule.forFeature([
       DisputeCase,
       DisputeIssue,
-      DisputeEvidence,
       DisputeMessage,
       DisputeDecision,
       DisputeAppeal,

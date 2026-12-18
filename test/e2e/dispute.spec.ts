@@ -14,7 +14,7 @@ import { TransformInterceptor } from '@/common/interceptors/transform.intercepto
 import { StorageService } from '@/infrastructure/storage';
 import { AuthProvider } from '@/modules/auth/enums';
 import { DisputeWorker } from '@/modules/dispute/dispute.worker';
-import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
+import { Media } from '@/modules/media/entities';
 import { Order } from '@/modules/order/entities';
 import { OrderSettlementWorker } from '@/modules/order/order-settlement.worker';
 import { OrderWorker } from '@/modules/order/order.worker';
@@ -163,20 +163,13 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
       .auth(token(buyer), { type: 'bearer' })
       .send({ mimeType: 'image/jpeg', sizeBytes: 1024, visibility: 'private' })
       .expect(201);
-
-    const attached = await request(app.getHttpServer())
-      .post(`/api/orders/${order.id}/dispute-evidence`)
-      .auth(token(buyer), { type: 'bearer' })
-      .send({ mediaId: upload.body.data.id, tags: ['ISSUE', 'UNBOX'] })
-      .expect(200);
-    evidenceId = attached.body.data.id;
-    expect(attached.body.data).not.toHaveProperty('storageKey');
+    evidenceId = upload.body.data.id;
 
     // Counterpart cannot download before submission
     await request(app.getHttpServer())
-      .get(`/api/dispute-evidence/${evidenceId}/download`)
+      .get(`/api/orders/${order.id}/dispute-evidence/${evidenceId}/download`)
       .auth(token(owner), { type: 'bearer' })
-      .expect(403);
+      .expect(404);
 
     const opened = await request(app.getHttpServer())
       .post(`/api/orders/${order.id}/dispute/issues`)
@@ -185,7 +178,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
         productId: order.items[0].productId,
         kind: 'WRONG_ITEM',
         description: 'Different jacket from listing',
-        evidenceIds: [evidenceId],
+        mediaIds: [evidenceId],
       })
       .expect(200);
     issueId = opened.body.data.id;
@@ -193,19 +186,17 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
 
     // Counterpart can download submitted evidence, stranger is blocked
     await request(app.getHttpServer())
-      .get(`/api/dispute-evidence/${evidenceId}/download`)
+      .get(`/api/orders/${order.id}/dispute-evidence/${evidenceId}/download`)
       .auth(token(owner), { type: 'bearer' })
       .expect(200);
     await request(app.getHttpServer())
-      .get(`/api/dispute-evidence/${evidenceId}/download`)
+      .get(`/api/orders/${order.id}/dispute-evidence/${evidenceId}/download`)
       .auth(token(stranger), { type: 'bearer' })
       .expect(403);
 
     const key = (
-      await db
-        .getRepository(DisputeEvidence)
-        .findOneByOrFail({ id: evidenceId })
-    ).media.storageKey;
+      await db.getRepository(Media).findOneByOrFail({ id: evidenceId })
+    ).storageKey;
     const detail = await request(app.getHttpServer())
       .get(`/api/orders/${order.id}/dispute`)
       .auth(token(owner), { type: 'bearer' })
@@ -217,7 +208,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
     await request(app.getHttpServer())
       .post(`/api/dispute-issues/${issueId}/replies`)
       .auth(token(owner), { type: 'bearer' })
-      .send({ text: 'Item matched SKU label', evidenceIds: [] })
+      .send({ text: 'Item matched SKU label', mediaIds: [] })
       .expect(200);
 
     const decided = await request(app.getHttpServer())
@@ -236,7 +227,7 @@ describe('Dispute FEAT-09 end-to-end HTTP lifecycle', () => {
       .auth(token(buyer), { type: 'bearer' })
       .send({
         reason: 'Unboxing video clearly shows wrong brand label',
-        evidenceIds: [],
+        mediaIds: [],
       })
       .expect(200);
 

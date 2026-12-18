@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -12,6 +11,7 @@ import { businessDeadline } from '@/common/utils/business-calendar.util';
 import { StorageService } from '@/infrastructure/storage';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
@@ -24,25 +24,44 @@ import {
   DISPUTE_ISSUE_STATE,
   DISPUTE_PARTY,
   DISPUTE_POLICY,
-  hasMinimumDisputeEvidence,
   OPEN_DISPUTE_STATES,
-  RETURN_STATE,
 } from './constants/dispute.constant';
 import { lockOrderAndIssue } from './dispute-lock.helper';
 import { DisputeAppeal } from './entities/dispute-appeal.entity';
 import { DisputeCase } from './entities/dispute-case.entity';
 import { DisputeDecision } from './entities/dispute-decision.entity';
-import { DisputeEvidence } from './entities/dispute-evidence.entity';
 import { DisputeIssue } from './entities/dispute-issue.entity';
 import { DisputeMessage } from './entities/dispute-message.entity';
 import { DisputeReturn } from './entities/dispute-return.entity';
 import {
   disputeFileSchema,
   type DisputeReplyInput,
-  type DisputeUploadInput,
-  disputeUploadSchema,
   type OpenDisputeIssueInput,
 } from './schemas/dispute.schema';
+
+export async function verifyDisputeMedia(
+  manager: EntityManager,
+  mediaService: MediaService,
+  userId: string,
+  mediaIds: readonly string[],
+) {
+  for (const mediaId of mediaIds) {
+    const file = await mediaService.verifyMedia(
+      manager,
+      userId,
+      mediaId,
+      'private',
+    );
+    if (
+      !disputeFileSchema.safeParse({
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+      }).success
+    ) {
+      throw new BadRequestException('Invalid evidence file');
+    }
+  }
+}
 
 export async function assertDisputeParty(
   manager: EntityManager,
@@ -73,75 +92,6 @@ async function isDisputeWindowOpen(
     ] as readonly string[]
   ).includes(order.status);
   return withinWindow && deliveredState;
-}
-
-async function assertDisputeUploadAllowed(
-  manager: EntityManager,
-  userId: string,
-  orderId: string,
-  now: Date,
-  existingOrder?: Order,
-) {
-  const party = await assertDisputeParty(
-    manager,
-    userId,
-    orderId,
-    existingOrder,
-  );
-  const cases = await manager.findBy(DisputeCase, {
-    orderId,
-    state: DISPUTE_CASE_STATE.OPEN,
-  });
-  const issues = cases.length
-    ? await manager.find(DisputeIssue, {
-        where: {
-          caseId: In(cases.map(({ id }) => id)),
-          status: In([
-            DISPUTE_ISSUE_STATE.ACTIVE,
-            DISPUTE_ISSUE_STATE.AWAITING_APPEAL,
-            DISPUTE_ISSUE_STATE.APPEAL_REVIEW,
-          ]),
-        },
-      })
-    : [];
-  const hasActiveIssue = issues.some(
-    (issue) => issue.status === DISPUTE_ISSUE_STATE.ACTIVE,
-  );
-  const appealIssueIds = issues
-    .filter(
-      (issue) =>
-        issue.status === DISPUTE_ISSUE_STATE.AWAITING_APPEAL ||
-        issue.status === DISPUTE_ISSUE_STATE.APPEAL_REVIEW,
-    )
-    .map((issue) => issue.id);
-  const decisions = appealIssueIds.length
-    ? await manager.find(DisputeDecision, {
-        where: { issueId: In(appealIssueIds) },
-      })
-    : [];
-  const canPrepareAppeal = decisions.some(
-    (decision) => !decision.finalizedAt && now <= decision.appealUntil,
-  );
-  const returnWindow = await manager.existsBy(DisputeReturn, {
-    orderId,
-    state: In([
-      RETURN_STATE.WAITING_LABEL,
-      RETURN_STATE.AWAITING_HANDOVER,
-      RETURN_STATE.IN_TRANSIT,
-    ]),
-  });
-  const buyerCanUpload =
-    party.party === DISPUTE_PARTY.BUYER &&
-    (hasActiveIssue ||
-      canPrepareAppeal ||
-      (await isDisputeWindowOpen(manager, party.order, now)));
-  const sellerCanUpload =
-    party.party === DISPUTE_PARTY.SELLER &&
-    (hasActiveIssue || canPrepareAppeal);
-  if (!buyerCanUpload && !sellerCanUpload && !returnWindow) {
-    throw new ConflictException('No open dispute evidence window');
-  }
-  return party;
 }
 
 export async function restoreDisputeCaseIfClear(
@@ -208,22 +158,17 @@ export class DisputeService {
         throw new ConflictException('Item does not belong to order');
       }
 
-      const files = await this.verifyOwnedEvidence(
-        manager,
-        orderId,
-        buyerId,
-        data.evidenceIds,
-      );
-      if (
-        !hasMinimumDisputeEvidence(
-          data.kind,
-          files.flatMap((file) => file.tags),
-        )
-      ) {
+      if (!data.mediaIds.length) {
         throw new BadRequestException(
-          'Minimum photo or unboxing video evidence required for this dispute kind',
+          'At least one photo or video evidence is required',
         );
       }
+      await verifyDisputeMedia(
+        manager,
+        this.mediaService,
+        buyerId,
+        data.mediaIds,
+      );
 
       const openCase =
         order.status === ORDER_STATUS.DISPUTE
@@ -253,7 +198,7 @@ export class DisputeService {
           productId: data.productId,
           kind: data.kind,
           description: data.description,
-          evidenceIds: [...data.evidenceIds].sort(),
+          mediaIds: [...data.mediaIds].sort(),
           status: DISPUTE_ISSUE_STATE.ACTIVE,
           sellerRespondBy: businessDeadline(
             now,
@@ -303,11 +248,11 @@ export class DisputeService {
       if (issue.status !== DISPUTE_ISSUE_STATE.ACTIVE) {
         throw new ConflictException('Issue is not active for replies');
       }
-      await this.verifyOwnedEvidence(
+      await verifyDisputeMedia(
         manager,
-        row.orderId,
+        this.mediaService,
         userId,
-        data.evidenceIds,
+        data.mediaIds,
       );
       return manager.save(
         DisputeMessage,
@@ -316,108 +261,36 @@ export class DisputeService {
           actorId: userId,
           party,
           text: data.text,
-          evidenceIds: [...data.evidenceIds].sort(),
+          mediaIds: [...data.mediaIds].sort(),
           createdAt: now,
         }),
       );
     });
   }
 
-  async attachEvidence(
-    userId: string,
-    orderId: string,
-    input: DisputeUploadInput,
-  ) {
-    const parsed = disputeUploadSchema.safeParse(input);
-    if (!parsed.success) throw new BadRequestException('Invalid evidence');
-    return this.db.transaction(async (manager) => {
-      const now = new Date();
-      const order = await manager.findOneOrFail(Order, {
-        where: { id: orderId },
-        lock: { mode: 'pessimistic_write' },
-      });
-      await assertDisputeUploadAllowed(manager, userId, orderId, now, order);
-      const repo = manager.getRepository(DisputeEvidence);
-      const existing = await repo.findOneBy({
-        orderId,
-        uploadedById: userId,
-        mediaId: parsed.data.mediaId,
-      });
-      if (existing) {
-        return {
-          id: existing.id,
-          mimeType: existing.mimeType,
-          sizeBytes: existing.sizeBytes,
-          tags: existing.tags,
-        };
-      }
-      if (
-        (await repo.countBy({ orderId, uploadedById: userId })) >=
-        DISPUTE_POLICY.MAX_EVIDENCE_PER_ORDER_USER
-      ) {
-        throw new BadRequestException('Evidence limit reached');
-      }
-      const file = await this.mediaService.verifyMedia(
-        manager,
-        userId,
-        parsed.data.mediaId,
-        'private',
-      );
-      if (
-        !disputeFileSchema.safeParse({
-          mimeType: file.mimeType,
-          sizeBytes: file.sizeBytes,
-        }).success
-      ) {
-        throw new BadRequestException('Invalid evidence file');
-      }
-      const row = await repo.save(
-        repo.create({
-          orderId,
-          uploadedById: userId,
-          mediaId: file.id,
-          tags: parsed.data.tags,
-        }),
-      );
-      return {
-        id: row.id,
-        mimeType: file.mimeType,
-        sizeBytes: file.sizeBytes,
-        tags: row.tags,
-      };
-    });
-  }
-
-  async downloadEvidence(userId: string, evidenceId: string) {
+  async downloadEvidence(userId: string, orderId: string, mediaId: string) {
     const manager = this.db.manager;
-    const row = await manager.findOneByOrFail(DisputeEvidence, {
-      id: evidenceId,
-    });
-    if (row.media.retiredAt) {
+    await assertDisputeParty(manager, userId, orderId);
+    if (!(await this.isMediaSubmittedInOrder(manager, orderId, mediaId))) {
       throw new NotFoundException('Evidence not found');
     }
-    await assertDisputeParty(manager, userId, row.orderId);
-    if (row.uploadedById !== userId) {
-      const submitted = await this.isEvidenceSubmitted(
-        manager,
-        row.orderId,
-        evidenceId,
-      );
-      if (!submitted) {
-        throw new ForbiddenException('Evidence has not been submitted');
-      }
+    const media = await manager.findOneBy(Media, { id: mediaId });
+    if (!media || media.retiredAt) {
+      throw new NotFoundException('Evidence not found');
     }
-    return this.storageService.createDownloadUrl(row.media.storageKey);
+    return this.storageService.createDownloadUrl(media.storageKey);
   }
 
-  async adminDownloadEvidence(evidenceId: string) {
-    const row = await this.db.manager.findOneByOrFail(DisputeEvidence, {
-      id: evidenceId,
-    });
-    if (row.media.retiredAt) {
+  async adminDownloadEvidence(orderId: string, mediaId: string) {
+    const manager = this.db.manager;
+    if (!(await this.isMediaSubmittedInOrder(manager, orderId, mediaId))) {
       throw new NotFoundException('Evidence not found');
     }
-    return this.storageService.createDownloadUrl(row.media.storageKey);
+    const media = await manager.findOneBy(Media, { id: mediaId });
+    if (!media || media.retiredAt) {
+      throw new NotFoundException('Evidence not found');
+    }
+    return this.storageService.createDownloadUrl(media.storageKey);
   }
 
   buyerList(buyerId: string, offset = 0) {
@@ -551,20 +424,25 @@ export class DisputeService {
           order: { createdAt: 'ASC', id: 'ASC' },
         })
       : [];
-    const evidenceIds = [
+    const mediaIds = [
       ...new Set([
-        ...issues.flatMap((issue) => issue.evidenceIds),
-        ...messages.flatMap((message) => message.evidenceIds),
-        ...appeals.flatMap((appeal) => appeal.evidenceIds),
+        ...issues.flatMap((issue) => issue.mediaIds),
+        ...messages.flatMap((message) => message.mediaIds),
+        ...appeals.flatMap((appeal) => appeal.mediaIds),
       ]),
     ];
-    const evidence = evidenceIds.length
-      ? (
-          await manager.find(DisputeEvidence, {
-            where: { id: In(evidenceIds) },
-          })
-        ).filter((file) => !file.media.retiredAt)
+    const mediaRows = mediaIds.length
+      ? await manager.find(Media, { where: { id: In(mediaIds) } })
       : [];
+    const evidence = mediaRows
+      .filter((file) => !file.retiredAt)
+      .map((file) => ({
+        id: file.id,
+        orderId: row.orderId,
+        mimeType: file.mimeType,
+        sizeBytes: file.sizeBytes,
+        createdAt: file.createdAt,
+      }));
 
     return {
       ...row,
@@ -582,35 +460,17 @@ export class DisputeService {
     };
   }
 
-  private async verifyOwnedEvidence(
+  private async isMediaSubmittedInOrder(
     manager: EntityManager,
     orderId: string,
-    userId: string,
-    ids: string[],
-  ) {
-    if (!ids.length) return [];
-    const files = await manager.find(DisputeEvidence, {
-      where: { id: In(ids), orderId, uploadedById: userId },
-    });
-    if (files.length !== ids.length) {
-      throw new ConflictException(
-        'Evidence must be confirmed and belong to this order and uploader',
-      );
-    }
-    return files;
-  }
-
-  private async isEvidenceSubmitted(
-    manager: EntityManager,
-    orderId: string,
-    evidenceId: string,
+    mediaId: string,
   ) {
     const issues = await manager
       .createQueryBuilder(DisputeIssue, 'issue')
       .innerJoin('issue.case', 'dispute')
       .where('dispute.orderId = :orderId', { orderId })
       .getMany();
-    if (issues.some((issue) => issue.evidenceIds.includes(evidenceId))) {
+    if (issues.some((issue) => issue.mediaIds.includes(mediaId))) {
       return true;
     }
     const issueIds = issues.map((issue) => issue.id);
@@ -619,8 +479,8 @@ export class DisputeService {
       .getRepository(DisputeMessage)
       .createQueryBuilder('message')
       .where('message."issueId" IN (:...issueIds)', { issueIds })
-      .andWhere('message."evidenceIds" @> CAST(:ids AS jsonb)', {
-        ids: JSON.stringify([evidenceId]),
+      .andWhere('message."mediaIds" @> CAST(:ids AS jsonb)', {
+        ids: JSON.stringify([mediaId]),
       })
       .getExists();
     if (inMessage) return true;
@@ -634,8 +494,8 @@ export class DisputeService {
       .getRepository(DisputeAppeal)
       .createQueryBuilder('appeal')
       .where('appeal."decisionId" IN (:...decisionIds)', { decisionIds })
-      .andWhere('appeal."evidenceIds" @> CAST(:ids AS jsonb)', {
-        ids: JSON.stringify([evidenceId]),
+      .andWhere('appeal."mediaIds" @> CAST(:ids AS jsonb)', {
+        ids: JSON.stringify([mediaId]),
       })
       .getExists();
   }

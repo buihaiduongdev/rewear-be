@@ -25,7 +25,7 @@ export class DisputeAppeal extends BaseEntity {
   reason: string;
 
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
-  evidenceIds: string[];
+  mediaIds: string[];
 
   @Column('timestamptz')
   filedAt: Date;

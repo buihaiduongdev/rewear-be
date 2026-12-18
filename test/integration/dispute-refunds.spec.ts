@@ -49,6 +49,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
       refunds,
       returns,
       outbox,
+      {} as never,
     );
   });
 
@@ -237,7 +238,7 @@ describe('Automatic internal wallet refund execution (PostgreSQL)', () => {
         productId: ord.items[0].productId,
         kind: 'WRONG_ITEM',
         description: 'Wrong item',
-        evidenceIds: [f.evidence.id],
+        mediaIds: [f.evidence.id],
         status: 'AWAITING_EXECUTION',
         sellerRespondBy: new Date(Date.now() - 10000),
         reviewDueAt: new Date(),

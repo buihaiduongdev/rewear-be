@@ -33,19 +33,6 @@ export const DISPUTE_PARTY = {
   SELLER: 'SELLER',
 } as const;
 
-export const DISPUTE_EVIDENCE_TAG = {
-  ISSUE: 'ISSUE',
-  UNBOX: 'UNBOX',
-  PARCEL: 'PARCEL',
-  LABEL: 'LABEL',
-  RECEIVED_ITEMS: 'RECEIVED_ITEMS',
-  DAMAGE: 'DAMAGE',
-  PACKING: 'PACKING',
-  RETURN_ITEM: 'RETURN_ITEM',
-  RETURN_PARCEL: 'RETURN_PARCEL',
-  RETURN_LABEL: 'RETURN_LABEL',
-} as const;
-
 export const DISPUTE_EVIDENCE_MIME_TYPES = [
   'image/jpeg',
   'image/png',
@@ -101,26 +88,3 @@ export const RETURN_POLICY = {
 
 export const RETURN_BOOKING_INSTRUCTIONS =
   'Prepaid GHN return label; hand over parcel within 5 days.';
-
-export function hasMinimumDisputeEvidence(
-  kind: string,
-  tags: readonly string[],
-): boolean {
-  const present = new Set(tags);
-  if (present.has(DISPUTE_EVIDENCE_TAG.UNBOX)) return true;
-  if (kind === DISPUTE_KIND.MISSING_ITEM) {
-    return [
-      DISPUTE_EVIDENCE_TAG.PARCEL,
-      DISPUTE_EVIDENCE_TAG.LABEL,
-      DISPUTE_EVIDENCE_TAG.RECEIVED_ITEMS,
-    ].every((tag) => present.has(tag));
-  }
-  if (kind === DISPUTE_KIND.TRANSIT_DAMAGE) {
-    return [
-      DISPUTE_EVIDENCE_TAG.PARCEL,
-      DISPUTE_EVIDENCE_TAG.LABEL,
-      DISPUTE_EVIDENCE_TAG.DAMAGE,
-    ].every((tag) => present.has(tag));
-  }
-  return present.has(DISPUTE_EVIDENCE_TAG.ISSUE);
-}

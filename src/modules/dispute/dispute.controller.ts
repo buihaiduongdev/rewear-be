@@ -29,15 +29,12 @@ import {
   disputeDecisionInputSchema,
   disputeDecisionViewSchema,
   disputeDownloadSchema,
-  disputeEvidenceViewSchema,
   disputeExtensionSchema,
   disputeIssueViewSchema,
   disputeListSchema,
   disputeMessageViewSchema,
   type DisputeReplyInput,
   disputeReplySchema,
-  type DisputeUploadInput,
-  disputeUploadSchema,
   type OpenDisputeIssueInput,
   openDisputeIssueSchema,
   type ReturnCarrierStatusInput,
@@ -63,31 +60,24 @@ export class DisputeController {
     private readonly disputeReturnService: DisputeReturnService,
   ) {}
 
-  @Post('orders/:id/dispute-evidence')
-  @HttpCode(200)
-  @Serialize(disputeEvidenceViewSchema)
-  upload(
-    @CurrentUser() user: User,
-    @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: disputeUploadSchema }) input: DisputeUploadInput,
-  ) {
-    return this.disputeService.attachEvidence(user.id, id, input);
-  }
-
-  @Get('dispute-evidence/:id/download')
+  @Get('orders/:id/dispute-evidence/:mediaId/download')
   @Serialize(disputeDownloadSchema)
   download(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
+    @Param('mediaId', { schema: uuidSchema }) mediaId: string,
   ) {
-    return this.disputeService.downloadEvidence(user.id, id);
+    return this.disputeService.downloadEvidence(user.id, id, mediaId);
   }
 
-  @Get('admin/dispute-evidence/:id/download')
+  @Get('admin/orders/:id/dispute-evidence/:mediaId/download')
   @Roles(UserRole.ADMIN)
   @Serialize(disputeDownloadSchema)
-  adminDownload(@Param('id', { schema: uuidSchema }) id: string) {
-    return this.disputeService.adminDownloadEvidence(id);
+  adminDownload(
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Param('mediaId', { schema: uuidSchema }) mediaId: string,
+  ) {
+    return this.disputeService.adminDownloadEvidence(id, mediaId);
   }
 
   @Post('orders/:id/dispute/issues')

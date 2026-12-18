@@ -26,7 +26,7 @@ export class DisputeIssue extends BaseEntity {
   description: string;
 
   @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
-  evidenceIds: string[];
+  mediaIds: string[];
 
   @Column({ type: 'varchar', length: 24 })
   status: DisputeIssueState;

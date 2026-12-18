@@ -36,6 +36,7 @@ describe('1-time 2-business-day appeal and finalization (PostgreSQL)', () => {
       refunds,
       returns,
       outbox,
+      {} as never,
     );
   });
 
@@ -62,18 +63,18 @@ describe('1-time 2-business-day appeal and finalization (PostgreSQL)', () => {
 
     await service.submitAppeal(f.buyer.id, decision.id, {
       reason: 'Item matches listing defect exception',
-      evidenceIds: [],
+      mediaIds: [],
     });
     await expect(
       service.submitAppeal(f.buyer.id, decision.id, {
         reason: 'Second buyer appeal attempt',
-        evidenceIds: [],
+        mediaIds: [],
       }),
     ).rejects.toThrow('already filed');
 
     await service.submitAppeal(f.owner.id, decision.id, {
       reason: 'Seller counter-appeal',
-      evidenceIds: [],
+      mediaIds: [],
     });
     expect(
       await database.dataSource
@@ -150,7 +151,7 @@ describe('1-time 2-business-day appeal and finalization (PostgreSQL)', () => {
     await expect(
       service.submitAppeal(f.buyer.id, decision.id, {
         reason: 'Late appeal',
-        evidenceIds: [],
+        mediaIds: [],
       }),
     ).rejects.toThrow('Appeal window closed');
 

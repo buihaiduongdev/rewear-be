@@ -9,12 +9,12 @@ import {
   restoreDisputeCaseIfClear,
 } from '@/modules/dispute/dispute.service';
 import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
-import { DisputeEvidence } from '@/modules/dispute/entities/dispute-evidence.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
 import { DisputeMessage } from '@/modules/dispute/entities/dispute-message.entity';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxEvent } from '@/modules/event/entities/outbox-event.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
+import { Media } from '@/modules/media/entities';
 import { MediaService } from '@/modules/media/media.service';
 import { Order } from '@/modules/order/entities';
 import { OrderFundingService } from '@/modules/order/order-funding.service';
@@ -38,7 +38,10 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
     service = new DisputeService(
       database.dataSource,
       {} as StorageService,
-      {} as MediaService,
+      new MediaService(
+        database.dataSource.getRepository(Media),
+        {} as StorageService,
+      ),
       new OutboxService(),
     );
   });
@@ -109,28 +112,18 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
     return { db, buyer, owner, shop, order, productId };
   }
 
-  async function evidence(
-    f: Awaited<ReturnType<typeof fixture>>,
-    tags = ['ISSUE'],
-  ) {
-    const media = await createPrivateMedia(f.db, f.buyer.id);
-    return f.db.getRepository(DisputeEvidence).save({
-      orderId: f.order.id,
-      uploadedById: f.buyer.id,
-      mediaId: media.id,
-      media,
-      tags,
-    });
+  async function evidence(f: Awaited<ReturnType<typeof fixture>>) {
+    return createPrivateMedia(f.db, f.buyer.id, false);
   }
 
-  it('opens an active issue within 72h with photo or unbox evidence, holds order, and deduplicates retries', async () => {
+  it('opens an active issue within 72h with photo or video evidence, holds order, and deduplicates retries', async () => {
     const f = await fixture();
-    const photo = await evidence(f, ['UNBOX']);
+    const photo = await evidence(f);
     const input = {
       productId: f.productId,
       kind: 'WRONG_ITEM' as const,
       description: 'Received another item than listing',
-      evidenceIds: [photo.id],
+      mediaIds: [photo.id],
     };
     const [first, second] = await Promise.all([
       service.openIssue(f.buyer.id, f.order.id, input),
@@ -177,7 +170,7 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
         productId,
         kind: 'WRONG_ITEM',
         description: 'Wrong item received',
-        evidenceIds: [evidenceId],
+        mediaIds: [evidenceId],
       });
     const first = await open(f.productId, firstEvidence.id);
     const second = await open(secondProductId, secondEvidence.id);
@@ -226,28 +219,27 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
     ).toMatchObject({ status: f.order.status });
   });
 
-  it('rejects expired 72h window, non-buyer intake, and insufficient evidence tags', async () => {
+  it('rejects expired 72h window and missing evidence', async () => {
     const f = await fixture();
-    const wrongTag = await evidence(f, ['LABEL']);
     await expect(
       service.openIssue(f.buyer.id, f.order.id, {
         productId: f.productId,
         kind: 'MISSING_ITEM',
-        description: 'Missing item without unbox/parcel proof',
-        evidenceIds: [wrongTag.id],
+        description: 'Missing item without proof',
+        mediaIds: [],
       }),
     ).rejects.toThrow('evidence');
 
     await f.db
       .getRepository(Order)
       .update(f.order.id, { disputeDeadlineAt: new Date(Date.now() - 1) });
-    const valid = await evidence(f, ['UNBOX']);
+    const valid = await evidence(f);
     await expect(
       service.openIssue(f.buyer.id, f.order.id, {
         productId: f.productId,
         kind: 'MISSING_ITEM',
         description: 'Late dispute',
-        evidenceIds: [valid.id],
+        mediaIds: [valid.id],
       }),
     ).rejects.toThrow('window');
   });
@@ -259,11 +251,11 @@ describe('Dispute 72h intake, evidence, and holds (PostgreSQL)', () => {
       productId: f.productId,
       kind: 'WRONG_ITEM',
       description: 'Different item',
-      evidenceIds: [photo.id],
+      mediaIds: [photo.id],
     });
     const reply = await service.reply(f.owner.id, issue.id, {
       text: 'Packing video attached',
-      evidenceIds: [],
+      mediaIds: [],
     });
     expect(reply.party).toBe('SELLER');
     expect(

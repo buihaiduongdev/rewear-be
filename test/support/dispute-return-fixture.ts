@@ -50,6 +50,7 @@ export async function disputeReturnFixture(
     refunds,
     returns,
     outbox,
+    {} as never,
   );
 
   const decision = await adjudication.decide(f.admin.id, f.issue.id, {
