@@ -65,7 +65,7 @@ export class CodService {
     });
     if (existing.length) {
       this.assertExpectedTotal(existing, expectedTotal);
-      return existing;
+      return this.hydrateOrders(this.db.manager, existing);
     }
 
     let quote: Awaited<ReturnType<PaymentPricing['quote']>>;
@@ -78,7 +78,7 @@ export class CodService {
       });
       if (replay.length) {
         this.assertExpectedTotal(replay, expectedTotal);
-        return replay;
+        return this.hydrateOrders(this.db.manager, replay);
       }
       throw error;
     }
@@ -98,7 +98,7 @@ export class CodService {
       });
       if (replay.length) {
         this.assertExpectedTotal(replay, expectedTotal);
-        return replay;
+        return this.hydrateOrders(manager, replay);
       }
       if (checkout.status !== CHECKOUT_STATUS.HELD)
         throw new ConflictException('An active checkout is required');
@@ -152,8 +152,27 @@ export class CodService {
       checkout.status = CHECKOUT_STATUS.COMPLETED;
       await manager.save(checkout);
       await clearCheckoutCartItems(manager, buyerId, ids);
-      return orders;
+      return orders.map((order) => toOrderResponse(order, []));
     });
+  }
+
+  private async hydrateOrders(manager: EntityManager, orders: Order[]) {
+    const events = await manager.find(OrderEvent, {
+      where: {
+        orderId: In(orders.map((order) => order.id)),
+        action: In([...HYDRATE_ORDER_EVENT_ACTIONS]),
+      },
+      order: { createdAt: 'ASC', id: 'ASC' },
+    });
+    const byOrderId = new Map<string, OrderEvent[]>();
+    for (const event of events) {
+      const list = byOrderId.get(event.orderId);
+      if (list) list.push(event);
+      else byOrderId.set(event.orderId, [event]);
+    }
+    return orders.map((order) =>
+      toOrderResponse(order, byOrderId.get(order.id) ?? []),
+    );
   }
 
   async resolveReturnedOrder(
