@@ -1816,4 +1816,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Phát hiện cơ chế `tags` thực tế không được người dùng chọn trên giao diện mà chỉ tự gán cứng để vượt qua kiểm tra hình thức, quyết định bỏ hẳn bảng trung gian và thống nhất mô hình lưu `mediaIds` với phân hệ báo cáo vi phạm.
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (387/387 unit tests); 9/9 bộ kiểm thử khiếu nại (unit, integration, e2e — 32/32 tests) đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất giữ bảng `dispute_evidence` vì thấy có cột `tags` ở backend, sau khi người dùng yêu cầu kiểm tra thực tế giao diện frontend mới phát hiện `tags` chỉ được gán cứng tự động nên đã thống nhất xóa bỏ hoàn toàn.
-- **Minh chứng:** Branch `refactor/drop-dispute-evidence`, commit `06af679`.
+- **Minh chứng:** PR #134, branch `refactor/drop-dispute-evidence`, commit `06af679`.
