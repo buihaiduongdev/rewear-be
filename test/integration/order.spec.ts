@@ -348,8 +348,7 @@ describe('paid order acceptance with PostgreSQL', () => {
     ]);
     expect(results[0].status).toBe('rejected');
     expect(
-      (await f.db.getRepository(Order).findOneByOrFail({ id: f.order.id }))
-        .cancellationReason,
+      (await service.buyerDetail(f.buyer.id, f.order.id)).cancellationReason,
     ).toBe('SELLER_CONFIRM_TIMEOUT');
     expect(
       await f.db.query(

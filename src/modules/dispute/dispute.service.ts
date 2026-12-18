@@ -83,7 +83,7 @@ async function isDisputeWindowOpen(
 ) {
   if (!hasVerifiedSettlementWindow(order)) return false;
   const withinWindow =
-    order.deliveryVerifiedAt! <= now && now < order.disputeDeadlineAt!;
+    order.deliveryObservedAt! <= now && now < order.disputeDeadlineAt!;
   const deliveredState = (
     [
       ORDER_STATUS.DELIVERED,

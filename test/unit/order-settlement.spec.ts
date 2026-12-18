@@ -5,7 +5,7 @@ import { isSettlementWindowDue } from '@/modules/order/order-settlement.service'
 describe('72 continuous hour dispute window', () => {
   const deliveredAt = new Date('2026-11-13T15:00:00.000Z');
   const disputeDeadlineAt = new Date(deliveredAt.getTime() + ms('72h'));
-  const order = { deliveryVerifiedAt: deliveredAt, disputeDeadlineAt };
+  const order = { deliveryObservedAt: deliveredAt, disputeDeadlineAt };
 
   it('includes a weekend and does not release one millisecond early', () => {
     expect(
@@ -17,7 +17,7 @@ describe('72 continuous hour dispute window', () => {
   it('requires verified delivery and the full 72h deadline', () => {
     expect(
       isSettlementWindowDue(
-        { ...order, deliveryVerifiedAt: null },
+        { ...order, deliveryObservedAt: null },
         disputeDeadlineAt,
       ),
     ).toBe(false);

@@ -96,17 +96,27 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
       paymentMethod: 'COD',
       status: 'returns',
       shippingFee: 30000,
-      cancellationReason: null,
-      cancellationNote: null,
     };
     const shipment: Partial<Shipment> = {
       orderId: order.id,
       carrierFee: 32000,
       nextQueryAt: new Date(),
     };
+    let returnedInspected = false;
     const manager = {
       findOneOrFail: jest.fn(async (entity) =>
         entity === Order ? order : shipment,
+      ),
+      find: jest.fn(async () =>
+        returnedInspected
+          ? [
+              {
+                action: 'RETURN_INSPECTED',
+                reason: 'Wrong size packed',
+                createdAt: new Date('2026-11-26T00:00:00Z'),
+              },
+            ]
+          : [],
       ),
       query: jest.fn(async () => [{ now: new Date('2026-11-26T00:00:00Z') }]),
     } as unknown as EntityManager;
@@ -119,11 +129,12 @@ describe('FEAT-07 COD failure handling without fee subsystem', () => {
           _now: Date,
           _sellable: boolean,
           actorId: string | null,
+          note: string | null,
         ) => {
-          observedNotes.push(target.cancellationNote);
+          observedNotes.push(note);
           expect(actorId).toBe(adminId);
           target.status = 'cancelled';
-          target.cancellationReason = 'CARRIER_RETURNED';
+          returnedInspected = true;
         },
       ),
     } as unknown as OrderService;

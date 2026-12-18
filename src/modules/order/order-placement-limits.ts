@@ -4,11 +4,11 @@ import ms from 'ms';
 import { type EntityManager, In, IsNull, Not } from 'typeorm';
 
 import {
-  ORDER_CANCELLATION_REASON,
+  ORDER_EVENT_ACTION,
   ORDER_PAYMENT_METHOD,
   ORDER_STATUS,
 } from './constants/order.constant';
-import { Order } from './entities';
+import { Order, OrderEvent } from './entities';
 import type { OrderPaymentMethod } from './schemas/order.schema';
 
 const MAX_ACTIVE_ORDERS = 5;
@@ -42,19 +42,22 @@ export async function getOrderPlacementRestriction(
 ) {
   const cancellations = await manager
     .createQueryBuilder(Order, 'order')
+    .innerJoin(OrderEvent, 'event', 'event."orderId" = order.id')
     .select(
       'COUNT(DISTINCT COALESCE(order.checkoutId, order.paymentId, order.walletDebitId, order.id))',
       'count',
     )
-    .where({
+    .where('order.buyerId = :buyerId AND order.status = :status', {
       buyerId,
       status: ORDER_STATUS.CANCELLED,
-      cancellationReason: In([
-        ORDER_CANCELLATION_REASON.BUYER_CANCELLED,
-        ORDER_CANCELLATION_REASON.BUYER_CANCEL_APPROVED,
-      ]),
     })
-    .andWhere('order.cancelledAt > :cutoff', {
+    .andWhere('event.action IN (:...actions)', {
+      actions: [
+        ORDER_EVENT_ACTION.BUYER_CANCELLED,
+        ORDER_EVENT_ACTION.CANCEL_APPROVED,
+      ],
+    })
+    .andWhere('event.createdAt > :cutoff', {
       cutoff: new Date(now.getTime() - CANCELLATION_WINDOW_MS),
     })
     .getRawOne<{ count: string }>();

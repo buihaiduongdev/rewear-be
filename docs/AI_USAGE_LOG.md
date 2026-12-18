@@ -1817,3 +1817,14 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (387/387 unit tests); 9/9 bộ kiểm thử khiếu nại (unit, integration, e2e — 32/32 tests) đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất giữ bảng `dispute_evidence` vì thấy có cột `tags` ở backend, sau khi người dùng yêu cầu kiểm tra thực tế giao diện frontend mới phát hiện `tags` chỉ được gán cứng tự động nên đã thống nhất xóa bỏ hoàn toàn.
 - **Minh chứng:** PR #134, branch `refactor/drop-dispute-evidence`, commit `06af679`.
+### 2026-12-17 — Thu gọn bảng đơn hàng (bỏ 8 cột trùng lặp và chuyển các mốc hủy/nhận hàng sang đọc từ lịch sử sự kiện)
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Rút gọn bảng `orders` từ 33 xuống 25 cột bằng cách loại bỏ các cột trùng lặp, mã chết và các mốc đã được ghi nhận trong `order_events`, vẫn giữ nguyên hợp đồng API trả về cho frontend.
+- **Prompt chính:** Rà soát các cột trên bảng `orders` để xóa các cột thừa hoặc trùng (`deliveryVerifiedAt`, `cancelRequestedAt`, `stockReleaseReviewIds`, `acceptedAt`) và chuyển 4 cột hủy/nhận hàng (`cancelledAt`, `cancellationReason`, `cancellationNote`, `receiptConfirmedAt`) sang suy ra trực tiếp từ bảng `order_events` thông qua pure mapper ở tầng schema, đồng thời sửa lại sự kiện hủy khi hoàn hàng về `RETURN_INSPECTED` và cập nhật các bộ kiểm thử liên quan.
+- **Đầu ra AI được sử dụng:** Gộp `deliveryVerifiedAt` về `deliveryObservedAt`, bỏ `cancelRequestedAt`, `stockReleaseReviewIds`, `acceptedAt`, `cancelledAt`, `cancellationReason`, `cancellationNote`, `receiptConfirmedAt` khỏi `Order`; thêm hàm map thuần trong `order.schema.ts` để tổng hợp 4 trường từ `OrderEvent`; đổi `resolveReturned` sang sự kiện `RETURN_INSPECTED`; cập nhật giới hạn hủy COD sang `INNER JOIN order_events` và cập nhật toàn bộ service, seed, test liên quan.
+- **Phần tự làm hoặc đã chỉnh sửa:** Đánh giá từng cột nên giữ hay bỏ dựa trên truy vấn thực tế và quy ước phân lớp, yêu cầu tách pure mapper về `schemas/order.schema.ts` thay vì đặt lẫn query DB trong helper và nghiệm thu toàn bộ diff cùng kiểm thử.
+- **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho đơn hàng, thanh quyết toán, COD, đánh giá, khiếu nại và vận đơn đều pass.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện luồng xử lý hàng hoàn về đang ghi trùng sự kiện `CANCEL_APPROVED` với luồng người mua hủy và ban đầu đặt hàm map kèm query DB trong helper; đã chỉnh sang sự kiện `RETURN_INSPECTED` và tách pure mapper về tầng schema.
+- **Minh chứng:** PR #133, branch `refactor/trim-order-columns`, commit `ddf503c`.
