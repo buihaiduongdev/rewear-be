@@ -1840,4 +1840,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử E2E toàn bộ luồng mua hàng, thanh toán, giao nhận GHN, đối soát COD, khiếu nại và rút tiền để phát hiện từng điểm thiếu sót; quyết định giữ nguyên quy tắc chờ đủ 72h trước khi quyết toán thay vì bỏ qua khi người mua mới bấm xác nhận nhận hàng; rà soát diff và kiểm thử toàn bộ hệ thống.
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `test/unit` pass 64/64 suites (389/389 unit tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất cho phép quyết toán ngay khi đơn chuyển sang `completed`; sau khi đối chiếu lại thiết kế bảo vệ người mua (vẫn cho mở khiếu nại trong 72h sau xác nhận nhận hàng), đã giữ nguyên quy tắc chờ hết 72h và chỉ bổ sung `disputeDeadlineAt` cho các đơn seed `completed` bị thiếu.
-- **Minh chứng:** Đang cập nhật sau khi mở PR trên nhánh `feat/admin-ops-analytics-and-e2e-fixes`.
+- **Minh chứng:** PR #136, branch `feat/admin-ops-analytics-and-e2e-fixes`, commit `051997a`.
