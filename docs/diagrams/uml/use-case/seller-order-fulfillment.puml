@@ -1,0 +1,35 @@
+@startuml
+title Người bán — xử lý đơn và giao nhận
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Thành viên shop có quyền" as S
+actor "GHN" as G
+rectangle "Re.wear" {
+  usecase "Xem đơn của shop" as U1
+  usecase "Xác nhận hoặc từ chối đơn" as U2
+  usecase "Tạo vận đơn và lấy nhãn A5" as U3
+  usecase "Theo dõi giao nhận" as U4
+  usecase "Phản hồi khiếu nại và theo dõi hàng trả" as U5
+}
+S -- U1
+S -- U2
+S -- U3
+G -- U3
+S -- U4
+G -- U4
+S -- U5
+
+@enduml

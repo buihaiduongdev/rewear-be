@@ -1,0 +1,61 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+hide circle
+skinparam linetype ortho
+entity checkouts {
+  * id : UUID
+  --
+  buyerId : FK
+  requestId
+  expiresAt
+}
+entity checkout_orders {
+  * id : UUID
+  --
+  checkoutId : FK
+  shopId : FK
+  address, items : JSONB
+}
+entity payment_attempts {
+  * id : UUID
+  --
+  checkoutId : FK
+  providerOrderCode : unique
+  orders : JSONB
+}
+entity orders {
+  * id : UUID
+  --
+  checkoutOrderId : unique
+  paymentId : FK, nullable
+  address, items : JSONB
+}
+entity shipments {
+  * id : UUID
+  --
+  orderId : FK, unique
+  orderCode : unique
+  providerStatus
+}
+entity order_events {
+  * id : UUID
+  --
+  orderId : FK
+  action
+}
+checkouts ||--o{ checkout_orders
+checkouts ||--o{ payment_attempts
+checkout_orders ||..o| orders
+payment_attempts |o--o{ orders
+orders ||--o| shipments
+orders ||--o{ order_events
+@enduml

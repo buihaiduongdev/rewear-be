@@ -1,0 +1,44 @@
+@startuml
+title Mô hình miền nghiệp vụ Re.wear
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+hide members
+skinparam linetype ortho
+class "Tài khoản" as U
+class "Thành viên cửa hàng" as M
+class "Cửa hàng" as S
+class "Sản phẩm đơn chiếc" as P
+class "Phiên đặt mua" as C
+class "Lần thanh toán payOS" as A
+class "Đơn hàng" as O
+class "Món trong đơn" as I
+class "Vận đơn giao đi" as H
+class "Hồ sơ khiếu nại" as D
+class "Vận đơn trả" as R
+class "Đánh giá cửa hàng" as V
+U "1" -- "0..*" M
+S "1" -- "1..*" M
+S "1" -- "0..*" P
+U "1" -- "0..*" C
+C "1" -- "0..*" A
+C "1" -- "0..*" O
+S "1" -- "0..*" O
+O "1" *-- "1..*" I
+P "1" -- "0..*" I : Thông tin tại lúc mua
+O "1" -- "0..1" H
+I "1" -- "0..1" D
+D "1" -- "0..1" R
+O "1" -- "0..1" V
+@enduml

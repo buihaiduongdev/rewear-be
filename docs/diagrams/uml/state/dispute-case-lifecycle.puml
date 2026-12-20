@@ -1,0 +1,32 @@
+@startuml
+title Vòng đời hồ sơ khiếu nại theo món
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam nodesep 22
+skinparam ranksep 27
+hide empty description
+state "Đang xử lý\nACTIVE" as Active
+state "Chờ xét lại\nAWAITING_APPEAL" as Await
+state "Đang xét lại\nAPPEAL_REVIEW" as Review
+state "Chờ thực thi\nAWAITING_EXECUTION" as Execute
+state "Kết thúc có hoàn\nRESOLVED_REFUND" as Refunded
+state "Kết thúc không hoàn\nRESOLVED_NO_REFUND" as Rejected
+state Finish <<choice>>
+[*] --> Active : Gửi hồ sơ hợp lệ
+Active -down-> Await : Quản trị viên ra quyết định
+Await -right-> Review : Một bên xin xét lại trong hạn
+Await -down-> Finish : Hết hạn và không có yêu cầu xét lại
+Review --> Finish : Quản trị viên chốt kết quả xét lại
+Finish -left-> Rejected : Bác yêu cầu
+Finish -down-> Execute : Chấp thuận hoàn
+Execute -down-> Refunded : Ghi khoản hoàn đủ điều kiện
+Execute -left-> Rejected : Hết hạn bàn giao hàng trả
+@enduml

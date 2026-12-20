@@ -1,0 +1,29 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Quản trị viên" as A
+participant "API COD / quỹ shop" as F
+database "PostgreSQL" as D
+actor "Chủ cửa hàng" as S
+opt Nguồn tiền là COD
+  A -> F : Ghi nhận tiền thực nhận, phí và chứng từ
+  F -> D : Lưu đợt đối soát theo mã tham chiếu
+end
+F -> D : Kiểm tra điều kiện và ghi quyết toán
+S -> F : Yêu cầu rút về tài khoản nhận
+F -> D : Kiểm tra số dư và ghi yêu cầu đang chờ
+A -> F : Tiếp nhận xử lý
+A -> A : Chuyển khoản bên ngoài Re.wear
+A -> F : Ghi kết quả, mã tham chiếu và biên lai
+F -> D : Cập nhật yêu cầu và số dư
+F --> S : Hiển thị lịch sử và kết quả
+@enduml

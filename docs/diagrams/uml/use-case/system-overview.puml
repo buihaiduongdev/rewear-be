@@ -1,0 +1,42 @@
+@startuml
+title Use case tổng quan
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Khách vãng lai" as G
+actor "Người mua" as B
+actor "Thành viên shop" as S
+actor "Chủ cửa hàng" as O
+actor "Quản trị viên" as A
+rectangle "Re.wear" {
+  usecase "Xem danh mục và cửa hàng" as U1
+  usecase "Đăng ký, xác minh email và đăng nhập" as U2
+  usecase "Giỏ hàng, đặt mua và thanh toán" as U3
+  usecase "Đơn mua, khiếu nại và đánh giá" as U4
+  usecase "Đăng bán và xử lý đơn của shop" as U5
+  usecase "Hồ sơ xác minh, thành viên và quỹ shop" as U6
+  usecase "Kiểm duyệt, xét khiếu nại và đối soát" as U7
+}
+G -- U1
+B -- U1
+G -- U2
+B -- U3
+B -- U4
+S -- U5
+O -- U5
+O -- U6
+A -- U7
+
+@enduml

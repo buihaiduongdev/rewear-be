@@ -1,0 +1,39 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Người mua" as B
+participant "Giao diện" as F
+participant "API / tác vụ thanh toán" as P
+participant "payOS" as G
+database "PostgreSQL" as D
+B -> F : Chọn payOS
+F -> P : Yêu cầu liên kết thanh toán
+P -> D : Ghi lần thanh toán
+P -> G : Tạo liên kết
+P --> F : Trả URL thanh toán
+F --> B : Mở trang payOS
+alt Có webhook
+  G -> P : Gửi kết quả giao dịch
+  P -> P : Kiểm tra chữ ký và mã tham chiếu
+else Tra soát
+  P -> G : Truy vấn giao dịch
+  G --> P : Trạng thái, số tiền
+end
+alt Đã thu và còn đủ điều kiện
+  P -> D : Ghi thanh toán và tạo đơn theo cửa hàng
+else Tiền đã thu nhưng không thể chốt đơn
+  P -> D : Ghi khoản hoàn vào ví
+else Chưa đủ căn cứ ghi nhận
+  P -> D : Cập nhật trạng thái lần thanh toán
+end
+F -> P : Đọc kết quả đã ghi nhận
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+title Đặt hàng và thanh toán
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+start
+:<b>Người mua</b> chọn món và địa chỉ;
+:<b>Re.wear</b> kiểm tra quyền mua, khả năng bán;
+if (Có món khả dụng?) then (Có)
+  :Giữ món 10 phút, gom theo shop và tính cước;
+else (Không)
+  :Thông báo món không khả dụng;
+  stop
+endif
+:<b>Người mua</b> chọn payOS, ví hoặc COD;
+:<b>Re.wear</b> kiểm tra giới hạn và điều kiện phương thức;
+if (Đủ điều kiện lập đơn?) then (Có)
+  :Tạo và hiển thị đơn theo từng cửa hàng;
+else (Không)
+  :Báo lỗi hoặc theo dõi phiên thanh toán;
+endif
+stop
+@enduml
