@@ -1,0 +1,35 @@
+@startuml
+title Chủ cửa hàng — quản lý gian hàng
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Chủ cửa hàng" as O
+actor "Người được mời" as M
+rectangle "Re.wear" {
+  usecase "Mở và cập nhật gian hàng" as U1
+  usecase "Nộp hồ sơ xác minh" as U2
+  usecase "Quản lý điểm lấy hàng" as U3
+  usecase "Mời, thu hồi lời mời và quản lý thành viên" as U4
+  usecase "Nhận lời mời gia nhập" as U5
+  usecase "Xem quỹ và yêu cầu rút" as U6
+}
+O -- U1
+O -- U2
+O -- U3
+O -- U4
+M -- U5
+O -- U6
+
+@enduml

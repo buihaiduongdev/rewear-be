@@ -1,0 +1,26 @@
+@startuml
+title Kiến trúc tổng thể hệ thống Re.wear
+skinparam shadowing false
+skinparam defaultFontName Arial
+
+actor "Người mua" as Buyer
+actor "Người bán" as Seller
+actor "Quản trị viên" as Admin
+
+component "Ứng dụng web\nNext.js và React" as Web
+component "Máy chủ ứng dụng\nNestJS và REST API" as API
+
+database "PostgreSQL\nDữ liệu nghiệp vụ" as DB
+cloud "Cloudflare R2\nLưu trữ tệp" as Storage
+queue "Redis / BullMQ\nHàng đợi tác vụ" as Queue
+cloud "API bên ngoài\npayOS, GHN và Gemini" as External
+
+Buyer --> Web
+Seller --> Web
+Admin --> Web
+Web --> API
+API --> DB
+API --> Storage
+API --> Queue
+API --> External
+@enduml

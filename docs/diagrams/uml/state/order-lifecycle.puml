@@ -1,0 +1,37 @@
+@startuml
+title Vòng đời nghiệp vụ của đơn hàng
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam nodesep 22
+skinparam ranksep 27
+hide empty description
+state "Chờ xác nhận" as Pending
+state "Đang chuẩn bị" as Preparing
+state "Đang giao" as Shipping
+state "Đã giao" as Delivered
+state "Hoàn tất" as Completed
+state "Đang khiếu nại" as Dispute
+state "Chuyển hoàn chiều đi" as CarrierReturn
+state "Đã hủy" as Cancelled
+[*] --> Pending : Đơn được tạo
+Pending -down-> Preparing : Shop xác nhận
+Pending -right-> Cancelled : Hủy hoặc quá hạn
+Preparing -down-> Shipping : Bàn giao
+Preparing -right-> Cancelled : Hủy hợp lệ
+Shipping -down-> Delivered : Ghi nhận giao thành công
+Shipping -right-> CarrierReturn : GHN chuyển hoàn
+CarrierReturn -up-> Cancelled : COD đủ điều kiện
+Delivered -down-> Completed : Xác nhận nhận hàng\nhoặc đủ hạn
+Delivered -right-> Dispute : Khiếu nại còn hạn
+Completed -right-> Dispute : Khiếu nại còn hạn
+Dispute --> Delivered : Đóng mọi hồ sơ\n[trước đó đã giao]
+Dispute --> Completed : Đóng mọi hồ sơ\n[trước đó đã hoàn tất]
+@enduml

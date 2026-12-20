@@ -1,0 +1,18 @@
+@startuml
+title Luồng xử lý yêu cầu HTTP tại backend Re.wear
+skinparam shadowing false
+skinparam defaultFontName Arial
+hide footbox
+
+participant "Ứng dụng web" as Web
+participant "Controller" as Controller
+participant "Service" as Service
+participant "TypeORM" as ORM
+
+Web -> Controller : Gửi yêu cầu HTTP
+Controller -> Service : Chuyển yêu cầu xử lý
+Service -> ORM : Truy cập dữ liệu
+ORM --> Service : Trả kết quả truy vấn
+Service --> Controller : Trả kết quả nghiệp vụ
+Controller --> Web : Mã trạng thái HTTP và dữ liệu JSON
+@enduml

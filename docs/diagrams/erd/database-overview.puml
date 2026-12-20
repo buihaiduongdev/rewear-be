@@ -1,0 +1,66 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #4C5A67
+skinparam classBackgroundColor #F3F5F7
+skinparam classBorderColor #768391
+skinparam classHeaderBackgroundColor #DFE6EB
+skinparam classAttributeIconSize 0
+skinparam roundcorner 5
+hide empty methods
+hide circle
+skinparam linetype ortho
+package "Tài khoản và danh mục" {
+entity "users" as users
+entity "shops" as shops
+entity "user_addresses" as user_addresses
+entity "cart_items" as cart_items
+entity "products" as products
+}
+package "Đặt mua và vận chuyển" {
+entity "checkouts" as checkouts
+entity "checkout_orders" as checkout_orders
+entity "payment_attempts" as payment_attempts
+entity "orders" as orders
+entity "shipments" as shipments
+}
+package "Khiếu nại theo món" {
+entity "dispute_cases" as dispute_cases
+entity "dispute_issues" as dispute_issues
+entity "dispute_decisions" as dispute_decisions
+entity "dispute_returns" as dispute_returns
+entity "dispute_refund_credits" as dispute_refund_credits
+}
+package "Ví và quỹ cửa hàng" {
+entity "wallet_transactions" as wallet_transactions
+entity "coin_transactions" as coin_transactions
+entity "cod_receipts" as cod_receipts
+entity "shop_settlements" as shop_settlements
+entity "shop_payouts" as shop_payouts
+}
+users -- user_addresses
+users -- cart_items
+products -- cart_items
+shops -- products
+users -- checkouts
+checkouts -- checkout_orders
+checkouts -- payment_attempts
+checkout_orders .. orders
+payment_attempts -- orders
+orders -- shipments
+orders -left- dispute_cases
+dispute_cases -- dispute_issues
+dispute_issues -- dispute_decisions
+dispute_decisions -- dispute_returns
+dispute_decisions -- dispute_refund_credits
+orders -right- wallet_transactions
+orders -- coin_transactions
+orders -- cod_receipts
+orders -- shop_settlements
+shops .. shop_payouts
+wallet_transactions -[hidden]down-> coin_transactions
+coin_transactions -[hidden]down-> cod_receipts
+cod_receipts -[hidden]down-> shop_settlements
+shop_settlements -[hidden]down-> shop_payouts
+@enduml

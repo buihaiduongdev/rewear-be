@@ -1,0 +1,95 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #4C5A67
+skinparam classBackgroundColor #F3F5F7
+skinparam classBorderColor #768391
+skinparam classHeaderBackgroundColor #DFE6EB
+skinparam classAttributeIconSize 0
+skinparam roundcorner 5
+hide methods
+class "Order" as orders {
+  +id : UUID
+  +orderCode : VARCHAR
+  +status : VARCHAR
+  +disputeDeadlineAt : TIMESTAMPTZ?
+}
+
+class "DisputeCase" as dispute_cases {
+  +id : UUID
+  +orderId : UUID
+  +state : VARCHAR
+}
+
+class "DisputeIssue" as dispute_issues {
+  +id : UUID
+  +caseId : UUID
+  +productId : UUID
+  +status : VARCHAR
+  +sellerRespondBy : TIMESTAMPTZ
+  +reviewDueAt : TIMESTAMPTZ
+  +kind : VARCHAR
+  +mediaIds : JSONB
+}
+
+class "DisputeDecision" as dispute_decisions {
+  +id : UUID
+  +issueId : UUID
+  +refundAmount : BIGINT?
+}
+
+class "DisputeReturn" as dispute_returns {
+  +id : UUID
+  +decisionId : UUID
+  +labelCode : TEXT?
+  +state : VARCHAR
+  +handoverBy : TIMESTAMPTZ?
+  +deliveredAt : TIMESTAMPTZ?
+}
+
+class "DisputeRefundCredit" as dispute_refund_credits {
+  +id : UUID
+  +decisionId : UUID
+  +amount : BIGINT
+  +coinAmount : BIGINT
+}
+
+class "ShopRating" as shop_ratings {
+  +id : UUID
+  +orderId : UUID
+  +buyerId : UUID
+  +shopId : UUID
+  +stars : INTEGER
+  +invalidated : BOOLEAN
+  +comment : TEXT?
+  +mediaIds : JSONB
+  +reply : TEXT?
+}
+
+class "DisputeMessage" as dispute_messages {
+  +id : UUID
+  +issueId : UUID
+  +party : VARCHAR
+  +text : TEXT
+  +mediaIds : JSONB
+}
+
+class "DisputeAppeal" as dispute_appeals {
+  +id : UUID
+  +decisionId : UUID
+  +party : VARCHAR
+  +reason : TEXT
+  +mediaIds : JSONB
+  +reviewDueAt : TIMESTAMPTZ
+}
+
+orders "1" -- "0..*" dispute_cases
+orders "1" -- "0..*" shop_ratings
+dispute_cases "1" -- "0..1" dispute_issues
+dispute_issues "1" -- "0..1" dispute_decisions
+dispute_issues "1" -- "0..*" dispute_messages
+dispute_decisions "1" -- "0..*" dispute_appeals
+dispute_decisions "1" -- "0..1" dispute_returns
+dispute_decisions "1" -- "0..1" dispute_refund_credits
+@enduml

@@ -1,0 +1,34 @@
+@startuml
+title Vòng đời lần thanh toán payOS
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+hide empty description
+state "Đang tạo" as CREATING
+state "Chờ thanh toán" as PENDING
+state "Chưa rõ kết quả" as UNKNOWN
+state "Thất bại" as FAILED
+state "Đã xác nhận thu" as PAID
+state "Đã hoàn vào ví" as REFUNDED
+[*] --> CREATING
+CREATING --> PENDING : Có liên kết thanh toán
+CREATING --> UNKNOWN : Kết quả tạo chưa rõ
+PENDING --> UNKNOWN : Cần tra soát
+PENDING --> FAILED : Xác nhận thất bại
+UNKNOWN --> FAILED : Tra soát xác nhận thất bại
+PENDING --> PAID : Đã thu, phiên còn đủ điều kiện
+UNKNOWN --> PAID : Xác nhận đã thu\n[đủ điều kiện]
+PENDING --> REFUNDED : Xác nhận tiền về\n[không thể lập đơn]
+UNKNOWN --> REFUNDED : Tra soát tiền về\nvà hoàn vào ví
+@enduml

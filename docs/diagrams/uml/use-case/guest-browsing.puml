@@ -1,0 +1,34 @@
+@startuml
+title Khách vãng lai
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Khách vãng lai" as G
+rectangle "Re.wear" {
+  usecase "Xem trang chủ" as U1
+  usecase "Tìm kiếm và lọc sản phẩm" as U2
+  usecase "Xem chi tiết món hoặc cửa hàng" as U3
+  usecase "Đăng ký tài khoản" as U4
+  usecase "Xác minh qua liên kết email" as U5
+  usecase "Đăng nhập hoặc khôi phục mật khẩu" as U6
+}
+G -- U1
+G -- U2
+G -- U3
+G -- U4
+G -- U5
+G -- U6
+
+@enduml

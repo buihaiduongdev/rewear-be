@@ -1,0 +1,36 @@
+@startuml
+title Người mua — quản lý đơn và sau mua
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Người mua" as B
+rectangle "Re.wear" {
+  usecase "Xem đơn và trạng thái giao nhận" as U1
+  usecase "Hủy trước khi GHN lấy hàng" as U2
+  usecase "Xác nhận đã nhận" as U3
+  usecase "Khiếu nại theo món và nộp bằng chứng" as U4
+  usecase "Xét lại hoặc gửi trả theo quyết định" as U5
+  usecase "Xem hoàn tiền và hoàn xu" as U6
+  usecase "Đánh giá cửa hàng theo đơn" as U7
+}
+B -- U1
+B -- U2
+B -- U3
+B -- U4
+B -- U5
+B -- U6
+B -- U7
+
+@enduml

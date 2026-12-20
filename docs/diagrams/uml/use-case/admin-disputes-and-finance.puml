@@ -1,0 +1,34 @@
+@startuml
+title Quản trị viên — tranh chấp và tài chính
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Quản trị viên" as A
+rectangle "Re.wear" {
+  usecase "Tra cứu khiếu nại và bằng chứng" as U1
+  usecase "Ra quyết định hoặc xử lý xét lại" as U2
+  usecase "Cấp hoặc gắn vận đơn trả" as U3
+  usecase "Thực thi khoản hoàn đủ điều kiện" as U4
+  usecase "Đối soát và ghi nhận khoản thu hộ" as U5
+  usecase "Xử lý yêu cầu rút và ghi chứng từ" as U6
+}
+A -- U1
+A -- U2
+A -- U3
+A -- U4
+A -- U5
+A -- U6
+
+@enduml

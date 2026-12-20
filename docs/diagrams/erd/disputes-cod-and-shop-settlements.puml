@@ -1,0 +1,72 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+hide circle
+skinparam linetype ortho
+entity orders {
+  * id : UUID
+}
+entity dispute_cases {
+  * id : UUID
+  --
+  orderId : FK
+}
+entity dispute_issues {
+  * id : UUID
+  --
+  caseId : FK, unique
+  productId
+}
+entity dispute_decisions {
+  * id : UUID
+  --
+  issueId : FK, unique
+}
+entity dispute_returns {
+  * id : UUID
+  --
+  decisionId : FK, unique
+}
+entity dispute_refund_credits {
+  * id : UUID
+  --
+  decisionId : FK, unique
+  amount, coinAmount
+}
+entity cod_receipts {
+  * id : UUID
+  --
+  orderId : FK
+  bankReference
+}
+entity shop_settlements {
+  * id : UUID
+  --
+  orderId : FK, unique
+  creditId : FK, unique
+}
+entity shop_ledger_entries {
+  * id : UUID
+  --
+  orderId : FK
+  shopId : FK
+  amount
+}
+orders ||--o{ dispute_cases
+dispute_cases ||--o| dispute_issues
+dispute_issues ||--o| dispute_decisions
+dispute_decisions ||--o| dispute_returns
+dispute_decisions ||--o| dispute_refund_credits
+orders ||--o{ cod_receipts
+orders ||--o| shop_settlements
+orders ||--o{ shop_ledger_entries
+shop_ledger_entries ||--o| shop_settlements
+@enduml

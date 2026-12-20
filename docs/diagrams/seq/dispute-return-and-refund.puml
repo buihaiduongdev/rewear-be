@@ -1,0 +1,36 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Người mua" as B
+actor "Cửa hàng" as S
+actor "Quản trị viên" as A
+participant "API khiếu nại" as C
+database "PostgreSQL" as D
+B -> C : Gửi vấn đề theo món và bằng chứng
+C -> D : Kiểm tra hạn, tạo hồ sơ
+S -> C : Gửi phản hồi
+A -> C : Ra quyết định
+C -> D : Lưu quyết định và hạn xét lại
+opt Có yêu cầu xét lại hợp lệ
+  A -> C : Xử lý yêu cầu, ghi quyết định cuối
+end
+alt Hoàn trực tiếp
+  C -> D : Ghi tiền và xu hoàn theo món
+else Trả hàng trước khi hoàn
+  A -> C : Tạo hoặc gắn mã vận đơn trả
+  B -> C : Ghi bàn giao hàng trả
+  S -> C : Xác nhận nhận hàng trả
+  C -> D : Thực thi khoản hoàn khi đủ điều kiện
+else Bác yêu cầu
+  C -> D : Ghi kết quả, đóng hồ sơ khi có hiệu lực
+end
+@enduml

@@ -1,0 +1,84 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #4C5A67
+skinparam classBackgroundColor #F3F5F7
+skinparam classBorderColor #768391
+skinparam classHeaderBackgroundColor #DFE6EB
+skinparam classAttributeIconSize 0
+skinparam roundcorner 5
+hide methods
+class "Checkout" as checkouts {
+  +id : UUID
+  +buyerId : UUID
+  +requestId : UUID
+  +status : CHECKOUT_STATUS
+  +expiresAt : TIMESTAMPTZ?
+  +coinDiscount : INTEGER
+}
+
+class "CheckoutOrder" as checkout_orders {
+  +id : UUID
+  +checkoutId : UUID
+  +shopId : UUID
+  +items : JSONB
+  +address : JSONB
+  +shippingFee : BIGINT?
+  +subtotal : BIGINT
+}
+
+class "PaymentAttempt" as payment_attempts {
+  +id : UUID
+  +checkoutId : UUID
+  +providerOrderCode : BIGINT?
+  +amount : BIGINT
+  +state : VARCHAR
+  +capturedAmount : BIGINT?
+  +providerTransId : VARCHAR?
+}
+
+class "Order" as orders {
+  +id : UUID
+  +checkoutOrderId : UUID
+  +paymentId : UUID?
+  +orderCode : VARCHAR
+  +paymentMethod : VARCHAR
+  +total : BIGINT
+  +status : VARCHAR
+  +checkoutId : UUID?
+  +walletDebitId : UUID?
+  +address : JSONB
+  +items : JSONB
+}
+
+class "Shipment" as shipments {
+  +id : UUID
+  +orderId : UUID
+  +orderCode : VARCHAR?
+  +state : VARCHAR
+  +providerStatus : VARCHAR?
+  +nextQueryAt : TIMESTAMPTZ?
+}
+
+class "WalletTransaction" as wallet_transactions {
+  +id : UUID
+  +type : VARCHAR
+  +amount : BIGINT
+}
+
+class "OrderEvent" as order_events {
+  +id : UUID
+  +orderId : UUID
+  +action : VARCHAR
+}
+
+checkouts "1" -- "0..*" checkout_orders
+checkouts "1" -- "0..*" payment_attempts
+checkout_orders "1" .. "0..1" orders
+checkouts "0..1" .. "0..*" orders
+payment_attempts "0..1" -- "0..*" orders
+wallet_transactions "0..1" -- "0..*" orders
+orders "1" -- "0..1" shipments
+orders "1" -- "0..*" order_events
+@enduml

@@ -1,0 +1,28 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Người bán" as S
+participant "Giao diện" as F
+participant "API sản phẩm" as P
+participant "API kiểm duyệt" as M
+database "PostgreSQL" as D
+actor "Quản trị viên" as A
+S -> F : Nhập thông tin, chọn ảnh
+F -> P : Lưu sản phẩm và ảnh
+P -> D : Lưu bản nháp
+S -> F : Gửi duyệt
+F -> M : Gửi mã sản phẩm
+M -> D : Ghi yêu cầu kiểm duyệt
+A -> M : Duyệt hoặc từ chối qua giao diện quản trị
+M -> D : Lưu kết quả và trạng thái sản phẩm
+M --> A : Trả kết quả
+@enduml

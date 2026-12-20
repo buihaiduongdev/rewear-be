@@ -1,0 +1,62 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+hide circle
+skinparam linetype ortho
+entity users {
+  * id : UUID
+  --
+  email : unique
+}
+entity shops {
+  * id : UUID
+}
+entity shop_members {
+  * id : UUID
+  --
+  userId : FK, unique
+  shopId : FK
+  memberRole : enum
+}
+entity shop_kyc {
+  * id : UUID
+  --
+  shopId : FK
+  applicantId : FK
+}
+entity categories {
+  * id : UUID
+}
+entity products {
+  * id : UUID
+  --
+  shopId : FK
+  categoryId : FK
+  status : enum
+}
+entity product_media {
+  * id : UUID
+  --
+  productId : FK
+  mediaId : FK
+}
+entity media {
+  * id : UUID
+}
+users ||--o| shop_members
+shops ||--o{ shop_members
+users ||--o{ shop_kyc
+shops ||--o{ shop_kyc
+shops ||--o{ products
+categories ||--o{ products
+products ||--o{ product_media
+media ||--o{ product_media
+@enduml
