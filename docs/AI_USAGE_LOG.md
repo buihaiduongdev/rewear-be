@@ -1918,6 +1918,18 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất cho phép quyết toán ngay khi đơn chuyển sang `completed`; sau khi đối chiếu lại thiết kế bảo vệ người mua (vẫn cho mở khiếu nại trong 72h sau xác nhận nhận hàng), đã giữ nguyên quy tắc chờ hết 72h và chỉ bổ sung `disputeDeadlineAt` cho các đơn seed `completed` bị thiếu.
 - **Minh chứng:** PR #136, branch `feat/admin-ops-analytics-and-e2e-fixes`, commit `051997a`.
 
+### 2026-12-20 — Sửa pipeline CD deploy lên AWS EC2 bằng runner ARM64 gốc và phân quyền SSM
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Khắc phục lỗi treo bước build Docker ARM64 qua giả lập QEMU và lỗi phân quyền OIDC/SSM khi chạy pipeline triển khai tự động lên AWS EC2.
+- **Prompt chính:** Kiểm tra nguyên nhân pipeline CD thất bại ở bước OIDC, treo build QEMU và lỗi quyền SSM; cập nhật workflow sử dụng runner ARM64 gốc và đồng bộ cấu hình IAM trong Terraform.
+- **Đầu ra AI được sử dụng:** Chuyển `deploy.yml` sang runner `ubuntu-24.04-arm` và gỡ bước `setup-qemu-action`; cập nhật `terraform/environments/aws/main.tf` bổ sung `sub` OIDC kèm ID tài khoản/repo và tách statement `SSMCommandRead` cho `ssm:GetCommandInvocation` trên `Resource: *`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu log CloudTrail/GitHub Actions, xác minh cấu hình IAM thực tế trên AWS và kiểm chứng triển khai đầy đủ lên EC2 kèm đồng bộ schema và seed dữ liệu staging.
+- **Cách kiểm chứng:** Workflow `deploy.yml` (run `50613179384`) chạy thành công 100% trong 1 phút 40 giây; API Swagger tại `http://13.212.149.134/api/docs-json` trả về `200 OK` sau khi đồng bộ schema và seed dữ liệu mẫu.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi kiểm chứng trực tiếp qua CloudTrail và chạy thật pipeline trên GitHub Actions.
+- **Minh chứng:** PR #138, branch `fix/cd-arm64-runner`, run `50613179384`.
+
 ### 2026-12-20 — Hoàn thiện đặc tả SRS/SDD và tài liệu quy chuẩn chất lượng mã nguồn
 
 - **Người thực hiện:** Bùi Hải Dương
