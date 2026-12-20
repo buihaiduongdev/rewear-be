@@ -1928,4 +1928,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu phạm vi đề tài thực tế với tên đề tài trên hệ thống, xác nhận 5 chỉ tiêu NFR định lượng, kiểm tra danh sách thực thể và kết quả chạy kiểm thử thực tế trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi; `pnpm test:unit` đạt 64/64 suites (389/389 tests); `git diff --check` không có lỗi định dạng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi đối chiếu trực tiếp với danh sách entity, sơ đồ `.puml` và kết quả kiểm thử trên `main`.
-- **Minh chứng:** Branch `docs/srs-sdd-and-quality`.
+- **Minh chứng:** PR #137, branch `docs/srs-sdd-and-quality`.
