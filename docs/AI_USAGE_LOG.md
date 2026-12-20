@@ -1941,3 +1941,15 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi; `pnpm test:unit` đạt 64/64 suites (389/389 tests); `git diff --check` không có lỗi định dạng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi đối chiếu trực tiếp với danh sách entity, sơ đồ `.puml` và kết quả kiểm thử trên `main`.
 - **Minh chứng:** PR #137, branch `docs/srs-sdd-and-quality`.
+
+### 2026-12-20 — Gỡ 2 tài khoản seed người bán dư thừa (`seller-1`, `seller-2`)
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Loại bỏ 2 tài khoản seed dư thừa không gắn với cửa hàng nào (`seller-1`, `seller-2`) trong bộ dữ liệu mẫu để danh sách tài khoản đăng nhập thử nghiệm gọn và đúng thực tế các vai trò.
+- **Prompt chính:** Kiểm tra việc sử dụng `seller-1` và `seller-2` trong dữ liệu seed và test; xóa 2 tài khoản cùng địa chỉ tương ứng, điều chỉnh dữ liệu đánh giá shop sang các tài khoản còn lại và cập nhật kiểm thử tích hợp seed.
+- **Đầu ra AI được sử dụng:** Bỏ `seller-1`/`seller-2` khỏi `SEED_ACCOUNTS` và `SEED_USER_ADDRESSES`; cập nhật các đánh giá mẫu trong `initial-data.seed.ts` dùng đúng 6 tài khoản còn lại; cập nhật kỳ vọng số lượng user (`6`) và địa chỉ (`11`) trong `test/integration/seed.spec.ts`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Phát hiện 2 tài khoản dư thừa trong log seed, xác nhận phạm vi ảnh hưởng tới `seedShopRatings` và kiểm thử tích hợp trước khi chốt sửa.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi; `DB_NAME=rewear_test pnpm test:seed` pass 1/1 suite.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi chạy kiểm thử tích hợp seed trực tiếp trên PostgreSQL.
+- **Minh chứng:** Branch `refactor/trim-unused-seed-sellers`.

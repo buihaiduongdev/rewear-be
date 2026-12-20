@@ -50,11 +50,11 @@ describe('Seed data (PostgreSQL)', () => {
 
   it('creates accounts, shops and public products with images', async () => {
     const seed = await db.transaction(runInitialDataSeed);
-    expect(seed.users).toHaveLength(8);
+    expect(seed.users).toHaveLength(6);
     expect(seed.shops).toHaveLength(3);
     expect(seed.categories).toHaveLength(6);
     expect(seed.products).toHaveLength(36);
-    expect(seed.userAddresses).toHaveLength(13);
+    expect(seed.userAddresses).toHaveLength(11);
     expect(seed.pickupLocations).toHaveLength(3);
     expect(seed.cartItems).toHaveLength(5);
     expect(seed.orders).toHaveLength(24);
@@ -129,7 +129,7 @@ describe('Seed data (PostgreSQL)', () => {
       expect(placed.actorId).toBe(seed.users[1].id);
       expect(orders[0].total).toBe(orders[0].subtotal + orders[0].shippingFee);
     }
-    expect(await db.getRepository(UserAddress).count()).toBe(13);
+    expect(await db.getRepository(UserAddress).count()).toBe(11);
     expect(await db.getRepository(PickupLocation).count()).toBe(3);
     expect(await db.getRepository(CartItem).count()).toBe(5);
     expect(await db.getRepository(ProductMedia).count()).toBe(132);
