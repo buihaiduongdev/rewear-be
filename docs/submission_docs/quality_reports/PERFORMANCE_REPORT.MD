@@ -28,7 +28,11 @@ Kịch bản: 5 người dùng ảo (VUs) chạy liên tục trong 15 giây, g�
 
 ---
 
-## 3. Ảnh chụp Minh chứng Giao diện Chạy Thật
+## 3. Ảnh chụp & Log Minh chứng Gốc
 
+- **Bảng điểm Lighthouse Staging:** [lighthouse-staging.png](evidence/lighthouse-staging.png)
+- **Bảng điểm Lighthouse Local:** [lighthouse-local.png](evidence/lighthouse-local.png)
+- **Log kết quả `k6` Staging:** [k6-staging.txt](evidence/k6-staging.txt)
+- **Log kết quả `k6` Local:** [k6-local.txt](evidence/k6-local.txt)
 - **Trang chủ Staging Vercel:** [staging-fe-home.png](evidence/staging-fe-home.png)
 - **Trang chủ Local Production:** [local-fe-home.png](evidence/local-fe-home.png)
