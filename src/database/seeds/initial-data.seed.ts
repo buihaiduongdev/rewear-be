@@ -916,12 +916,6 @@ export async function seedBuyerOrders(
 const SEED_SHOP_REVIEWS = [
   [
     {
-      reviewerIndex: 5, // Mai Lê
-      stars: 5,
-      comment: 'Clean fabric, accurate measurements and packed neatly.',
-      reply: 'Thank you for giving this piece a second home!',
-    },
-    {
       reviewerIndex: 3, // Tuấn Trần
       stars: 4,
       comment: 'Exact color as in photos, arrived quickly in good condition.',
@@ -932,13 +926,6 @@ const SEED_SHOP_REVIEWS = [
       stars: 5,
       comment: 'Soft cotton, zero pilling, fits true to the chest measurement.',
       reply: 'So glad the fit worked out for you!',
-    },
-    {
-      reviewerIndex: 6, // An Võ
-      stars: 5,
-      comment:
-        'Carefully steamed and wrapped in recycled paper before shipping.',
-      reply: null,
     },
     {
       reviewerIndex: 4, // Hà Phạm
@@ -956,7 +943,7 @@ const SEED_SHOP_REVIEWS = [
   ],
   [
     {
-      reviewerIndex: 6, // An Võ
+      reviewerIndex: 0, // Seed Admin
       stars: 5,
       comment: 'Denim quality is great, stitching still looks crisp.',
       reply: 'Glad it fits well! Thanks for supporting secondhand.',
@@ -981,7 +968,7 @@ const SEED_SHOP_REVIEWS = [
       reply: 'Thank you for shopping with us!',
     },
     {
-      reviewerIndex: 5, // Mai Lê
+      reviewerIndex: 5, // Second Story (Staff)
       stars: 5,
       comment: 'Helpful reply on shoulder width before I placed the order.',
       reply: null,
@@ -995,7 +982,7 @@ const SEED_SHOP_REVIEWS = [
       reply: 'Appreciate the kind words!',
     },
     {
-      reviewerIndex: 5, // Mai Lê
+      reviewerIndex: 0, // Seed Admin
       stars: 5,
       comment: 'Fast handover and thoughtfully folded with zero odor.',
       reply: null,
@@ -1007,7 +994,7 @@ const SEED_SHOP_REVIEWS = [
       reply: null,
     },
     {
-      reviewerIndex: 6, // An Võ
+      reviewerIndex: 5, // Second Story (Staff)
       stars: 4,
       comment: 'Good everyday staple, arrived within two days.',
       reply: 'Happy to hear it arrived quickly!',
