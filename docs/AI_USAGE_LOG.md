@@ -1917,3 +1917,15 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `test/unit` pass 64/64 suites (389/389 unit tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất cho phép quyết toán ngay khi đơn chuyển sang `completed`; sau khi đối chiếu lại thiết kế bảo vệ người mua (vẫn cho mở khiếu nại trong 72h sau xác nhận nhận hàng), đã giữ nguyên quy tắc chờ hết 72h và chỉ bổ sung `disputeDeadlineAt` cho các đơn seed `completed` bị thiếu.
 - **Minh chứng:** PR #136, branch `feat/admin-ops-analytics-and-e2e-fixes`, commit `051997a`.
+
+### 2026-12-20 — Hoàn thiện đặc tả SRS/SDD và tài liệu quy chuẩn chất lượng mã nguồn
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Hoàn thiện hai tài liệu bàn giao thuộc `LIST_TASK.MD` (`DOC-04` và `DOC-05`): đặc tả yêu cầu và thiết kế hệ thống chuẩn IEEE (`SRS_SDD.MD`) cùng quy chuẩn mã nguồn và kiểm soát chất lượng (`CODING_CONVENTION.MD`).
+- **Prompt chính:** Soạn tài liệu SRS/SDD chuẩn IEEE dựa trên danh mục tác vụ, nhật ký quyết định, 38 sơ đồ UML/ERD, từ điển dữ liệu 50 thực thể hiện hành và ma trận truy vết; đồng thời chuẩn hóa tài liệu quy chuẩn mã nguồn cho Backend/Frontend.
+- **Đầu ra AI được sử dụng:** Tổng hợp `docs/submission_docs/SRS_SDD.MD` (FR/NFR định lượng, giải trình phạm vi tên đề tài, kiến trúc tổng thể, từ điển dữ liệu 50 bảng thực thể thực tế, ma trận truy vết) và `docs/submission_docs/quality_reports/CODING_CONVENTION.MD`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu phạm vi đề tài thực tế với tên đề tài trên hệ thống, xác nhận 5 chỉ tiêu NFR định lượng, kiểm tra danh sách thực thể và kết quả chạy kiểm thử thực tế trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi; `pnpm test:unit` đạt 64/64 suites (389/389 tests); `git diff --check` không có lỗi định dạng.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi đối chiếu trực tiếp với danh sách entity, sơ đồ `.puml` và kết quả kiểm thử trên `main`.
+- **Minh chứng:** Branch `docs/srs-sdd-and-quality`.
