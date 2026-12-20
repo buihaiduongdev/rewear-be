@@ -24,6 +24,7 @@ Trên cổng quản lý đề tài, tên gọi tổng quát là *"Xây dựng We
 - **Đặc thù hàng đơn chiếc (`stock = 1`):** Mỗi sản phẩm secondhand là duy nhất, không nhân bản tồn kho theo size/màu như hàng mới, đòi hỏi cơ chế giữ hàng 10 phút và khóa bi quan chống mua trùng.
 - **Chuẩn hóa đóng gói & cước vận chuyển:** Nhóm ngành thời trang (Áo, Quần, Váy, Áo khoác, Giày, Phụ kiện) cho phép chuẩn hóa bảng kích thước/khối lượng kiện hàng gửi GHN theo từng shop mà không phát sinh biến thể hàng hóa cồng kềnh.
 - **Kiểm soát rủi ro sau giao hàng:** Độ mới, lỗi rách/ố bẩn hoặc giao nhầm món được giải quyết bằng quy trình ký quỹ **Escrow 72 giờ** và khiếu nại kèm video mở hộp (unbox).
+- **Đối chiếu cam kết giữa kỳ & thực tế triển khai:** Thanh toán trực tuyến áp dụng `Payment Gateway Adapter` (cam kết ban đầu ưu tiên MoMo Sandbox / dự phòng PayOS, bản triển khai thử nghiệm hiện dùng **PayOS**); cơ chế *Escrow 72 giờ* và ví nội bộ vận hành trên sổ cái thử nghiệm (kết hợp GHN Sandbox và `/demo/shipper`), không giữ tiền pháp lý ngoài thực tế.
 
 #### 1.3. Đối tượng sử dụng (Actors)
 | Tác nhân | Mô tả vai trò & Quyền hạn chính | Sơ đồ Use Case tham chiếu |
