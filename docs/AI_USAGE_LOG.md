@@ -892,13 +892,13 @@
 - **Kiểm chứng:** Local 51 suites / 413 Jest tests và 22 Node tests đạt; typecheck, Nest build, lint/format đạt. HTTP tests vẫn từ chối buyer/Owner gọi API Admin. Không reset DB dev hoặc thay quyền Admin cho seller.
 - **Giới hạn:** Đây là sửa tương thích trước merge PR #41, chưa phải triển khai xét lại. Kết quả CI của commit đồng bộ được kiểm tra riêng.
 
-### 2026-11-17 ? Dispute appeals and final conclusions
+### 2026-11-17 — Xét lại tranh chấp và kết luận cuối
 
-- **Request and scope:** T?m requested merging PR #41, then implementing review of dispute decisions. PR #41 merged at 6ddfeb7; appeals are a separate feature branch/PR. Codex implemented the approved DISPUTE-APPEAL01?09 rules.
-- **AI-assisted changes:** Immutable/idempotent party appeals, private evidence links, combined Admin review with freshness tokens, independent reviewer/fallback reason, calendar recovery and SLA escalation, immutable final records and shared multi-issue hold restoration. Extracted persistence/history helpers and reused exported schemas/constants/types.
-- **Verification:** Dedicated local PostgreSQL and JWT HTTP tests: 54 suites / 435 Jest tests passed; 22 Node tests passed. TypeScript noEmit, Nest build, oxlint and Prettier checks passed. Read-only independent review found no actionable P1/P2 findings in the core appeal flow.
-- **Corrections:** Fixed a duplicate local declaration introduced while extracting history loading, then reran all 54 suites successfully.
-- **Limits and human review:** No live provider/storage integration or financial remedy execution. Pending-calendar filing preserves original filedAt and is later classified against the verified original deadline. New evidence IDs do not automatically establish substantive novelty. Human code/business review remains requested on the PR, not claimed complete.
+- **Yêu cầu của Tâm:** Merge PR #41 trước, sau đó triển khai xét lại theo các quyết định DISPUTE-APPEAL01–09. PR #41 đã merge tại `6ddfeb7`. Phần xét lại đi ở nhánh và PR riêng.
+- **Phần AI hỗ trợ:** Lưu yêu cầu xét lại bất biến, chống gửi lặp, dùng liên kết riêng tư cho bằng chứng. Admin xét lại với mã kiểm tra phiên bản hồ sơ, ưu tiên người xét độc lập và ghi lý do khi cần phương án thay thế. Bổ sung khôi phục lịch xử lý, chuyển cấp SLA, kết luận cuối và khôi phục giữ tiền khi nhiều vấn đề dùng chung đơn. Tách hàm lưu và đọc lịch sử, dùng lại schema, hằng số và kiểu.
+- **Kiểm chứng:** PostgreSQL local riêng và HTTP dùng JWT đạt 54 suite, 435 test Jest và 22 test Node. TypeScript, Nest build, Oxlint và Prettier đạt. Rà soát độc lập không còn phát hiện P1/P2 cần xử lý trong phạm vi xét lại.
+- **Sửa sau kiểm tra:** Bỏ khai báo biến cục bộ trùng khi tách hàm đọc lịch sử rồi chạy lại 54 suite.
+- **Giới hạn:** Chưa thử trực tiếp cổng thanh toán, kho lưu trữ hoặc thực thi phương án tài chính. Khi chưa có lịch, giữ thời điểm nộp gốc và phân loại lại theo hạn gốc sau xác minh. Mã bằng chứng mới chưa đủ để kết luận nội dung bằng chứng mới. PR vẫn cần sinh viên rà nghiệp vụ và mã.
 
 ### 2026-11-18 — Chuẩn hóa tài liệu nộp Bước 3: loại bỏ hardcode và bổ sung kiến trúc dự phòng
 
@@ -924,35 +924,35 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** [PR #48](https://github.com/buihaiduongdev/rewear-be/pull/48) trên branch `feat/seed-addresses-and-pickup-locations`.
 
-### 2026-11-19 ? Exact dispute refund plans and automatic wallet execution
+### 2026-11-19 — Phương án hoàn tiền theo quyết định và tự động ghi có ví
 
-- **Request / decision:** T?m chose option A: record exact amount and execution condition in adjudication/appeal decisions, execute automatically once final and eligible without a second default Admin payout approval. Saved as WALLET-REFUND-DECISION-AMOUNT-01.
-- **AI-assisted scope:** Codex added nullable immutable refund plans, automatic durable obligations, exact-plan consents, transactionally idempotent item refund credits, separate simulation wallet balance, per-order seller debit/commission reversal, COD shortfall advances, reduced settlement and safe history/incident APIs. Private fingerprints remain excluded from responses.
-- **Verification:** 58 suites / 485 Jest tests passed on dedicated local PostgreSQL, including JWT HTTP, source mismatch, COD before remittance, partial cash receipts, exact consent, max item entitlement, commission rounding, rollback, SLA recovery and MoMo exact-capture guards. 22 Node tests passed; TypeScript noEmit, Nest build, oxlint, Prettier and diff whitespace checks passed. Independent static review found no actionable P1/P2 before final source/waiver guards.
-- **Corrections found:** Fixed notification deduplication so two party consents and repeated incident updates can be recorded separately; blocked a contradictory pre-existing funding credit from being used for an evidenced COD refund; kept seller-only confirmation for full return waivers and bilateral confirmation for partial refunds. Each financial guard has a regression test.
-- **Boundaries:** Legacy missing plans never imply an amount. Return inspection, safety-waiver verification and carrier-liability remedies remain pending rather than inventing readiness. Simulation credits do not increase spendable evidenced balance. Five seconds is a normal-operation target, not a measured production guarantee. No live provider, production migration or development DB reset was performed. Human review is requested on the new PR, not asserted complete.
-- **Documentation:** docs/orders/DISPUTE_REFUNDS.md. Branch feat/dispute-refund-execution, based on main 884a98b.
+- **Quyết định của Tâm:** Chọn phương án A, ghi số tiền và điều kiện thực hiện trong quyết định phân xử hoặc xét lại. Khi kết luận có hiệu lực và đủ điều kiện, hệ thống tự chạy khoản hoàn. Mã quyết định `WALLET-REFUND-DECISION-AMOUNT-01`.
+- **Phần AI hỗ trợ:** Lưu phương án hoàn bất biến có thể để trống, ghi nghĩa vụ hoàn để xử lý lại được, xác nhận đúng phương án và chống hoàn trùng theo món. Tách số dư mô phỏng, khấu trừ người bán, đảo hoa hồng, xử lý ứng thiếu COD, giảm quyết toán và giới hạn dữ liệu ở API lịch sử/sự cố.
+- **Kiểm chứng:** PostgreSQL riêng đạt 58 suite, 485 test Jest và 22 test Node. Có ca JWT HTTP, sai nguồn tiền, COD trước đối soát, nhận chuyển khoản một phần, đồng ý đúng khoản hoàn, trần tiền từng món, làm tròn hoa hồng, rollback, SLA và đối chiếu khoản MoMo đã thu. TypeScript, build, lint, format và kiểm tra diff đạt. Rà soát độc lập trước đợt bổ sung điều kiện nguồn tiền và miễn trả không phát hiện P1/P2 cần xử lý.
+- **Sửa sau kiểm tra:** Tách chống trùng cho đồng ý của hai bên và các lần cập nhật sự cố, chặn bút toán nguồn mâu thuẫn ở khoản hoàn COD có bằng chứng. Hoàn toàn bộ có miễn trả dùng xác nhận seller, hoàn một phần cần cả hai bên. Các điều kiện tiền có test hồi quy.
+- **Giới hạn:** Hồ sơ cũ thiếu phương án chưa xác định được số tiền. Kiểm hàng trả, miễn trả vì an toàn và trách nhiệm hãng vận chuyển còn chờ xử lý. Tiền mô phỏng không tăng số dư có chứng từ. Năm giây là mục tiêu vận hành thông thường. Chưa thử giao dịch thật, chạy migration production hay reset DB dev. PR vẫn chờ sinh viên review.
+- **Tài liệu:** `docs/orders/DISPUTE_REFUNDS.md`, nhánh `feat/dispute-refund-execution` từ `884a98b`.
 
-### 2026-11-20 ? Post-adjudication returns and verified exceptions (PR49 continuation)
+### 2026-11-20 — Trả hàng sau phân xử và xử lý ngoại lệ (tiếp tục PR #49)
 
-- **Request / authority:** T?m requested coding groups1/2: return labels, handover/inspection/objections and safety/carrier/refusal exceptions. Implemented existing RETURN decisions without reopening business questions; continued the open PR49 without merge. Work started19/11 and verification/publication completed20/11.
-- **AI-assisted changes:** Per-item return cases and private proof/event history;5-day handover clock with verified pause/recovery;2-business-day inspection and3/5-day evidenced objections; bounded per-item buyer-fault refund adjustment and explicit no-credit closure. Reverse prepaid zero-COD GHN bookings preserve immutable routes, recover unknown outcomes by query only, archive confirmed-cancel attempts, and reconcile in a leased background worker. Added safety instruction/execution verification and independent carrier claims/acknowledgements/receipts.
-- **Money boundaries:** Exception prerequisites preserve original plan caps, consent and source modes. Buyer refund does not wait for carrier compensation. Only actual CASH compensation increases Shop available; verified netting settles a linked same-item charge without creating cash. Receipt references cannot also fund COD. Return shipping charges are verified liabilities, with general fee collection remaining separate.
-- **Verification:** Dedicated local PostgreSQL and JWT HTTP:64 suites /533 Jest tests passed.22 Node payment tests passed. TypeScript noEmit, Nest build, oxlint, Prettier, OpenAPI generation and whitespace checks passed. Independent static review/rechecks found no remaining P1/P2 in the bounded reviewed return/money/provider paths.
-- **Corrections:** Regression tests caught and fixed exception overrides of buyer-fault caps/consents, late safety resurrection, wrong-leg compensation allocation, receipt-reference case mismatch, paused historical handover traps, expired carrier-pause extension, cancelled-unpublished booking recovery and Swagger Date schemas. Each money/clock recovery was verified with focused tests before the final full run.
-- **Limits / human review:** Provider responses and storage URLs are mocked, not evidence of live GHN or bank execution; modes remain explicit. No production migration, developer DB reset, external bank payment or guaranteed production SLA. Human review remains requested on PR49, not claimed complete. Main remained884a98b; incremental parentc22c161.
-- **Documentation:** docs/orders/DISPUTE_RETURNS.md, linked from refund/appeal/intake docs and README.
+- **Yêu cầu của Tâm:** Làm cả hai nhóm gồm nhãn trả, bàn giao, kiểm hàng, phản đối và ngoại lệ do an toàn, hãng vận chuyển hoặc từ chối nhận. Tiếp tục theo quyết định RETURN trên PR #49. Bắt đầu 19/11, kiểm chứng và xuất bản 20/11.
+- **Phần AI hỗ trợ:** Hồ sơ trả theo món và bằng chứng riêng tư. Hạn bàn giao 5 ngày có tạm dừng/khôi phục, kiểm hàng 2 ngày làm việc và hạn phản đối 3/5 ngày có bằng chứng. Giới hạn khấu trừ theo lỗi buyer và ghi rõ ca đóng không hoàn. Vận đơn chiều trả GHN trả trước, COD bằng 0, giữ tuyến gốc và tra cứu khi kết quả chưa rõ. Lưu lịch sử lần đặt đã hủy và dùng worker có khóa thời hạn. Bổ sung xác minh hướng dẫn an toàn và hồ sơ yêu cầu bồi thường hãng.
+- **Phần tiền:** Giữ trần hoàn, xác nhận và loại nguồn tiền theo phương án gốc. Buyer được hoàn theo điều kiện của hồ sơ. Khoản bồi thường hãng thực nhận mới tăng số dư khả dụng của shop. Bù trừ có chứng từ chỉ tất toán khoản phí cùng món, mã tham chiếu không được dùng lại để đối soát COD. Thu phí trả hàng chung là luồng riêng.
+- **Kiểm chứng:** PostgreSQL riêng và HTTP JWT đạt 64 suite, 533 test Jest và 22 test Node. TypeScript, build, lint, format, sinh OpenAPI và kiểm tra khoảng trắng đạt. Rà soát lại phạm vi trả hàng, tiền và hãng vận chuyển không còn phát hiện P1/P2 cần xử lý.
+- **Sửa sau kiểm tra:** Thêm test và sửa các ca vượt trần hoặc bỏ xác nhận, khôi phục ngoại lệ an toàn quá hạn, ghi bồi thường nhầm chiều, mã biên nhận khác hoa/thường, bàn giao bị kẹt khi tạm dừng, gia hạn khoảng tạm dừng đã hết, hồi phục mã chưa công bố đã hủy và schema ngày giờ của Swagger.
+- **Giới hạn:** Phản hồi hãng và URL lưu trữ dùng dữ liệu giả lập. Chưa chạy migration production, reset DB dev hoặc chuyển khoản thật. PR #49 vẫn cần người review. Main khi đó là `884a98b`, commit cha của lượt thay đổi là `c22c161`.
+- **Tài liệu:** `docs/orders/DISPUTE_RETURNS.md`, liên kết từ tài liệu hoàn tiền, xét lại, tiếp nhận và README.
 
-### 2026-11-20 — Full wallet checkout and manual Shop payouts (PR49 continuation)
+### 2026-11-20 — Thanh toán toàn bộ bằng ví và rút tiền shop thủ công (tiếp tục PR #49)
 
-- **Request / authority:** Tâm requested both remaining backend groups: full-checkout wallet spending and manual Shop withdrawals. Implemented existing WALLET/CHECKOUT/PAYOUT/SHOP-BANK decisions on the existing PR49 branch; no merge.
-- **Wallet:** Reserve/capture/release ledgers, original inventory TTL, exact quote total, atomic prepaid suborders and seller24h clock, cross-method guards and late MoMo refunds. Cancellation/dispute funding inherits captured mode; real and simulated balances/holds never combine. New Sandbox cancellation credits are explicitly simulated. Legacy mode-null cancellation credits remain recorded but quarantined from certified spending.
-- **Payouts:** Owner-confirmed bank profiles and immutable recipient snapshots; one active request per Shop across modes; exact allocations from eligible settlements/actual cash compensation. Manual Admin recipient check, processing/unknown locks, evidenced success/failure, platform-paid transfer fees, risk blocks, nonreceipt incidents and operational updates. Original2-business-day SLA and1-business-day follow-up use approved calendars and recover missing dates without unlocking money.
-- **Accounting / privacy:** Per-origin availability, withdrawal locks, paid-out debt and shortfalls avoid taking another order's funds. Buyer refunds account for original settlement cash already committed to a payout; compensation allocations do not consume original buyer-payment cash. Owner responses exclude internal transfer and operational proof; active Owner/Admin checks also protect service commands.
-- **Verification:** Final dedicated local PostgreSQL/JWT/OpenAPI regression passed73 suites /569 Jest tests;22 Node payment tests passed. TypeScript noEmit, Nest build, oxlint, Prettier and whitespace checks passed. Independent static review reported no concrete P1/P2 in the new wallet/payout/accounting paths; runtime evidence comes from the tests, not that review.
-- **Corrections:** Tests caught missing TypeORM varchar metadata, completed carrier-loss source holds, Swagger-incompatible output transforms, and stale expectations that Sandbox cancellation funds enter real balances. A malformed financial test snapshot was separated from address tamper testing; invalid money remains rejected. No financial validation was relaxed.
-- **Technical rulings / limits:** Legacy ambiguous credits are not automatically repaired or converted to real money. Deleting a recipient profile preserves existing snapshots but prevents starting a pending payout against that deleted profile. General return-fee collection, coins, production migrations/backfill, live MoMo/GHN/storage and actual bank transfers remain outside this change. A wrong legacy classification requires manual reconciliation; profile deletion may require cancelling/recreating a pending request. No developer database reset or external bank operation was performed. Human review remains requested, not asserted complete.
-- **Documentation:** docs/orders/WALLET_CHECKOUT_AND_PAYOUTS.md and updated workflow cross-links. Incremental parent b98a047; remote main verified unchanged at884a98b before publication.
+- **Yêu cầu của Tâm:** Làm hai nhóm còn lại là thanh toán trọn checkout bằng ví và rút tiền shop do admin xử lý thủ công. Tiếp tục PR #49 theo các quyết định ví, checkout, payout và ngân hàng shop.
+- **Thanh toán bằng ví:** Ghi sổ giữ, trừ và nhả tiền, giữ hạn đặt trước của hàng, dùng đúng tổng báo giá, tạo đơn trả trước trong cùng giao dịch DB và bắt đầu hạn 24 giờ của seller. Chặn thanh toán trùng giữa các phương thức và xử lý khoản MoMo đến muộn. Khoản hoàn giữ loại nguồn đã thu. Tiền thật và tiền mô phỏng tách riêng, bút toán cũ thiếu nguồn được lưu chờ đối chiếu.
+- **Rút tiền:** Chủ shop xác nhận tài khoản nhận, hệ thống chụp lại thông tin người nhận và giới hạn một lệnh hoạt động cho mỗi shop. Phân bổ từ khoản quyết toán đủ điều kiện hoặc bồi thường đã thực nhận. Admin kiểm tra người nhận, ghi nhận đang xử lý hoặc chưa rõ kết quả, lưu bằng chứng thành công/thất bại, phí chuyển và sự cố chưa nhận. Hạn 2 ngày làm việc và mốc theo dõi 1 ngày dùng lịch đã duyệt.
+- **Kế toán và phân quyền:** Tính số dư theo nguồn, khóa khoản đang rút và theo dõi nợ đã chi theo đơn. Khi hoàn buyer, đối chiếu phần tiền gốc đã khóa trong lệnh rút. Thông tin nội bộ về chuyển khoản và biên nhận chỉ mở đúng quyền. Các thao tác dịch vụ kiểm tra lại quyền Owner/Admin.
+- **Kiểm chứng:** PostgreSQL riêng, JWT và OpenAPI đạt 73 suite, 569 test Jest và 22 test Node. TypeScript, build, lint, format và kiểm tra diff đạt. Rà soát mã không ghi nhận P1/P2 cụ thể trong phạm vi. Kết quả chạy thực tế lấy từ bộ test.
+- **Sửa sau kiểm tra:** Bổ sung kiểu cột TypeORM `varchar`, xử lý giữ nguồn sau khi chốt mất hàng, sửa biến đổi dữ liệu làm Swagger lỗi và sửa test tiền hủy Sandbox. Tách fixture sai tiền khỏi ca kiểm địa chỉ bị sửa, giữ kiểm tra tiền không hợp lệ.
+- **Giới hạn:** Bút toán cũ mơ hồ cần đối soát thủ công. Xóa tài khoản nhận vẫn lưu bản chụp của lệnh cũ và chặn bắt đầu lệnh chờ dùng tài khoản đã xóa. Chưa thu phí trả hàng chung, làm xu, migration production hoặc chuyển khoản thật. Chưa thử MoMo/GHN/kho thật hay reset DB dev. PR vẫn cần sinh viên review.
+- **Tài liệu:** `docs/orders/WALLET_CHECKOUT_AND_PAYOUTS.md`. Commit cha `b98a047`, kiểm tra main tại `884a98b` trước lúc xuất bản.
 
 ### 2026-11-20 — Triển khai module Danh sách yêu thích (Wishlist) và khôi phục endpoint shop memberships
 
@@ -978,24 +978,24 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Đề xuất ban đầu bọc thêm một tầng `.policy` bên ngoài machine gây dư thừa tầng trung gian; đã tinh gọn trực tiếp theo chuẩn XState.
 - **Minh chứng:** [PR #51](https://github.com/buihaiduongdev/rewear-be/pull/51) trên branch `refact/app-state-machines`.
 
-### 2026-11-20 — Verified shipping fees and source-scoped debt (PR49 continuation)
+### 2026-11-20 — Xác minh phí vận chuyển và khoản phải thu theo nguồn (tiếp tục PR #49)
 
-- **Request / authority:** Tâm selected remaining backend group1: verified fees/debt. Implemented existing COD-CANCEL-FEE, COD-FAILURE-FEE, COD-SELLER-DEDUCTION/FEE, package-error and return-fee decisions. Continued PR49 without merging it.
-- **AI-assisted scope:** Versioned prior-disclosure policy and explicit Buyer/Owner acceptance snapshots propagated to all checkout payment methods; actual invoice/waybill assessments, durable notices and Admin queue;72h Buyer/7-day Shop payment clocks, one grounded objection and2-business-day review. Tiny Buyer unpayable balances are absorbed; tiny Shop lines aggregate without inventing overdue deadlines or resetting already-dated lines.
-- **Payments / accounting:** Explicit full Buyer wallet payments, independent Sandbox MoMo attempts/captures/source refunds, unknown-result leases, exact excess refunds after offset races, cross-checkout capture guards and operations queues. Same-Shop/mode available-source offsets preserve escrow/payout locks. Wrong offsets restore an immediately available FEE_CORRECTION source while original outflow attribution remains. Existing return charges/netting import once from immutable waybill snapshots; carrier netting after cash triggers an original-cash correction rather than double collection. Fee restrictions affect new COD only.
-- **Verification before syncing new main:**83 suites /632 Jest tests passed using dedicated local PostgreSQL rewear_test, including real JWT HTTP/OpenAPI, invoices, disclosure replay, source/mode races, small fees, correction clocks, fault isolation and private DTOs.22 Node tests passed. TypeScript noEmit, Nest build, lint, format and whitespace checks passed. Independent static review identified the actual invoice cap gap; new failing regression tests preceded the cap fix. Further regressions fixed small-fee correction clocks and isolated invalid refunds so unrelated Shop work continues.
-- **Main integration:** Remote main advanced during implementation to341c9f4 (merged PR50 Wishlist and PR51 XState machines). Imported and hash-verified Git objects through the connected GitHub tools because shell GitHub network access is blocked. Combined both AI log sections and preserved Fee/Wishlist module registration, machines, seeds, package.json and pnpm-lock.yaml. The new main requires xstate5.33.4, absent locally; npm registry access returns EACCES, so the synchronized tree's full install/build/test result must be read from PR GitHub CI, not inferred from the pre-integration632 local tests. Local merged lint/format/whitespace checks passed.
-- **Limits / rulings:** Legacy missing consent/waybill snapshots remain nonchargeable pending reconciliation. Official MoMo refund API requires at least1000 VND; smaller exact original-source refunds remain REVIEW with an immediate incident and4-hour response target, never rounded up, moved to another wallet or falsely reported completed. No live provider/bank operation, production migration, historical financial repair or developer DB reset was performed. Human review remains requested; no human approval is asserted.
-- **Documentation / reference:** docs/orders/FEES_AND_DEBT.md and workflow cross-links. Provider limit verified against https://developers.momo.vn/v3/docs/payment/api/payment-api/refund/ on2026-11-20. The final GitHub commit joins existing PR head8e90fbd and verified main341c9f4; no merge of PR49 into main.
+- **Yêu cầu của Tâm:** Làm nhóm phí và công nợ có xác minh, theo quyết định phí hủy/từ chối COD, khấu trừ shop, lỗi đóng gói và phí trả hàng. Tiếp tục trên PR #49.
+- **Phần AI hỗ trợ:** Lưu phiên bản chính sách được thông báo trước và xác nhận của buyer/chủ shop cho mỗi phương thức. Đối chiếu hóa đơn/vận đơn, lưu thông báo và hàng chờ admin. Hạn thanh toán 72 giờ cho buyer, 7 ngày cho shop, một lần phản đối có căn cứ và 2 ngày làm việc để xét. Bỏ qua khoản buyer không thể thu vì quá nhỏ, gom khoản nhỏ của shop và giữ hạn đã có.
+- **Thanh toán và kế toán:** Thu đủ qua ví buyer hoặc MoMo Sandbox riêng, giữ khóa khi chưa rõ kết quả, hoàn phần thu thừa theo nguồn sau tranh chấp đồng thời và chặn lấy khoản thu từ checkout khác. Bù trừ chỉ trong đúng shop và loại số dư, giữ nguyên khoản tiền đã khóa ký quỹ hoặc rút. Khi bù sai, ghi nguồn `FEE_CORRECTION` và giữ dấu vết dòng tiền ban đầu. Dữ liệu phí vận đơn cũ được nhập một lần. Nếu hãng bù sau khi đã thu tiền, sinh bút toán điều chỉnh theo nguồn tiền gốc. Hạn chế phí chỉ ảnh hưởng đơn COD mới.
+- **Kiểm chứng trước đồng bộ main:** 83 suite, 632 test Jest trên PostgreSQL riêng `rewear_test` và 22 test Node. Có HTTP JWT/OpenAPI, hóa đơn, xác nhận lặp, cạnh tranh nguồn tiền, phí nhỏ, mốc điều chỉnh, cô lập lỗi và DTO riêng tư. TypeScript, build, lint, format và kiểm tra khoảng trắng đạt. Rà soát phát hiện thiếu kiểm tra trần hóa đơn; test hồi quy thất bại trước khi sửa. Sau đó sửa thêm mốc phí nhỏ và cô lập hoàn tiền lỗi.
+- **Đồng bộ:** Main tiến tới `341c9f4` sau PR #50 và #51. Vì Git từ shell mất kết nối GitHub, đối tượng Git được nhập và kiểm tra mã băm qua công cụ GitHub. Đã ghép nhật ký, module phí/yêu thích, state machine, seed và lockfile. Main mới cần `xstate@5.33.4`, còn registry bị chặn `EACCES`. Kết quả cài đặt/build/test sau đồng bộ lấy từ CI. Lint, format và diff local sau ghép đạt.
+- **Giới hạn:** Hồ sơ cũ thiếu xác nhận hoặc vận đơn chờ đối soát. Theo tài liệu MoMo tại thời điểm đó, khoản hoàn gốc dưới 1.000 đồng giữ trạng thái `REVIEW`, tạo sự cố với mục tiêu phản hồi 4 giờ. Chưa chạy giao dịch thật, migration production, sửa dữ liệu lịch sử hoặc reset DB dev. Sinh viên review qua PR.
+- **Tài liệu:** `docs/orders/FEES_AND_DEBT.md`. [Tài liệu MoMo đã đối chiếu ngày 20/11/2026](https://developers.momo.vn/v3/docs/payment/api/payment-api/refund/). Commit cuối nối `8e90fbd` với main `341c9f4`.
 
-### 2026-11-21 — Purchase coins and verified Shop ratings
+### 2026-11-21 — Xu mua hàng và đánh giá shop từ giao dịch xác minh
 
-- **Request / authority:** Tâm requested merging PR49 and implementing remaining backend groups1/2. PR49 merged as b652b073 after successful CI87 suites/670 Jest tests and22 Node tests. New feature branch feat/coins-and-shop-ratings; new PR remains unmerged.
-- **Coins:** Explicit checkout selection, source-qualified lots/reservations/debits, exact largest-remainder allocation, net cash capture and protected COD holds. Platform-funded discount preserves gross seller goods/commission and requires persisted coin debit evidence. Verified gross cancellation refunds remain in the original evidence/simulation wallet mode. Purchase rewards after proven72h delivery, final disputes, late-refund atomic recovery and durable buyer notices; programs enforce cumulative budgets, recipient uniqueness and audited correction/restoration.
-- **Ratings:** One verified buyer/Shop rating with edit history, mode-isolated public stars/transaction facts, dedicated grantable reply permission, component moderation with revision-safe restoration and durable edit notices. Owned private upload tickets, immutable object completion and current-visible-attachment download authorization; no arbitrary media URL or dispute evidence reuse.
-- **Review:** Cross-review found and fixed per-order allocation rounding guards, missing MoMo cancellation capture proof, reward recovery blocked by later open issues, missing reward notices, and stale promotion mistake expense after released holds. Program reports use one repeatable snapshot. No composite reputation formula added.
-- **Validation:** Targeted PostgreSQL coin/rating/refund tests and unit tests run against dedicated rewear_test. Full local build/typecheck and app-level tests are blocked by missing xstate from newly merged main; registry access is blocked in this agent environment. PR CI must establish full frozen-install regression status. Final PR description records latest counts. MoMo/GHN/private storage integration remains mocked; no live transaction or developer database reset.
-- **Documentation:** docs/orders/COINS_AND_SHOP_RATINGS.md. Human review requested; no human approval asserted.
+- **Yêu cầu của Tâm:** Merge PR #49 rồi làm hai nhóm còn lại. PR #49 merge tại `b652b073` sau CI đạt 87 suite, 670 test Jest và 22 test Node. Phần xu và đánh giá đi ở nhánh `feat/coins-and-shop-ratings`.
+- **Xu:** Chọn số xu ở checkout, giữ/trừ theo nguồn, chia phần dư theo món, thu đúng tiền ròng và bảo vệ khoản COD đã giữ. Chiết khấu do sàn tài trợ giữ giá trị hàng và hoa hồng seller, có bút toán trừ xu. Hoàn hủy theo loại ví gốc. Thưởng sau khi có căn cứ giao hàng đủ 72 giờ và xử lý xong tranh chấp. Bổ sung khôi phục thưởng sau hoàn trễ, thông báo và kiểm soát ngân sách, người nhận, điều chỉnh.
+- **Đánh giá:** Một đánh giá giữa buyer và shop đủ điều kiện, lưu lịch sử sửa, phân biệt bản mô phỏng, phân quyền trả lời và kiểm duyệt từng phần. Tệp gắn với người tải, kiểm tra hoàn tất bất biến và chỉ cấp quyền tải tệp đính kèm còn hiển thị.
+- **Sửa sau review:** Sửa làm tròn theo đơn, thiếu căn cứ thu tiền trong hủy MoMo, thu hồi thưởng bị kẹt bởi khiếu nại mở sau, thiếu thông báo và chi phí khuyến mãi cũ khi nhả lượt giữ. Báo cáo dùng cùng một bản chụp dữ liệu.
+- **Kiểm chứng:** Đã chạy test mục tiêu xu/đánh giá/hoàn trên `rewear_test` và unit test. Build, typecheck và test toàn ứng dụng chờ CI do main mới thiếu `xstate` và registry bị chặn. MoMo, GHN và kho riêng dùng giả lập. Chưa chạy giao dịch thật hoặc reset DB dev.
+- **Tài liệu:** `docs/orders/COINS_AND_SHOP_RATINGS.md`. PR cần sinh viên review.
 
 ### 2026-11-21 — Tối ưu hóa các cột tìm kiếm sản phẩm và bổ sung tìm kiếm theo tên Shop
 
@@ -1026,31 +1026,29 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #56, branch `refact/optimize-product-search-columns`.
 
-### 2026-11-21 — Central notifications and durable important-event email
+### 2026-11-21 — Thông báo tập trung và hàng đợi email sự kiện quan trọng
 
-- **Authority:** Tâm requested implementing central notifications after PR52 merge. Existing NOTIF-SESSION-01 defines in-app and important-event email. New branch feat/central-notifications; new PR only, not merged.
-- **Implementation:** Transactional recipient inbox/event/email intent with payload replay checks, recipient-only pagination/unread/read APIs and current Shop permission/Admin-role checks. Bounded restart-safe source projection for orders and lifecycle, invitations, disputes, fees, fulfillment, reward adjustment and Shop rating edits; direct product review publication preserves intermediate decisions. Historical important-source emails suppressed using durable activation checkpoint. Safe typed targets and simulation mode, no evidence/storage or recipient leakage.
-- **Email:** Leased SKIP LOCKED jobs, bounded retry/backoff, permission revalidation, stable Message-ID and text-only generic authenticated link. Real SMTP is not invoked in tooling/tests. Exactly-once SMTP delivery is not claimed. Shop-application approval source remains absent and is documented, not fabricated.
-- **Review:** Independent reviewer identified unresolved dispute navigation and missing simulation mode on fulfillment; corrected with typed targets and shared order-source mode resolver, plus PostgreSQL regression. Human review not asserted.
-- **Validation:** Local targeted PostgreSQL/unit tests, lint, formatting and typecheck diagnostics checked; full local app/build remain blocked by missing xstate dependency from main. Full CI on final PR commit is required; final PR description records results. DB tests use rewear_test serially; no developer database reset.
-- **Docs:** docs/orders/NOTIFICATIONS.md; plan docs/superpowers/plans/2026-11-21-central-notifications.md.
+- **Yêu cầu của Tâm:** Sau PR #52, triển khai thông báo trong ứng dụng và email quan trọng theo `NOTIF-SESSION-01` trên nhánh `feat/central-notifications`.
+- **Phần AI hỗ trợ:** Ghi thông báo và yêu cầu gửi email trong giao dịch dữ liệu; kiểm tra gửi lặp, phân trang/đọc theo người nhận, kiểm tra quyền shop/Admin hiện tại. Đồng bộ nguồn từ đơn, lời mời, khiếu nại, phí, vận đơn, xu và đánh giá. Giữ kết quả duyệt sản phẩm trung gian, tránh gửi lại email lịch sử, giới hạn dữ liệu đích và chế độ mô phỏng.
+- **Email:** Công việc dùng `SKIP LOCKED`, giới hạn thử lại, kiểm tra quyền trước khi gửi, Message-ID ổn định và liên kết yêu cầu đăng nhập. SMTP dùng giả lập. Nguồn sự kiện duyệt mở shop vẫn được ghi là chưa có.
+- **Rà soát:** Sửa điều hướng tranh chấp và bổ sung loại mô phỏng còn thiếu của vận đơn. Có test hồi quy PostgreSQL. Chưa xác nhận sinh viên phê duyệt PR.
+- **Kiểm chứng:** Test mục tiêu PostgreSQL/unit, lint, format và chẩn đoán kiểu. Build toàn ứng dụng chờ CI vì local thiếu `xstate`. Test DB chạy tuần tự trên `rewear_test`.
+- **Tài liệu:** `docs/orders/NOTIFICATIONS.md` và `docs/superpowers/plans/2026-11-21-central-notifications.md`.
 
-### 2026-11-21 — Buyer–Shop chat backend
+### 2026-11-21 — Backend trò chuyện giữa người mua và cửa hàng
 
-- **Authority:** Tâm requested remaining backend1 (Chat), following settled CHAT-SESSION-01..03: one buyer/Shop thread, text/image/video and contextual cards; chat video may serve as dispute evidence. New feat/buyer-shop-chat branch/PR only, not merged.
-- **Core:** Active participant/current chat.manage enforcement, unique conversation and sender-scoped request replay, immutable sequence messages, bounded polling/history, shared Shop and buyer monotonic read cursors, server-owned card snapshots and privacy projections. Existing conversations continue for support when Shop stops new business; no self-Shop thread creation.
-- **Media/evidence:** Private PUT tickets, HEAD/ETag validation, attach-once, attachment-only signed reading; same-party/order/window checked explicit import to READY dispute evidence with retained provenance. No arbitrary media URL or implicit Staff dispute permission. Notification transaction uses safe CHAT target, no raw chat content or per-message email.
-- **Review:** Independent read-only review found no blocking correctness/security finding; clarified inactive-Shop support behavior in docs. No human approval asserted.
-- **Validation:** Targeted serial rewear_test chat/media/notification tests, schema/OpenAPI unit checks and lint/type diagnostics run. Full local app build remains blocked by missing xstate from main; final integrated CI result recorded in PR. Storage fake only, no live objects/messages sent through tooling.
-- **Docs:** docs/orders/CHAT.md; design/plan docs/superpowers/plans/2026-11-21-buyer-shop-chat.md.
+- **Yêu cầu của Tâm:** Làm nhóm chat theo `CHAT-SESSION-01..03`. Mỗi buyer và shop có một hội thoại, hỗ trợ text, ảnh, video và thẻ ngữ cảnh. Video chat có thể nhập vào bằng chứng khiếu nại. Nhánh `feat/buyer-shop-chat` mở PR riêng.
+- **Phần AI hỗ trợ:** Kiểm tra người tham gia và quyền `chat.manage`. Chống tạo trùng hội thoại/gửi lặp, lưu thứ tự tin và trạng thái đọc, giới hạn truy vấn lịch sử. Server xây dữ liệu thẻ ngữ cảnh và giới hạn dữ liệu theo quyền. Hội thoại cũ vẫn dùng để hỗ trợ khi shop ngừng bán, chặn mở chat với shop của mình.
+- **Tệp và bằng chứng:** Cấp ticket PUT riêng tư, kiểm tra HEAD/ETag, đính kèm một lần và cấp link đọc theo quyền. Chỉ nhập bằng chứng khi khớp bên, đơn và thời hạn, giữ dấu vết nguồn. Thông báo dùng đích chat, tránh đưa nội dung tin nhắn hoặc gửi email từng tin.
+- **Rà soát và kiểm chứng:** Rà soát độc lập làm rõ hành vi chat của shop ngừng bán, chưa ghi nhận blocker. Đã chạy test mục tiêu chat/media/thông báo trên `rewear_test`, kiểm tra OpenAPI, lint và kiểu. Build toàn ứng dụng chờ CI do thiếu `xstate`; dùng kho giả lập.
+- **Tài liệu:** `docs/orders/CHAT.md` và `docs/superpowers/plans/2026-11-21-buyer-shop-chat.md`.
 
-### 2026-11-21 — Follow Shop and public followed-Shop feed
+### 2026-11-21 — Theo dõi cửa hàng và bảng tin sản phẩm mới
 
-- **Authority:** Tâm requested remaining backend1 Follow Shop. Existing WISHLIST-FOLLOW-SESSION-01 requires private followed-Shop list and access to new goods; kept separate from product Wishlist, reputation and public follower identities. New feat/follow-shops branch/PR only, not merged.
-- **Implementation:** Unique actor/Shop relation, serialized idempotent PUT/DELETE, authenticated active-account state/list and newest-products feed. Existing inactive-Shop follows remain removable and replay preserves original followedAt; new inactive follows denied. RR snapshots, bounded pagination and deterministic tie order. Feed enforces current follows plus public product/moderation/category/Shop/price/publication visibility, and excludes retired/non-image covers. No private seller details or storage keys exposed, no unsolicited email fanout.
-- **Review:** Independent read-only reviewer found no important actionable bug. No human approval asserted.
-- **Validation:** Local5 PostgreSQL tests and2 schema/OpenAPI unit tests pass; full HTTP/build/typecheck require CI because xstate remains missing locally. Final integrated CI results recorded in PR. Tests use rewear_test serially; no developer database reset or external provider calls.
-- **Docs:** docs/orders/SHOP_FOLLOWS.md; plan docs/superpowers/plans/2026-11-21-follow-shops.md. Frontend outside this PR.
+- **Yêu cầu của Tâm:** Làm theo `WISHLIST-FOLLOW-SESSION-01`, giữ riêng danh sách shop theo dõi theo tài khoản và xem sản phẩm mới. Tách khỏi danh sách yêu thích, uy tín và danh tính người theo dõi công khai. Nhánh `feat/follow-shops` đi ở PR riêng.
+- **Phần AI hỗ trợ:** Quan hệ người dùng/shop duy nhất, PUT/DELETE chống lặp, API trạng thái và danh sách cho tài khoản đang hoạt động. Shop ngừng hoạt động vẫn bỏ theo dõi được, chặn theo dõi mới, giữ ngày theo dõi gốc khi gửi lặp. Bảng tin phân trang, sắp xếp ổn định, kiểm tra shop/danh mục/sản phẩm/giá/kiểm duyệt và loại ảnh bìa lỗi thời.
+- **Rà soát và kiểm chứng:** Rà soát độc lập chưa thấy lỗi quan trọng trong phạm vi. Đạt 5 test PostgreSQL và 2 test schema/OpenAPI. HTTP/build/typecheck toàn dự án chờ CI vì local thiếu `xstate`. Dùng DB `rewear_test`, chưa gọi dịch vụ ngoài.
+- **Tài liệu:** `docs/orders/SHOP_FOLLOWS.md` và `docs/superpowers/plans/2026-11-21-follow-shops.md`. Frontend đi riêng.
 
 ### 2026-11-22 — Bổ sung dữ liệu seed cho đơn hàng và tương tác
 
@@ -1088,23 +1086,22 @@
 - **Cách kiểm chứng:** Đối chiếu nội dung tài liệu với bản local; kiểm tra quy tắc Git ignore, Prettier trên hai file lỗi và `git diff --check`. Không chạy test theo yêu cầu người dùng.
 - **Minh chứng:** PR #60; branch `buihaiduongdev/seed-catalog-refresh`.
 
-### 2026-11-22 — Product and Shop violation reports
+### 2026-11-22 — Báo cáo vi phạm sản phẩm và cửa hàng
 
-- **Authority:** Tâm requested remaining backend1 Reports, implementing REPORT-SESSION-01. New feat/violation-reports branch/PR only; no merge authorization for the new PR.
-- **Implementation:** Active-reporter private cases, categorized reasons, owned immutable image tickets, own-order historical target context and server-captured upload snapshots. Idempotent submission/supplements, bounded summary queues, versioned Admin claim/resolution and private Admin notes. Closed cases are immutable; reporter/target Shop privacy enforced.
-- **Actions:** Shared product suspension policy preserves ACTIVE/HIDDEN and current moderation-version guards; HELD/SOLD stock remains untouched. Explicit Shop deactivation uses existing inactive guards. Report/action/audit/command and safe inbox notices share one transaction. No automatic refunds, settlements, mass-report takedown, Report SLA or appeal policy invented.
-- **Review:** Independent read-only review found no important actionable issue. Human approval is not asserted.
-- **Validation:** Local9 PostgreSQL integration tests and9 schema/Product unit tests pass; lint checked. HTTP/OpenAPI tests added. Full local app/build/typecheck remain blocked by missing xstate from merged main; final integrated CI evidence belongs in the PR. DB tests use rewear_test serially and media uses a storage fake, without live uploads or developer DB reset.
-- **Docs:** docs/orders/VIOLATION_REPORTS.md. Frontend outside this PR.
+- **Yêu cầu của Tâm:** Triển khai theo `REPORT-SESSION-01`. Tạo nhánh `feat/violation-reports` và PR riêng.
+- **Phần AI hỗ trợ:** Hồ sơ riêng của người báo cáo đang hoạt động, danh mục lý do, ticket ảnh bất biến của chủ tệp và ngữ cảnh gắn với đơn của họ. Chống gửi và bổ sung trùng, phân trang hàng chờ, nhận xử lý theo phiên bản, quyết định và ghi chú riêng của Admin. Hồ sơ đã đóng bất biến và giới hạn quyền xem.
+- **Nghiệp vụ:** Chính sách đình chỉ dùng chung giữ trạng thái ACTIVE/HIDDEN và kiểm tra phiên bản duyệt, giữ nguyên hàng HELD/SOLD. Vô hiệu hóa shop dùng guard hiện có. Báo cáo, hành động, nhật ký và thông báo cùng giao dịch dữ liệu. Phạm vi là kiểm duyệt báo cáo.
+- **Kiểm chứng:** Rà soát độc lập chưa thấy vấn đề quan trọng. Đạt 9 test tích hợp PostgreSQL và 9 unit test schema/Product, chạy lint và thêm HTTP/OpenAPI test. Build/typecheck toàn ứng dụng chờ CI vì local thiếu `xstate`. Dùng DB test và kho giả lập.
+- **Tài liệu:** `docs/orders/VIOLATION_REPORTS.md`. Frontend đi riêng.
 
-### 2026-11-22 — Verified wallet excess recovery and objections
+### 2026-11-22 — Thu hồi khoản hoàn ví thừa có xác minh và xử lý phản đối
 
-- **Authority:** Tâm requested implementing remaining backend1, wallet overcredit recovery. Follows WALLET-REFUND-EXCESS-VERIFY-01 and WALLET-EXCESS-* decisions. New feat/wallet-excess-recovery branch; Reports PR58 remains unmerged and is not a dependency.
-- **Accounting:** Admin verifies an original cancellation/dispute/fee wallet refund and correct entitlement, preserving immutable credit entries. Separate collections/returns, conservative available-source recovery, no negative balances, no held-stock/checkout cancellation or purchase restriction. New refunds offset oldest eligible liabilities exactly once, preserving evidence/simulation isolation.
-- **Review/payment:** Seven-day objection, shared approved-calendar two-business-day review and one-day escalation update, requested supplements, explicit withdrawal, versioned correction and automatic original-source returns. Sandbox attempts/captures/reservations/refunds handle inflight objections, duplicate/mismatch/overlap and ambiguous provider results without top-ups or resubmission. Existing IPN dispatch and cross-domain capture guards extended; no live MoMo call from tooling.
-- **Review:** Independent reviewer identified later-decision escalation state and completed refunds crowding the active incident queue; both corrected with regression coverage. Final review is automated, not human approval.
-- **Validation:** Targeted serial rewear_test recovery/dispute/fee PostgreSQL regression, strict schema/OpenAPI tests, lint/format/type diagnostics; final PR records latest counts and integrated CI. Full local app checks remain blocked by main's missing xstate dependency. No developer database reset, SMTP or provider transaction.
-- **Docs:** docs/orders/WALLET_EXCESS_RECOVERY.md. Frontend and real Sandbox account verification remain separate work.
+- **Yêu cầu của Tâm:** Làm nhóm xử lý hoàn ví thừa theo `WALLET-REFUND-EXCESS-VERIFY-01` và các quyết định `WALLET-EXCESS-*`. Tạo nhánh `feat/wallet-excess-recovery`.
+- **Phần AI hỗ trợ:** Admin đối chiếu khoản hoàn gốc và số đáng được hoàn, giữ nguyên bút toán lịch sử. Ghi riêng khoản thu và trả, chỉ thu từ nguồn khả dụng phù hợp và chặn số dư âm. Khoản hoàn mới bù nghĩa vụ hợp lệ cũ nhất đúng một lần, tách tiền có bằng chứng và tiền mô phỏng.
+- **Phản đối và thanh toán:** Phản đối trong 7 ngày, xét trong 2 ngày làm việc theo lịch, cập nhật chuyển cấp sau một ngày. Có bổ sung bằng chứng, rút phản đối, hiệu chỉnh theo phiên bản và trả lại nguồn gốc tự động. Luồng Sandbox xử lý yêu cầu lặp, sai lệch, chồng lấn và kết quả mơ hồ. Không phát sinh gọi MoMo thật trong kiểm thử.
+- **Rà soát:** Sửa trạng thái chuyển cấp sau quyết định mới và lọc khoản hoàn đã hoàn tất khỏi hàng sự cố đang mở. Hai ca có test hồi quy.
+- **Kiểm chứng:** Chạy test PostgreSQL của thu hồi/khiếu nại/phí, schema/OpenAPI, lint, format và kiểm tra kiểu mục tiêu. Toàn ứng dụng chờ CI vì thiếu `xstate` ở local. Chưa reset DB dev, gửi SMTP hoặc thử giao dịch thật.
+- **Tài liệu:** `docs/orders/WALLET_EXCESS_RECOVERY.md`. Frontend và xác minh tài khoản Sandbox đi riêng.
 
 ### 2026-11-24 — Kết nối GHN Shop cho địa chỉ lấy hàng và quản lý logo shop
 
@@ -1141,14 +1138,14 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` (Oxlint 0 lỗi, Prettier, tsc, build) đạt; kiểm tra HTTP endpoint `/api/docs` trên IP EC2 công khai trả về mã 200; kết nối database PostgreSQL nội bộ thành công và chạy seed dữ liệu đầy đủ.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Lệnh cài đặt dependencies trong Docker ban đầu kích hoạt script husky gây lỗi thiếu binary; đã bổ sung cờ `--ignore-scripts` để hoàn tất build production.
 - **Minh chứng:** PR #63, branch buihaiduongdev/ec2-deployment.
-### 2026-11-23 — Shop application with private Owner KYC
+### 2026-11-23 — Hồ sơ mở shop và xác minh chủ shop bằng tài liệu riêng tư
 
-- **Authority:** Tâm requested remaining item1: initial Owner identity within Shop application. Follows ACCOUNT-01/02, SELLER-REG-01..09, SHOP-VERIFY-SESSION-01, SHOP-OWNER-KYC-01 and bank rules; no standalone seller approval. New feat/shop-owner-kyc PR only, not merged.
-- **Implementation:** API-created Shops remain PENDING until versioned Admin approval; profile status PATCH cannot bypass review. Server-built identity/Shop/pickup/bank/document snapshots, immutable revisions, request replay, requested correction/resubmission and public/private audit projections. Owner-confirmed alternate bank recipient allowed without falsely marking bank verified.
-- **Privacy/verification:** Owned immutable private images, HEAD/ETag completion, current Owner/Admin read access and attachment-only Admin downloads.18+/unexpired document at submission and approval, exact document uniqueness and recorded manual cross-document/person check; no external identity/OCR/biometric claim. Generic decision inbox/email contains no identity/bank details.
-- **Review:** Independent reviewer found authorization revocation could race approval. Transactional User read locks now cover current Admin/Owner through commit; deterministic PostgreSQL lock-timeout regression watched fail then pass. Profile/pickup updates share commerce lock with snapshots. Reviewer verified fix without further important finding; human approval not asserted.
-- **Validation:** Dedicated serial rewear_test and fake storage; pending sale/activation gate, age/expiry, exact duplicate approval, stale snapshots, media privacy, replay, revocation, schema/HTTP tests. Full local app checks remain dependent on missing xstate from main; final PR records integrated CI results. No live identity documents uploaded, SMTP/provider call or developer DB reset.
-- **Docs/scope:** docs/orders/SHOP_APPLICATIONS.md. Existing legacy/seed Shops not retroactively labeled verified. Renewal/grace, fraud effects and identity appeals remain later work; existing two-level pickup versus three-level address decision is a separate integration gap.
+- **Yêu cầu của Tâm:** Xác minh chủ shop trong hồ sơ mở shop theo `ACCOUNT-01/02`, `SELLER-REG-01..09`, `SHOP-VERIFY-SESSION-01`, `SHOP-OWNER-KYC-01` và quy tắc ngân hàng. Nhánh `feat/shop-owner-kyc` mở PR riêng.
+- **Phần AI hỗ trợ:** Shop mới ở `PENDING` đến khi Admin duyệt đúng phiên bản. PATCH hồ sơ chịu cùng điều kiện duyệt. Server lưu bản chụp định danh, shop, kho, ngân hàng và tài liệu. Có lịch sử bất biến, chống gửi lặp, yêu cầu bổ sung và nộp lại, giới hạn dữ liệu công khai/riêng tư. Chủ shop được xác nhận người nhận thay thế và tài khoản giữ trạng thái xác minh hiện có.
+- **Quyền riêng tư:** Tệp riêng tư cần HEAD/ETag, quyền đọc thuộc Owner/Admin hiện tại và tải theo tệp đính kèm. Kiểm tra tuổi tối thiểu 18 tuổi, hạn giấy tờ lúc nộp/lúc duyệt, giấy tờ trùng và lưu kết quả đối chiếu thủ công. Thông báo không chứa thông tin định danh/ngân hàng.
+- **Rà soát:** Phát hiện tình huống thu hồi quyền trong lúc duyệt. Khóa đọc bản ghi Admin/Owner đến khi giao dịch hoàn tất, test PostgreSQL thất bại trước sửa rồi đạt. Cập nhật hồ sơ/kho dùng chung khóa để bảo vệ bản chụp.
+- **Kiểm chứng:** Dùng `rewear_test` và kho giả lập cho quyền kích hoạt/bán, tuổi/hết hạn, duyệt lặp, bản chụp cũ, quyền tệp, thu hồi quyền, schema và HTTP. Build toàn ứng dụng chờ CI do thiếu `xstate` local. Chưa tải giấy tờ thật, gọi SMTP/provider hay reset DB dev.
+- **Tài liệu:** `docs/orders/SHOP_APPLICATIONS.md`. Shop cũ/seed giữ trạng thái hiện có. Gia hạn, ân hạn, gian lận, xét lại KYC và dữ liệu địa chỉ kho đi ở đợt khác.
 
 ### 2026-11-24 — Gia hạn giấy tờ Owner, ân hạn và bảo vệ checkout
 
@@ -1432,14 +1429,14 @@
 - **Giới hạn:** Chưa nghiệm thu đăng ký kho qua GHN staging thực tế; không tạo kho/vận đơn trong test. Giá trị Shop ID mẫu không hợp lệ trong env local đã bỏ để bật tự tra, giữ nguyên token; không sửa dữ liệu pickup/database.
 - **Minh chứng:** Nhánh local fix/ghn-shop-auto-provisioning; docs/ghn-shop-provisioning.md. Chưa commit/push/merge.
 
-### 2026-11-29 — Canonical shop follow API cho FE issue #31
+### 2026-11-29 — API theo dõi shop dùng chung cho FE issue #31
 
 - **Người thực hiện:** Bùi Thành Tâm; Codex hỗ trợ.
 - **Phạm vi:** Thêm GET users/me/followed-shops và GET/PUT/DELETE shops/:shopId/follow, giữ routes cũ, dùng chung service/schema/authentication.
 - **Kiểm chứng:** Route-contract regression red→green; 64 unit suites / 361 tests, TypeScript, Oxlint và Nest build đạt. FE cập nhật riêng Follow Shop OpenAPI và sinh lại Orval clients/models.
 - **Giới hạn:** Các case HTTP e2e auth/privacy/pagination đã bổ sung nhưng chưa chạy được do PostgreSQL authentication và Redis của test environment. Không reset database phát triển; chưa commit/push/merge.
 
-- **Publication verification:** Publication snapshot: 63 unit suites / 353 tests, TypeScript, Oxlint and Nest build pass. Database e2e remains blocked by test environment dependencies.
+- **Kiểm chứng bản đưa lên PR:** Đạt 63 bộ kiểm thử đơn vị với 353 ca, TypeScript, Oxlint và Nest build. E2E dùng cơ sở dữ liệu còn vướng phụ thuộc môi trường.
 
 ### 2026-11-29 — Xuất bản GHN pickup auto-provisioning
 
@@ -1499,6 +1496,17 @@
 - **Cách kiểm chứng:** `pnpm check` đạt; `pnpm test` đạt 104 suites, 569 tests và 19 payment core tests; `pnpm test:e2e` đạt 12 suites, 29 tests trên PostgreSQL và Redis riêng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Đã bỏ các kiểm tra và logic phân mảnh không cần thiết theo góp ý khi review.
 - **Minh chứng:** PR #93, branch `refactor/extract-shop-kyc`, commit `0a15c76`.
+
+### 2026-12-01 — Đổi địa chỉ checkout và tính lại cước GHN
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex.
+- **Phạm vi** Checkout và báo giá GHN.
+- **Prompt chính** Đổi địa chỉ ở checkout phải dùng báo giá của tuyến mới. Khi hãng từ chối tuyến, thông báo rõ cho buyer.
+- **Đầu ra AI được sử dụng** Cập nhật luồng báo giá sau khi thay địa chỉ nhận hàng.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm thử tuyến nội thành và liên tỉnh, cung cấp phản hồi GHN và yêu cầu cập nhật cước mỗi khi đổi địa chỉ.
+- **Kiểm chứng** Đối chiếu phản hồi GHN Staging do Tâm ghi lại. Việc GHN trả lỗi ở một tuyến được ghi riêng với lỗi hiển thị giá khi đổi địa chỉ.
+- **Minh chứng** [BE #92](https://github.com/buihaiduongdev/rewear-be/pull/92) · [`37c3325`](https://github.com/buihaiduongdev/rewear-be/commit/37c3325).
 
 ### 2026-12-02 — Tinh gọn kết nối GHN
 
@@ -1719,6 +1727,52 @@
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Khi bỏ `clock_timestamp()` trong kiểm thử `payment-service.node.test.mjs`, fixture checkout cũ dùng mốc năm 1970 khiến checkout bị coi là hết hạn; đã cập nhật fixture sang mốc tương đối `Date.now() + 600_000` và chạy lại pass 16/16.
 - **Minh chứng:** PR #118, branch `refactor/slop-lint-and-style-cleanup`.
 
+### 2026-12-11 — Đối soát COD và khôi phục vận đơn GHN chiều trả
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex.
+- **Phạm vi** COD, hồ sơ tranh chấp và vận đơn trả.
+- **Prompt chính** Cho admin ghi từng đợt GHN chuyển COD. Khôi phục vận đơn trả nếu lần tạo trước chưa rõ kết quả.
+- **Đầu ra AI được sử dụng** Luồng ghi nhận tiền COD, kiểm tra khoản phân bổ và phục hồi mã vận đơn trả.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm chốt kiểm tra tiền nhận một phần, nhận đủ, thử gửi lại và yêu cầu giữ hai luồng khi xử lý xung đột Git.
+- **Kiểm chứng** Commit có test tích hợp đối soát và vận đơn trả. PR có thêm commit kiểm tra điều kiện đối soát trước khi quyết toán khoản hoàn.
+- **Minh chứng** [BE #113](https://github.com/buihaiduongdev/rewear-be/pull/113) · [`2a1a54e`](https://github.com/buihaiduongdev/rewear-be/commit/2a1a54e).
+
+### 2026-12-11 — Hoàn đúng tiền thực trả và xu đã dùng
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex.
+- **Phạm vi** Ví, xu và hoàn tiền tranh chấp.
+- **Prompt chính** Khi hủy hoặc hoàn một món có dùng xu, trả đúng hai phần. Chờ hết hạn khiếu nại mới thưởng xu.
+- **Đầu ra AI được sử dụng** Logic phân bổ và ghi riêng tiền, xu hoàn. Cập nhật thời điểm đủ điều kiện thưởng và test tích hợp.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm duyệt nguyên tắc hoàn phần đã trả vào ví, trả phần xu về số dư xu và chờ xử lý tranh chấp trước khi thưởng.
+- **Kiểm chứng** Commit cập nhật các suite về hoàn tiền tranh chấp, thưởng xu, PayOS và ví.
+- **Vấn đề phát hiện khi rà soát** Luồng cũ có thể cộng vào ví cả giá trị xu đã dùng. Bản sửa ghi riêng hai loại, đồng thời dời thời điểm thưởng.
+- **Minh chứng** [BE #119](https://github.com/buihaiduongdev/rewear-be/pull/119) · [`55dd61f`](https://github.com/buihaiduongdev/rewear-be/commit/55dd61f).
+
+### 2026-12-12 — Thống nhất hủy đơn và giới hạn checkout nhiều shop
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex.
+- **Phạm vi** Đơn hàng, COD, ví và PayOS.
+- **Prompt chính** Buyer dùng ví hoặc PayOS cần có luồng hủy phù hợp. Kiểm tra ca có bốn đơn COD hoạt động rồi checkout thêm hai shop.
+- **Đầu ra AI được sử dụng** Gom điều kiện hủy và giới hạn đặt đơn. Sửa phép đếm có tính cả số đơn sắp tạo trong checkout.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm nêu ca dùng ví khi seller chưa xác nhận và yêu cầu kiểm tra biên bốn đơn cộng hai shop.
+- **Kiểm chứng** Bản sửa phép đếm nằm ở commit `e9eda9e` trong cùng PR. Các thay đổi hủy và giới hạn chung nằm ở commit được dẫn.
+- **Vấn đề phát hiện khi rà soát** Phép đếm dựa trên đơn đang hoạt động có thể bỏ sót các đơn sắp tạo từ checkout nhiều shop.
+- **Minh chứng** [BE #120](https://github.com/buihaiduongdev/rewear-be/pull/120) · [`10af046`](https://github.com/buihaiduongdev/rewear-be/commit/10af046).
+
+### 2026-12-13 — Báo lỗi khi tạo vận đơn trả bằng kho GHN ban đầu
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex.
+- **Phạm vi** Trả hàng từ hồ sơ tranh chấp.
+- **Prompt chính** Khi không tạo được vận đơn trả với shop GHN của vận đơn đi, hiển thị nguyên nhân để admin biết cách xử lý.
+- **Đầu ra AI được sử dụng** Bổ sung phản hồi lỗi cho luồng tạo vận đơn trả dùng thông tin shop GHN gốc.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm thử luồng trả hàng và yêu cầu kiểm tra các trường hợp vận đơn cũ khác cấu hình shop hiện tại.
+- **Kiểm chứng** Đối chiếu thay đổi trên PR. Phản hồi lỗi chỉ cho biết vấn đề của lượt tạo tương ứng.
+- **Minh chứng** [BE #122](https://github.com/buihaiduongdev/rewear-be/pull/122) · [`03370b7`](https://github.com/buihaiduongdev/rewear-be/commit/03370b7).
+
 ### 2026-12-14 — Bổ sung logo cửa hàng trong hội thoại, tên người đánh giá và đồng bộ cấu hình môi trường cục bộ
 
 - **Người thực hiện:** Bùi Hải Dương
@@ -1730,6 +1784,29 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) pass 100%, `pnpm test:unit` pass 64/64 suites (379/379 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #123, branch `feat/chat-shop-logo-and-seed-updates`, commit `6df8991`.
+
+### 2026-12-14 — Đồng bộ hủy vận đơn theo mã GHN
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex, GitHub plugin.
+- **Phạm vi** Worker vận đơn và adapter GHN.
+- **Prompt chính** So sánh kết quả tra theo mã vận đơn và mã đơn do Re.wear gửi khi backend chờ xác nhận hủy.
+- **Đầu ra AI được sử dụng** Worker tra theo mã GHN khi đã có vận đơn và đang chờ hủy. Cập nhật adapter và test hồi quy.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm tự chạy lệnh tra cứu trên máy. GHN trả `cancel` theo mã vận đơn, trong khi Re.wear vẫn báo `ready_to_pick`.
+- **Kiểm chứng** Có bằng chứng tra GHN Staging và test cho adapter, tích hợp vận đơn. Ca này chỉ kiểm tra nhánh hủy.
+- **Vấn đề phát hiện khi rà soát** Đường tra theo mã nội bộ không trả trạng thái cho ca Staging đã ghi nhận. Bản sửa dùng mã vận đơn GHN khi chờ hủy.
+- **Minh chứng** [BE #124](https://github.com/buihaiduongdev/rewear-be/pull/124) · [`47856e0`](https://github.com/buihaiduongdev/rewear-be/commit/47856e0).
+
+### 2026-12-14 — Điều kiện đánh giá shop và dấu xác minh
+
+- **Người thực hiện** Bùi Thành Tâm.
+- **Công cụ** Codex, GitHub plugin.
+- **Phạm vi** Ratings, dữ liệu shop và kiểm thử KYC.
+- **Prompt chính** Cho buyer đánh giá khi có căn cứ giao hàng hợp lệ. Trả dữ liệu hạng và dấu xác minh để frontend hiển thị.
+- **Đầu ra AI được sử dụng** Thêm API điều kiện đánh giá, dữ liệu đính kèm, hạng và cờ xác minh công khai.
+- **Phần sinh viên kiểm tra hoặc điều chỉnh** Tâm chốt cách hiển thị sao từ đánh giá đầu tiên, hạng và dấu xác minh shop riêng.
+- **Kiểm chứng** CI BE #125 đạt. Các suite liên quan bao gồm rating, dữ liệu shop và KYC.
+- **Minh chứng** [BE #125](https://github.com/buihaiduongdev/rewear-be/pull/125) · [`d88b99e`](https://github.com/buihaiduongdev/rewear-be/commit/d88b99e).
 
 ### 2026-12-16 — Mở rộng dữ liệu seed (staff, KYC, review, địa chỉ/giá, GHN) và bổ sung thông tin shop công khai
 
@@ -1828,7 +1905,6 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho đơn hàng, thanh quyết toán, COD, đánh giá, khiếu nại và vận đơn đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện luồng xử lý hàng hoàn về đang ghi trùng sự kiện `CANCEL_APPROVED` với luồng người mua hủy và ban đầu đặt hàm map kèm query DB trong helper; đã chỉnh sang sự kiện `RETURN_INSPECTED` và tách pure mapper về tầng schema.
 - **Minh chứng:** PR #133, branch `refactor/trim-order-columns`, commit `ddf503c`.
-
 
 ### 2026-12-20 — Bổ sung API vận hành Admin, thống kê doanh thu, fallback GHN và chuẩn hóa seed E2E
 

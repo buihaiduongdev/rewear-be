@@ -1,0 +1,28 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Người dùng" as U
+participant "Next.js / Auth.js" as F
+participant "Auth API" as A
+database "PostgreSQL" as D
+U -> F : Nhập email, mật khẩu
+F -> A : Gửi thông tin đăng nhập
+A -> D : Tra tài khoản
+D --> A : Thông tin xác thực
+alt Hợp lệ
+  A --> F : Trả mã truy cập và làm mới
+  F --> U : Tạo phiên đăng nhập
+else Bị từ chối
+  A --> F : Lỗi xác thực
+  F --> U : Hiển thị lỗi
+end
+@enduml

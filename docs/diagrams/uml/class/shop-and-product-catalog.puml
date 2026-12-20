@@ -1,0 +1,93 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #4C5A67
+skinparam classBackgroundColor #F3F5F7
+skinparam classBorderColor #768391
+skinparam classHeaderBackgroundColor #DFE6EB
+skinparam classAttributeIconSize 0
+skinparam roundcorner 5
+hide methods
+class "Shop" as shops {
+  +id : UUID
+  +name : VARCHAR
+  +logoMediaId : UUID
+  +status : ShopStatus
+}
+
+class "ShopMember" as shop_members {
+  +id : UUID
+  +shopId : UUID
+  +userId : UUID
+  +memberRole : ShopMemberRole
+}
+
+class "Category" as categories {
+  +id : UUID
+  +name : VARCHAR
+  +slug : VARCHAR
+  +requiredMeasurements : JSONB
+  +isActive : BOOLEAN
+}
+
+class "Product" as products {
+  +id : UUID
+  +shopId : UUID
+  +categoryId : UUID
+  +title : VARCHAR?
+  +price : BIGINT?
+  +status : ProductStatus
+  +reservationId : UUID?
+  +heldUntil : TIMESTAMPTZ?
+  +soldOrderId : UUID?
+  +reservedOrderId : UUID?
+}
+
+class "ProductMedia" as product_media {
+  +id : UUID
+  +productId : UUID
+  +mediaId : UUID
+  +sortOrder : INTEGER
+  +role : ENUM
+}
+
+class "Media" as media {
+  +id : UUID
+  +uploadedById : UUID
+}
+
+class "ProductModeration" as moderations {
+  +id : UUID
+  +productId : UUID
+  +version : INTEGER
+  +reason : TEXT?
+}
+
+class "User" as users {
+  +id : UUID
+}
+
+class "ShopKyc" as shop_kyc {
+  +id : UUID
+  +shopId : UUID
+  +applicantId : UUID
+  +frontMediaId : UUID?
+  +backMediaId : UUID?
+  +submittedAt : TIMESTAMPTZ?
+  +reviewedAt : TIMESTAMPTZ?
+}
+
+shops "1" -- "0..*" shop_members
+users "1" -- "0..1" shop_members
+shops "1" -- "0..1" shop_kyc
+users "1" -- "0..*" shop_kyc
+shops "1" -- "0..*" products
+categories "1" -- "0..*" products
+products "1" -- "0..1" moderations
+products "1" -- "0..*" product_media
+media "1" -- "0..*" product_media
+media "1" -- "0..*" shops
+media "0..1" -- "0..*" shop_kyc : Ảnh mặt trước
+media "0..1" -- "0..*" shop_kyc : Ảnh mặt sau
+@enduml

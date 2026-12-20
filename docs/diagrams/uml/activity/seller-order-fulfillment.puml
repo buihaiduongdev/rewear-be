@@ -1,0 +1,33 @@
+@startuml
+title Xử lý đơn bán và giao nhận
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+start
+:<b>Cửa hàng</b> mở đơn đang chờ xác nhận;
+if (Xác nhận trong 24 giờ?) then (Có)
+  :Chuẩn bị hàng và yêu cầu tạo vận đơn;
+else (Không)
+  :<b>Re.wear</b> hủy và xử lý tiền, hàng theo phương thức;
+  stop
+endif
+:<b>Re.wear</b> tạo vận đơn GHN và lưu mã;
+:Tra cứu dữ liệu bàn giao và giao nhận;
+if (Đủ căn cứ giao thành công?) then (Có)
+  :Ghi mốc giao và hạn khiếu nại 72 giờ;
+else (Chưa)
+  :Chuyển luồng theo dõi hoặc xử lý ngoại lệ;
+endif
+stop
+@enduml

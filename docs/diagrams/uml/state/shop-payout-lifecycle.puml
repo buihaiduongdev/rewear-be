@@ -1,0 +1,29 @@
+@startuml
+title Vòng đời yêu cầu rút tiền của cửa hàng
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam nodesep 22
+skinparam ranksep 27
+hide empty description
+state "Chờ xử lý\nPENDING" as Pending
+state "Đang xử lý\nPROCESSING" as Processing
+state "Đã chi\nSUCCEEDED" as Succeeded
+state "Chủ shop đã hủy\nCANCELLED" as Cancelled
+state "Bị từ chối\nREJECTED" as Rejected
+state "Chi thất bại\nFAILED" as Failed
+[*] --> Pending : Tạo yêu cầu và giữ số tiền
+Pending -down-> Processing : Quản trị viên tiếp nhận
+Pending -left-> Cancelled : Chủ shop hủy
+Pending -right-> Rejected : Quản trị viên từ chối
+Processing -down-> Succeeded : Ghi nhận chi thành công\nvà chứng từ
+Processing -right-> Failed : Xác nhận chi thất bại
+Failed --> Succeeded : Đối chiếu lại, có căn cứ\nđã chuyển thành công
+@enduml

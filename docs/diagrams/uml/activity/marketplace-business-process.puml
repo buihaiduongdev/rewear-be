@@ -1,0 +1,79 @@
+@startuml
+title Quy trình nghiệp vụ tổng quát của Re.wear
+
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #F1F5FA
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam activityDiamondBorderColor #94743A
+skinparam activityStartColor #203B58
+skinparam activityEndColor #203B58
+skinparam swimlaneBorderColor #AAB9C8
+skinparam swimlaneTitleBackgroundColor #EAF0F7
+
+|Cửa hàng|
+start
+:Soạn tin đăng và gửi duyệt;
+
+|Quản trị viên|
+:Kiểm duyệt tin đăng;
+if (Tin được duyệt?) then (Có)
+  |Hệ thống Re.wear|
+  :Công khai sản phẩm;
+else (Không)
+  |Hệ thống Re.wear|
+  :Trả tin về bản nháp;
+  stop
+endif
+
+|Người mua|
+:Chọn món, địa chỉ\nvà cách thanh toán;
+
+|Hệ thống Re.wear|
+:Kiểm tra món, tính cước theo shop\nvà giữ hàng 10 phút khi đủ điều kiện;
+:Xử lý payOS, ví Re.wear hoặc COD;
+if (Đủ điều kiện tạo đơn?) then (Có)
+  :Tạo đơn theo cửa hàng;
+else (Không)
+  :Báo lỗi hoặc chuyển luồng\ntheo dõi phiên đặt mua;
+  stop
+endif
+
+|Cửa hàng|
+:Xác nhận, đóng gói\nvà tạo vận đơn GHN;
+
+|Hệ thống Re.wear|
+:Theo dõi tiến độ giao nhận từ GHN;
+if (Có căn cứ giao thành công?) then (Có)
+  :Ghi nhận mốc giao hàng\nvà tính hạn khiếu nại 72 giờ;
+else (Chưa)
+  :Chuyển sang luồng\ntheo dõi hoặc xử lý ngoại lệ;
+  stop
+endif
+
+|Người mua|
+:Kiểm tra món hàng;
+
+if (Có khiếu nại hợp lệ?) then (Có)
+  :Nộp khiếu nại theo món\nvà gửi bằng chứng;
+  |Cửa hàng|
+  :Phản hồi hồ sơ;
+  |Quản trị viên|
+  :Ra quyết định và\nxử lý xét lại nếu có;
+  |Hệ thống Re.wear|
+  :Thực thi quyết định,\ntheo dõi trả hàng nếu cần;
+else (Không)
+endif
+
+|Hệ thống Re.wear|
+if (Đã hết hạn, hết tranh chấp\nvà đủ điều kiện nguồn tiền?) then (Có)
+  :Mở khoản đủ điều kiện\ncho shop;
+else (Chưa)
+  :Giữ khoản chờ quyết toán\nđể kiểm tra lại;
+endif
+stop
+@enduml

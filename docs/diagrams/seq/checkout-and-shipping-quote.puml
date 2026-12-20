@@ -1,0 +1,31 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Người mua" as B
+participant "Giao diện" as F
+participant "Checkout API" as C
+database "PostgreSQL" as D
+participant "GHN" as G
+B -> F : Chọn món và địa chỉ
+F -> C : Tạo phiên với mã yêu cầu
+C -> D : Khóa món, kiểm tra khả dụng
+C -> D : Lưu phiên và nhóm theo cửa hàng
+C --> F : Phiên và thời hạn giữ món
+F -> C : Yêu cầu báo cước
+C -> G : Lấy cước theo từng tuyến
+G --> C : Cước hoặc lỗi tuyến
+C -> D : Ghi kết quả báo cước hợp lệ
+C --> F : Chi phí theo cửa hàng
+opt Đổi địa chỉ
+  F -> C : Cập nhật địa chỉ và yêu cầu báo cước lại
+end
+@enduml

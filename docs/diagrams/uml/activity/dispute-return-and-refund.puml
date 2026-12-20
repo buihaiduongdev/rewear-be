@@ -1,0 +1,40 @@
+@startuml
+title Xử lý khiếu nại, trả hàng và hoàn tiền
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam nodesep 22
+skinparam ranksep 27
+hide empty description
+start
+:<b>Người mua</b> gửi hồ sơ theo món trong hạn;
+:<b>Re.wear</b> kiểm tra quyền, hạn và bằng chứng;
+:<b>Cửa hàng</b> có 1 ngày làm việc để phản hồi;
+:<b>Quản trị viên</b> xem xét và ghi quyết định;
+if (Có yêu cầu xét lại đúng hạn?) then (Có)
+  :<b>Quản trị viên</b> xử lý yêu cầu xét lại;
+else (Không)
+  :<b>Re.wear</b> chờ hết hạn xét lại;
+endif
+if (Quyết định cuối có hoàn?) then (Có)
+  if (Yêu cầu trả hàng?) then (Có)
+    :Cấp hoặc gắn vận đơn trả;
+    if (Hết hạn 5 ngày mà chưa bàn giao?) then (Có)
+      :Đóng hồ sơ, không phát sinh khoản hoàn;
+      stop
+    endif
+    :Ghi nhận bàn giao và chờ xác nhận nhận hàng trả;
+  endif
+  :Khi đủ điều kiện, ghi tiền hoàn vào ví\nvà hoàn xu tương ứng;
+else (Không)
+  :Đóng hồ sơ theo kết quả bác yêu cầu;
+endif
+stop
+@enduml

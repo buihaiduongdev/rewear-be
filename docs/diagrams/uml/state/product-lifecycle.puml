@@ -1,0 +1,34 @@
+@startuml
+title Vòng đời sản phẩm đơn chiếc
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+hide empty description
+state "Bản nháp" as DRAFT
+state "Chờ duyệt" as PENDING_REVIEW
+state "Đang bán" as ACTIVE
+state "Đang giữ" as HELD
+state "Đã bán" as SOLD
+state "Đình chỉ" as SUSPENDED
+[*] --> DRAFT
+DRAFT --> PENDING_REVIEW : Gửi duyệt
+PENDING_REVIEW --> ACTIVE : Duyệt
+PENDING_REVIEW --> DRAFT : Từ chối hoặc hủy gửi duyệt
+ACTIVE --> DRAFT : Chỉnh sửa tin, kể cả giá
+ACTIVE --> SUSPENDED : Đình chỉ
+ACTIVE --> HELD : Phiên đặt mua giữ món
+HELD --> ACTIVE : Nhả giữ hoặc hủy an toàn
+HELD --> SOLD : Chốt đơn trả trước\nhoặc ghi nhận giao thành công với COD
+SOLD --> ACTIVE : Đủ điều kiện mở bán lại
+@enduml

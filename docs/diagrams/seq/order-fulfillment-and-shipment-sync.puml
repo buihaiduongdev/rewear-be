@@ -1,0 +1,38 @@
+@startuml
+hide footbox
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam defaultFontColor #172337
+skinparam ArrowColor #425A78
+skinparam ParticipantBackgroundColor #EDF3FA
+skinparam ParticipantBorderColor #536582
+skinparam ClassBackgroundColor #F4F7FB
+skinparam ClassBorderColor #536582
+skinparam maxMessageSize 195
+actor "Người bán" as S
+participant "Giao diện" as F
+participant "API đơn / vận đơn" as A
+participant "GHN" as G
+database "PostgreSQL" as D
+S -> F : Xác nhận đơn
+F -> A : Xác nhận đơn
+F -> A : Yêu cầu tạo vận đơn
+A -> D : Lưu trạng thái chuẩn bị và yêu cầu gửi
+A -> G : Đặt giao hàng
+G --> A : Mã vận đơn
+A -> D : Lưu mã và lịch tra cứu
+A --> F : Trả mã để theo dõi, in nhãn
+alt Tra cứu đến hạn
+  A -> G : Lấy trạng thái vận đơn
+  G --> A : Trả trạng thái và dữ liệu giao nhận
+else GHN gửi thông báo
+  G -> A : Gửi sự kiện vận đơn
+end
+A -> D : Áp dụng chuyển trạng thái hợp lệ
+opt Yêu cầu hủy có vận đơn
+  F -> A : Gửi thao tác hủy đủ điều kiện
+  A -> G : Gửi yêu cầu và đối chiếu kết quả
+  A -> D : Ghi hủy khi có xác nhận
+end
+@enduml

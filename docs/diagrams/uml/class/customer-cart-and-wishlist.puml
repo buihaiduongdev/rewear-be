@@ -1,0 +1,59 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #4C5A67
+skinparam classBackgroundColor #F3F5F7
+skinparam classBorderColor #768391
+skinparam classHeaderBackgroundColor #DFE6EB
+skinparam classAttributeIconSize 0
+skinparam roundcorner 5
+hide methods
+class "User" as users {
+  +id : UUID
+  +email : VARCHAR
+  +fullName : VARCHAR
+  +provider : AuthProvider
+  +role : UserRole
+  +status : UserStatus
+}
+
+class "UserAddress" as user_addresses {
+  +id : UUID
+  +userId : UUID
+  +recipientName : VARCHAR
+  +addressLine : VARCHAR
+  +wardCode : VARCHAR
+  +isDefault : BOOLEAN
+  +phone : VARCHAR
+  +provinceId : INTEGER
+  +districtId : INTEGER
+}
+
+class "CartItem" as cart_items {
+  +id : UUID
+  +userId : UUID
+  +productId : UUID
+  +createdAt : TIMESTAMP
+}
+
+class "WishlistItem" as wishlist_items {
+  +userId : UUID
+  +productId : UUID
+  +id : UUID
+  +createdAt : TIMESTAMP
+}
+
+class "Product" as products {
+  +id : UUID
+  +title : VARCHAR?
+  +price : BIGINT?
+  +status : ProductStatus
+}
+
+users "1" -- "0..*" user_addresses
+users "1" -- "0..*" cart_items
+users "1" -- "0..*" wishlist_items
+products "1" -- "0..*" cart_items
+products "1" -- "0..*" wishlist_items
+@enduml

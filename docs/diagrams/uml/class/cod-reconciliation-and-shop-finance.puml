@@ -1,0 +1,76 @@
+@startuml
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam shadowing false
+skinparam ArrowColor #4C5A67
+skinparam classBackgroundColor #F3F5F7
+skinparam classBorderColor #768391
+skinparam classHeaderBackgroundColor #DFE6EB
+skinparam classAttributeIconSize 0
+skinparam roundcorner 5
+hide methods
+class "Shop" as shops {
+  +id : UUID
+  +name : VARCHAR
+}
+
+class "ShopLedgerEntry" as shop_ledger_entries {
+  +id : UUID
+  +shopId : UUID
+  +orderId : UUID
+  +type : VARCHAR
+  +amount : BIGINT
+}
+
+class "ShopBankAccount" as shop_bank_accounts {
+  +id : UUID
+  +shopId : UUID
+  +bankCode : VARCHAR
+  +isDefault : BOOLEAN
+  +deletedAt : TIMESTAMPTZ?
+}
+
+class "ShopPayout" as shop_payouts {
+  +id : UUID
+  +shopId : UUID
+  +bankAccountId : UUID
+  +status : VARCHAR
+  +amount : BIGINT
+  +bankReference : VARCHAR?
+  +recipientSnapshot : JSONB
+  +transferEvidenceMediaId : UUID?
+}
+
+class "ShopSettlement" as shop_settlements {
+  +id : UUID
+  +orderId : UUID
+  +shopId : UUID
+  +creditId : UUID
+  +amount : BIGINT
+  +refundDebit : BIGINT
+}
+
+class "Order" as orders {
+  +id : UUID
+  +orderCode : VARCHAR
+}
+
+class "CodReceipt" as cod_receipts {
+  +id : UUID
+  +orderId : UUID
+  +cashAmount : BIGINT
+  +feeDeducted : BIGINT
+  +bankReference : VARCHAR
+  +evidenceMediaId : UUID?
+}
+
+shops "1" -- "0..*" shop_ledger_entries
+shops "1" -- "0..*" shop_settlements
+shops "1" .. "0..*" shop_bank_accounts
+shops "1" .. "0..*" shop_payouts
+shop_bank_accounts "1" .. "0..*" shop_payouts
+orders "1" -- "0..*" cod_receipts
+orders "1" -- "0..*" shop_ledger_entries
+orders "1" -- "0..1" shop_settlements
+shop_ledger_entries "1" -- "0..1" shop_settlements
+@enduml

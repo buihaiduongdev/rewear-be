@@ -1,0 +1,32 @@
+@startuml
+title Người bán — đăng và quản lý sản phẩm
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam usecaseBackgroundColor #EFF5FB
+skinparam usecaseBorderColor #526880
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam classBackgroundColor #EFF5FB
+skinparam classBorderColor #526880
+left to right direction
+actor "Thành viên shop có quyền" as S
+rectangle "Re.wear" {
+  usecase "Tạo và sửa bản nháp" as U1
+  usecase "Tải ảnh và cập nhật thông tin" as U2
+  usecase "Gợi ý mô tả sản phẩm" as U3
+  usecase "Gửi hoặc hủy yêu cầu duyệt" as U4
+  usecase "Tra cứu tin đăng của shop" as U5
+}
+S -- U1
+S -- U2
+S -- U3
+S -- U4
+S -- U5
+
+@enduml

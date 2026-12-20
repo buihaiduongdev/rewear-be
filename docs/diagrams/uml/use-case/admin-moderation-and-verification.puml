@@ -1,0 +1,28 @@
+@startuml
+title Quản trị viên — kiểm duyệt và xác minh
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 17
+skinparam shadowing false
+skinparam ArrowColor #526880
+skinparam activityBackgroundColor #EFF5FB
+skinparam activityBorderColor #526880
+skinparam activityDiamondBackgroundColor #FFF2D9
+skinparam stateBackgroundColor #EFF5FB
+skinparam stateBorderColor #526880
+skinparam nodesep 22
+skinparam ranksep 27
+hide empty description
+left to right direction
+actor "Quản trị viên" as A
+rectangle "Re.wear" {
+  usecase "Xem và duyệt hồ sơ chủ cửa hàng" as K
+  usecase "Duyệt, từ chối hoặc đình chỉ tin đăng" as M
+  usecase "Quản lý danh mục" as C
+  usecase "Xử lý báo cáo vi phạm" as R
+}
+A -- K
+A -- M
+A -- C
+A -- R
+@enduml
