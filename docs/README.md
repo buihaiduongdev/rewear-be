@@ -14,7 +14,7 @@ Nền tảng thương mại điện tử chuyên biệt cho quần áo thời tr
 - **Cổng Kiểm Tra Hồ Sơ Đồ Án:** [https://kanghidro.github.io/hd-nop-project/](https://kanghidro.github.io/hd-nop-project/)
 - **Rubric đánh giá đồ án:** [Google Docs Rubric](https://docs.google.com/document/d/1juEuPZqhd7-ZqkM5EcUMriEUEbTT4rph/edit)
 - **Báo cáo đề cương luận văn:** [Google Docs Báo cáo](https://docs.google.com/document/d/1iSOPW66vllAYl5PjRUGdEqCqoB3ZvL_9gCXr2o7c9DQ/edit?tab=t.0)
-- **Nhật ký kiểm soát AI:** [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md)
+- **Kế hoạch & Nhật ký quyết định nội bộ:** [`PLAN.MD`](PLAN.MD) · [`DECISIONS.md`](DECISIONS.md) · [`AI_USAGE_LOG.md`](AI_USAGE_LOG.md)
 
 ---
 
@@ -24,13 +24,13 @@ Toàn bộ hồ sơ phục vụ các mốc đánh giá của Bộ môn và Cổn
 
 | Hồ sơ | Nội dung chính | Mốc hạn cổng nộp |
 |---|---|---|
-| [`DECISIONS.md`](submission_docs/DECISIONS.md) | Toàn bộ quyết định luồng ứng dụng: RBAC Shop, Chat, Đánh giá, Xu sàn, Trạng thái đơn, Rút tiền. | Nền tảng |
 | [`LIST_TASK.MD`](submission_docs/LIST_TASK.MD) | Phân công 10 mô-đun code & 6 đầu mục tài liệu (50% Dương — 50% Tâm), phân rã trực tiếp từ SRS/SDD. | 30/11/2026 |
 | [`COMMITMENT_STEP3.MD`](submission_docs/COMMITMENT_STEP3.MD) | Cam kết sản phẩm Bước 3 & Bộ 5 chỉ số KPI định lượng (Atomic Hold, P95 $\le 200\text{ms}$, Escrow 72h, Coverage $\ge 70\%$, SUS $\ge 80$). | 23/11/2026 |
-| [`PLAN.MD`](submission_docs/PLAN.MD) | Lộ trình và checklist theo dõi tiến độ hoàn thiện hồ sơ nộp cổng. | Điều phối |
 | [`SRS_SDD.MD`](submission_docs/SRS_SDD.MD) | Đặc tả yêu cầu phần mềm (SRS) và Thiết kế kiến trúc (SDD) khớp 100% mã nguồn thực tế. | 01/12/2026 |
 | [`SURVEY_EVIDENCE.MD`](submission_docs/SURVEY_EVIDENCE.MD) | Phiếu khảo sát Google Forms, dữ liệu $\ge 30$ người dùng TP.HCM và phân tích nhu cầu. | Nghiên cứu |
 | [`TEST_PLAN_AND_CASES.MD`](submission_docs/TEST_PLAN_AND_CASES.MD) | Kế hoạch kiểm thử 4 tầng, ma trận test cases và kết quả kiểm thử tự động. | 07/12/2026 |
+| [`AI_LOG.MD`](submission_docs/AI_LOG.MD) · [`AI_REVIEW.MD`](submission_docs/AI_REVIEW.MD) | Nhật ký sử dụng AI và báo cáo rà soát 10 lỗi/sai lệch do AI hỗ trợ. | 08/12/2026 |
+| [`quality_reports/`](submission_docs/quality_reports/PERFORMANCE_REPORT.MD) | Quy chuẩn mã nguồn, báo cáo đo kiểm `k6` & Lighthouse, và Jest coverage. | 08/12/2026 |
 
 ---
 

@@ -6,10 +6,10 @@ import test from 'node:test';
 
 import ms from 'ms';
 
-import { loadTypeScriptModule } from './support/typescript-module-loader.mjs';
+import { loadTypeScriptModule } from '../support/typescript-module-loader.mjs';
 
 const load = (file) => loadTypeScriptModule(new URL(file, import.meta.url));
-const policy = await load('../src/modules/payment/policies/payment.policy.ts');
+const policy = await load('../../src/modules/payment/policies/payment.policy.ts');
 class Checkout {}
 class Product {}
 class Shop {}
@@ -30,8 +30,8 @@ class CoinService {
 class ApplicationError extends Error {}
 const In = (values) => ({ values });
 const generatePayosOrderCode = () => Date.now() * 1000 + randomInt(1000);
-const orderConstants = await load('../src/modules/order/constants/order.constant.ts');
-const eventConstants = await load('../src/modules/event/constants/event-type.constant.ts');
+const orderConstants = await load('../../src/modules/order/constants/order.constant.ts');
+const eventConstants = await load('../../src/modules/event/constants/event-type.constant.ts');
 async function createOrdersFromSnapshots(manager, outboxService, input) {
   const { checkoutId, buyerId, paymentMethod, paymentId = null, walletDebitId = null, actorId, snapshots, now } = input;
   const orders = [];
@@ -84,11 +84,11 @@ const deps = {
   getOrderPlacementRestriction: async () => null,
   In,
   ...policy,
-  ...(await load('../src/modules/payment/constants/payment.constant.ts')),
-  ...(await load('../src/modules/checkout/constants/checkout.constant.ts')),
-  ...(await load('../src/common/constants/money.constant.ts')),
-  ...(await load('../src/modules/order/constants/order.constant.ts')),
-  ...(await load('../src/modules/event/constants/event-type.constant.ts')),
+  ...(await load('../../src/modules/payment/constants/payment.constant.ts')),
+  ...(await load('../../src/modules/checkout/constants/checkout.constant.ts')),
+  ...(await load('../../src/common/constants/money.constant.ts')),
+  ...(await load('../../src/modules/order/constants/order.constant.ts')),
+  ...(await load('../../src/modules/event/constants/event-type.constant.ts')),
   OutboxService: class {
     record() {}
   },
@@ -112,7 +112,7 @@ const deps = {
 };
 globalThis.__paymentServiceTestDependencies = deps;
 const original = await readFile(
-  new URL('../src/modules/payment/payment.service.ts', import.meta.url),
+  new URL('../../src/modules/payment/payment.service.ts', import.meta.url),
   'utf8',
 );
 const transformed = original

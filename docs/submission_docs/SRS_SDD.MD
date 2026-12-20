@@ -8,7 +8,7 @@
   1. **Bùi Hải Dương** — MSSV: `23110197` — Nhóm trưởng, phụ trách `FEAT-01` → `FEAT-05`, UI/UX Design System, UML, SRS/SDD và đảm bảo chất lượng (`DOC-01`, `DOC-02`, `DOC-04`, `DOC-05`)
   2. **Bùi Thành Tâm** — MSSV: `23110310` — Thành viên, phụ trách `FEAT-06` → `FEAT-10`, khảo sát người dùng, kiểm thử tích hợp/E2E nghiệp vụ và UAT (`DOC-03`, `DOC-06`)
 - **Chuẩn tham chiếu:** IEEE Std 830-1998 (SRS) & IEEE Std 1016-2009 (SDD)
-- **Tài liệu liên quan:** [Mục tiêu đề tài](MUC_TIEU_DE_TAI.MD) · [Phạm vi đề tài](PHAM_VI_DE_TAI.MD) · [Danh mục tác vụ](LIST_TASK.MD) · [Nhật ký quyết định](DECISIONS.md) · [Kế hoạch kiểm thử](TEST_PLAN_AND_CASES.MD) · [Mã nguồn 38 sơ đồ UML/ERD](../diagrams/README.md)
+- **Tài liệu liên quan:** [Mục tiêu đề tài](MUC_TIEU_DE_TAI.MD) · [Phạm vi đề tài](PHAM_VI_DE_TAI.MD) · [Danh mục tác vụ](LIST_TASK.MD) · [Nhật ký quyết định](../DECISIONS.md) · [Kế hoạch kiểm thử](TEST_PLAN_AND_CASES.MD) · [Mã nguồn 38 sơ đồ UML/ERD](../diagrams/README.md)
 
 ---
 

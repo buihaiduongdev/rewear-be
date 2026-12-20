@@ -9,7 +9,7 @@ const payosUrl = pathToFileURL(require.resolve('@payos/node')).href;
 const interfaceSource = (
   await readFile(
     new URL(
-      '../src/infrastructure/payment/payment-gateway.interface.ts',
+      '../../src/infrastructure/payment/payment-gateway.interface.ts',
       import.meta.url,
     ),
     'utf8',
@@ -24,7 +24,7 @@ globalThis.__payosClientDeps = {
 const source = (
   await readFile(
     new URL(
-      '../src/infrastructure/payment/provider/payos/payos.service.ts',
+      '../../src/infrastructure/payment/provider/payos/payos.service.ts',
       import.meta.url,
     ),
     'utf8',

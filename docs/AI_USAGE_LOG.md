@@ -1953,3 +1953,15 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi; `DB_NAME=rewear_test pnpm test:seed` pass 1/1 suite.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi chạy kiểm thử tích hợp seed trực tiếp trên PostgreSQL.
 - **Minh chứng:** PR #139, branch `refactor/trim-unused-seed-sellers`.
+
+### 2026-12-20 — Dọn tài liệu, chuẩn hóa README bàn giao và sắp xếp thư mục kiểm thử
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Lưu trữ cục bộ và gỡ các tài liệu nháp/placeholder thừa, tách kế hoạch/quyết định nội bộ khỏi `submission_docs/`, viết lại README bàn giao chuẩn tiếng Anh, xuất báo cáo độ phủ kiểm thử và gom các tệp test lẻ vào đúng phân tầng thư mục.
+- **Prompt chính:** Chuyển các tài liệu nháp cũ sang lưu trữ cục bộ, xóa các `.gitkeep` thừa, dời `PLAN.MD` và `DECISIONS.md` ra `docs/`, cập nhật KPI và báo cáo coverage từ kết quả chạy thật, viết lại `README.md` theo chuẩn open-source và sắp xếp lại các tệp trong `test/unit/` và `test/payment/`.
+- **Đầu ra AI được sử dụng:** Gỡ 6 tài liệu nháp và 3 `.gitkeep`; dời `PLAN.MD` & `DECISIONS.md` ra `docs/`; cập nhật `README.md`, `docs/README.md`, `TEST_PLAN_AND_CASES.MD`, `coverage_report.json`; gom 10 unit test và 5 payment test vào đúng cấu trúc thư mục.
+- **Phần tự làm hoặc đã chỉnh sửa:** Chỉ định rõ danh mục tệp giữ/dọn, yêu cầu `README.md` viết tiếng Anh không lộ tài khoản mẫu và kiểm chứng trực tiếp qua bộ kiểm thử thực tế.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi; `DB_SSL=false REDIS_PORT=6377 DB_NAME=rewear_test pnpm test:cov` pass 103/103 suites (581/581 tests, đạt 85.94% Lines); `pnpm test:unit` pass 64/64 suites (389/389 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi kiểm chứng toàn bộ bộ kiểm thử và CI.
+- **Minh chứng:** PR #140, branch `docs/archive-stale-notes`.

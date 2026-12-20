@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import test from 'node:test';
 
-import { loadTypeScriptModule } from './support/typescript-module-loader.mjs';
+import { loadTypeScriptModule } from '../support/typescript-module-loader.mjs';
 
 const load = (file) => loadTypeScriptModule(new URL(file, import.meta.url));
 class PaymentAttempt {}
@@ -15,7 +15,7 @@ class Logger {
   }
 }
 globalThis.__workerDependencies = {
-  ...(await load('../src/modules/payment/constants/payment.constant.ts')),
+  ...(await load('../../src/modules/payment/constants/payment.constant.ts')),
   In: (values) => values,
   LessThanOrEqual: (value) => value,
   PaymentAttempt,
@@ -23,7 +23,7 @@ globalThis.__workerDependencies = {
 };
 const source = (
   await readFile(
-    new URL('../src/modules/payment/payment.worker.ts', import.meta.url),
+    new URL('../../src/modules/payment/payment.worker.ts', import.meta.url),
     'utf8',
   )
 )
