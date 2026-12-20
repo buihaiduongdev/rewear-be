@@ -6,20 +6,20 @@ import { isDeepStrictEqual } from 'node:util';
 
 import z from 'zod';
 
-import { loadTypeScriptModule } from './support/typescript-module-loader.mjs';
+import { loadTypeScriptModule } from '../support/typescript-module-loader.mjs';
 
 const constants = await loadTypeScriptModule(
   new URL(
-    '../src/modules/checkout/constants/shipping-quote.constant.ts',
+    '../../src/modules/checkout/constants/shipping-quote.constant.ts',
     import.meta.url,
   ),
 );
 const coinConstants = await loadTypeScriptModule(
-  new URL('../src/modules/coins/constants/coin.constant.ts', import.meta.url),
+  new URL('../../src/modules/coins/constants/coin.constant.ts', import.meta.url),
 );
 const coinSource = (
   await readFile(
-    new URL('../src/modules/coins/schemas/coin.schema.ts', import.meta.url),
+    new URL('../../src/modules/coins/schemas/coin.schema.ts', import.meta.url),
     'utf8',
   )
 ).replace(/^import[\s\S]*?from ['"][^'"]+['"];\s*/gm, '');
@@ -42,7 +42,7 @@ globalThis.__paymentPricingDependencies = {
 };
 const source = (
   await readFile(
-    new URL('../src/modules/payment/payment.pricing.ts', import.meta.url),
+    new URL('../../src/modules/payment/payment.pricing.ts', import.meta.url),
     'utf8',
   )
 )
