@@ -1,0 +1,65 @@
+
+running (08.0s), 5/5 VUs, 20 complete and 0 interrupted iterations
+default   [  53% ] 5 VUs  08.0s/15s
+
+running (09.0s), 5/5 VUs, 25 complete and 0 interrupted iterations
+default   [  60% ] 5 VUs  09.0s/15s
+
+running (10.0s), 5/5 VUs, 25 complete and 0 interrupted iterations
+default   [  67% ] 5 VUs  10.0s/15s
+
+running (11.0s), 5/5 VUs, 30 complete and 0 interrupted iterations
+default   [  73% ] 5 VUs  11.0s/15s
+
+running (12.0s), 5/5 VUs, 35 complete and 0 interrupted iterations
+default   [  80% ] 5 VUs  12.0s/15s
+
+running (13.0s), 5/5 VUs, 35 complete and 0 interrupted iterations
+default   [  87% ] 5 VUs  13.0s/15s
+
+running (14.0s), 5/5 VUs, 40 complete and 0 interrupted iterations
+default   [  93% ] 5 VUs  14.0s/15s
+
+running (15.0s), 5/5 VUs, 40 complete and 0 interrupted iterations
+default   [ 100% ] 5 VUs  15.0s/15s
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✓ 'p(95)<200' p(95)=143.98ms
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 90      5.884118/s
+    checks_succeeded...: 100.00% 90 out of 90
+    checks_failed......: 0.00%   0 out of 90
+
+    ✓ products 200
+    ✓ categories 200
+
+    HTTP
+    http_req_duration..............: avg=94.26ms min=49.84ms med=109.88ms max=262.84ms p(90)=131.04ms p(95)=143.98ms
+      { expected_response:true }...: avg=94.26ms min=49.84ms med=109.88ms max=262.84ms p(90)=131.04ms p(95)=143.98ms
+    http_req_failed................: 0.00%  0 out of 90
+    http_reqs......................: 90     5.884118/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.69s   min=1.66s   med=1.67s    max=1.86s    p(90)=1.75s    p(95)=1.81s   
+    iterations.....................: 45     2.942059/s
+    vus............................: 5      min=5       max=5
+    vus_max........................: 5      min=5       max=5
+
+    NETWORK
+    data_received..................: 747 kB 49 kB/s
+    data_sent......................: 7.9 kB 515 B/s
+
+
+
+
+running (15.3s), 0/5 VUs, 45 complete and 0 interrupted iterations
+default ✓ [ 100% ] 5 VUs  15s
