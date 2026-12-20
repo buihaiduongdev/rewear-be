@@ -230,7 +230,10 @@ resource "aws_iam_role" "github_actions_role" {
           "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
         }
         StringLike = {
-          "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:*"
+          "token.actions.githubusercontent.com:sub" = [
+            "repo:${var.github_repo}:*",
+            "repo:buihaiduongdev@184664584/rewear-be@1407467635:*"
+          ]
         }
       }
     }]
@@ -273,15 +276,22 @@ resource "aws_iam_policy" "github_actions_policy" {
         Sid    = "SSMCommandExecution"
         Effect = "Allow"
         Action = [
-          "ssm:SendCommand",
-          "ssm:GetCommandInvocation",
-          "ssm:ListCommands",
-          "ssm:ListCommandInvocations"
+          "ssm:SendCommand"
         ]
         Resource = [
           "arn:aws:ec2:*:*:instance/${aws_instance.rewear_server.id}",
           "arn:aws:ssm:*:*:document/AWS-RunShellScript"
         ]
+      },
+      {
+        Sid    = "SSMCommandRead"
+        Effect = "Allow"
+        Action = [
+          "ssm:GetCommandInvocation",
+          "ssm:ListCommands",
+          "ssm:ListCommandInvocations"
+        ]
+        Resource = "*"
       }
     ]
   })
