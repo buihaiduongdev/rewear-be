@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 
-import { DataSource, EntityManager, In } from 'typeorm';
+import { DataSource, EntityManager, ILike, In, MoreThanOrEqual } from 'typeorm';
 
 import { Category } from '@/modules/category/entities';
 import { CoinService } from '@/modules/coins/coin.service';
@@ -93,13 +93,153 @@ export class OrderService {
     );
   }
 
+  async adminList(input: OrderListInput) {
+    return this.list(this.db.manager, {}, input);
+  }
+
+  async adminDetail(id: string) {
+    return this.detail(
+      this.db.manager,
+      await this.db.getRepository(Order).findOneByOrFail({ id }),
+    );
+  }
+
+  async revenueAnalytics(scope: { shopId?: string }, days: number) {
+    const now = new Date();
+    const ictOffsetMs = 7 * 60 * 60 * 1000;
+    const toIctDateKey = (date: Date) =>
+      new Date(date.getTime() + ictOffsetMs).toISOString().slice(0, 10);
+
+    const startDate = new Date(
+      now.getTime() - (days - 1) * 24 * 60 * 60 * 1000,
+    );
+    const startKey = toIctDateKey(startDate);
+    const queryFrom = new Date(`${startKey}T00:00:00.000+07:00`);
+
+    const orders = await this.db.getRepository(Order).find({
+      where: {
+        ...scope,
+        createdAt: MoreThanOrEqual(queryFrom),
+      },
+      select: {
+        id: true,
+        status: true,
+        paymentMethod: true,
+        subtotal: true,
+        total: true,
+        commissionBasisPoints: true,
+        createdAt: true,
+      },
+    });
+
+    const dailyMap = new Map<
+      string,
+      {
+        date: string;
+        gmv: number;
+        platformFee: number;
+        netRevenue: number;
+        orders: number;
+      }
+    >();
+    for (let i = days - 1; i >= 0; i--) {
+      const key = toIctDateKey(
+        new Date(now.getTime() - i * 24 * 60 * 60 * 1000),
+      );
+      dailyMap.set(key, {
+        date: key,
+        gmv: 0,
+        platformFee: 0,
+        netRevenue: 0,
+        orders: 0,
+      });
+    }
+
+    const paymentMap = new Map<string, { orders: number; gmv: number }>();
+    const statusMap = new Map<string, number>();
+
+    let grossMerchandiseValue = 0;
+    let platformFee = 0;
+    let netSellerRevenue = 0;
+    let completedOrders = 0;
+    let cancelledOrders = 0;
+    let disputedOrders = 0;
+
+    for (const order of orders) {
+      statusMap.set(order.status, (statusMap.get(order.status) ?? 0) + 1);
+      if (order.status === ORDER_STATUS.COMPLETED) completedOrders += 1;
+      if (order.status === ORDER_STATUS.CANCELLED) {
+        cancelledOrders += 1;
+        continue;
+      }
+      if (
+        order.status === ORDER_STATUS.DISPUTE ||
+        order.status === ORDER_STATUS.RETURNS
+      ) {
+        disputedOrders += 1;
+      }
+
+      const fee = Math.round(
+        (order.subtotal * order.commissionBasisPoints) / 10_000,
+      );
+      const net = Math.max(0, order.subtotal - fee);
+      grossMerchandiseValue += order.subtotal;
+      platformFee += fee;
+      netSellerRevenue += net;
+
+      const dayKey = toIctDateKey(order.createdAt);
+      const bucket = dailyMap.get(dayKey);
+      if (bucket) {
+        bucket.gmv += order.subtotal;
+        bucket.platformFee += fee;
+        bucket.netRevenue += net;
+        bucket.orders += 1;
+      }
+
+      const pay = paymentMap.get(order.paymentMethod) ?? { orders: 0, gmv: 0 };
+      pay.orders += 1;
+      pay.gmv += order.subtotal;
+      paymentMap.set(order.paymentMethod, pay);
+    }
+
+    return {
+      days,
+      summary: {
+        grossMerchandiseValue,
+        platformFee,
+        netSellerRevenue,
+        totalOrders: orders.length,
+        completedOrders,
+        cancelledOrders,
+        disputedOrders,
+      },
+      daily: [...dailyMap.values()],
+      byPaymentMethod: [...paymentMap.entries()]
+        .map(([method, stats]) => ({ method, ...stats }))
+        .sort((a, b) => b.gmv - a.gmv),
+      byStatus: [...statusMap.entries()]
+        .map(([status, count]) => ({ status, orders: count }))
+        .sort((a, b) => b.orders - a.orders),
+    };
+  }
+
   private async list(
     manager: EntityManager,
     scope: { buyerId?: string; shopId?: string },
     input: OrderListInput,
   ) {
+    const baseWhere = {
+      ...scope,
+      ...(input.status ? { status: input.status } : {}),
+    };
+    const searchPattern = input.search ? `%${input.search}%` : null;
     const orders = await manager.find(Order, {
-      where: { ...scope, ...(input.status ? { status: input.status } : {}) },
+      where: searchPattern
+        ? [
+            { ...baseWhere, orderCode: ILike(searchPattern) },
+            { ...baseWhere, shopName: ILike(searchPattern) },
+          ]
+        : baseWhere,
       order: { createdAt: 'DESC', id: 'DESC' },
       take: input.limit ?? 100,
       skip: input.offset ?? 0,

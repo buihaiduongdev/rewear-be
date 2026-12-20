@@ -119,6 +119,28 @@ describe('GHN staging preview boundary', () => {
     ).rejects.toThrow('CARRIER_UNAVAILABLE');
   });
 
+  it('falls back to /v2/shipping-order/fee when /preview is rejected by GHN', async () => {
+    (globalThis.fetch as jest.Mock).mockImplementationOnce(
+      async () =>
+        new Response(
+          JSON.stringify({ code: 400, code_message: 'SERVER_ERR_COMMON' }),
+          { status: 400 },
+        ),
+    );
+    (globalThis.fetch as jest.Mock).mockImplementationOnce(
+      async () =>
+        new Response(JSON.stringify({ code: 200, data: { total: 60500 } }), {
+          status: 200,
+        }),
+    );
+    await expect(
+      new GhnShippingService(configService).quote(
+        input,
+        AbortSignal.timeout(2000),
+      ),
+    ).resolves.toEqual({ fee: 60500, estimatedDeliveryAt: null });
+  });
+
   it('does not contact a carrier when seller carrierShopId is missing', async () => {
     await expect(
       new GhnShippingService(configService).quote(

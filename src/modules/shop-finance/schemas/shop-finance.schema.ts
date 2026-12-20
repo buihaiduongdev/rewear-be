@@ -48,6 +48,8 @@ export const shopFinanceViewSchema = z.object({
       id: z.uuid(),
       orderId: z.uuid(),
       orderCode: z.string().nullable(),
+      subtotal: vndSchema.nullable().optional(),
+      platformFee: vndSchema.nullable().optional(),
       amount: vndSchema,
       createdAt: dateTimeSchema,
     }),

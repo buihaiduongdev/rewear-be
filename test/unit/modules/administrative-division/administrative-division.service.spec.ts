@@ -79,4 +79,20 @@ describe('AdministrativeDivisionService', () => {
       service.resolveAddress(201, 1489, 'INVALID_WARD'),
     ).rejects.toThrow(BadRequestException);
   });
+
+  it('caches GHN master data for 24h without re-fetching', async () => {
+    const freshService = new AdministrativeDivisionService(
+      mockGhn as unknown as ShippingService,
+    );
+    await freshService.findAllProvinces();
+    await freshService.findAllProvinces();
+    await freshService.findDistrictsByProvinceId(201);
+    await freshService.findDistrictsByProvinceId(201);
+    await freshService.findWardsByDistrictId(1489);
+    await freshService.findWardsByDistrictId(1489);
+
+    expect(mockGhn.provinces).toHaveBeenCalledTimes(1);
+    expect(mockGhn.districts).toHaveBeenCalledTimes(1);
+    expect(mockGhn.wards).toHaveBeenCalledTimes(1);
+  });
 });

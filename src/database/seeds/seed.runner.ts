@@ -5,7 +5,12 @@ import { Shop } from '@/modules/shop/entities';
 import { UserAddress } from '@/modules/user-address/entities';
 import { User } from '@/modules/user/entities';
 
-import { SEED_ACCOUNTS, SEED_CATEGORIES, SEED_SHOPS } from './catalog';
+import {
+  DEFAULT_SEED_PASSWORD,
+  SEED_ACCOUNTS,
+  SEED_CATEGORIES,
+  SEED_SHOPS,
+} from './catalog';
 import { runInitialDataSeed, seedBuyerOrders } from './initial-data.seed';
 
 async function run() {
@@ -90,7 +95,7 @@ async function run() {
       return await runInitialDataSeed(manager);
     });
     console.log('Database seeding completed successfully!');
-    console.log('Seeded users:');
+    console.log(`Seeded users (password: ${DEFAULT_SEED_PASSWORD}):`);
     result.users.forEach((user) => {
       console.log(`  - ${user.fullName}: ${user.email}`);
     });

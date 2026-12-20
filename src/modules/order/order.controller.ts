@@ -9,12 +9,13 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 
-import { CurrentUser, Serialize } from '@/common/decorators';
+import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { RequirePermission } from '@/modules/authorization/decorators/permission.decorator';
 import { User } from '@/modules/user/entities';
+import { UserRole } from '@/modules/user/enums';
 
 import { ORDER_PAYMENT_METHOD } from './constants/order.constant';
 import { OrderService } from './order.service';
@@ -26,6 +27,9 @@ import {
   orderSchema,
   type RejectOrderInput,
   rejectOrderSchema,
+  type RevenueAnalyticsQuery,
+  revenueAnalyticsQuerySchema,
+  revenueAnalyticsSchema,
 } from './schemas/order.schema';
 
 @ApiTags('Orders')
@@ -132,5 +136,43 @@ export class OrderController {
     @Body({ schema: rejectOrderSchema }) input: RejectOrderInput,
   ) {
     return this.orderService.reject(user.id, shopId, id, input);
+  }
+
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @Get('admin/orders')
+  @Serialize(orderListSchema)
+  adminList(@Query({ schema: orderListInputSchema }) input: OrderListInput) {
+    return this.orderService.adminList(input);
+  }
+
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @Get('admin/orders/:id')
+  @Serialize(orderSchema)
+  adminDetail(@Param('id', { schema: uuidSchema }) id: string) {
+    return this.orderService.adminDetail(id);
+  }
+
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @Get('admin/analytics/revenue')
+  @Serialize(revenueAnalyticsSchema)
+  adminRevenueAnalytics(
+    @Query({ schema: revenueAnalyticsQuerySchema })
+    query: RevenueAnalyticsQuery,
+  ) {
+    return this.orderService.revenueAnalytics({}, query.days);
+  }
+
+  @RequirePermission(SHOP_PERMISSIONS.ORDER_VIEW)
+  @Get('shops/:shopId/analytics/revenue')
+  @Serialize(revenueAnalyticsSchema)
+  shopRevenueAnalytics(
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Query({ schema: revenueAnalyticsQuerySchema })
+    query: RevenueAnalyticsQuery,
+  ) {
+    return this.orderService.revenueAnalytics({ shopId }, query.days);
   }
 }

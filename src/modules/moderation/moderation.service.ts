@@ -13,6 +13,10 @@ import { Category } from '@/modules/category/entities';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { ProductMedia } from '@/modules/media/entities';
+import {
+  type ProductMediaView,
+  toProductMediaResponse,
+} from '@/modules/media/schemas';
 import { Product } from '@/modules/product/entities';
 import { ProductEvent, ProductStatus } from '@/modules/product/enums';
 import { transitionProduct } from '@/modules/product/machines/product.machine';
@@ -175,7 +179,8 @@ export class ModerationService {
   }
 
   async findOne(id: string): Promise<
-    Omit<ProductView, 'moderation'> & {
+    Omit<ProductView, 'moderation' | 'media'> & {
+      media: ProductMediaView[];
       moderation: { version: number; reason: string | null };
     }
   > {
@@ -190,8 +195,17 @@ export class ModerationService {
       .where('product.id = :id', { id })
       .getOneOrFail();
     const moderation = product.moderation!;
+    const media = (product.media ?? [])
+      .slice()
+      .sort(
+        (a, b) =>
+          a.sortOrder - b.sortOrder ||
+          a.createdAt.getTime() - b.createdAt.getTime(),
+      )
+      .map((link) => toProductMediaResponse(link, this.storage));
     return {
       ...toProductResponse(product, this.storage),
+      media,
       moderation: {
         version: moderation.version,
         reason: moderation.reason,

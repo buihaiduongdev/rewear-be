@@ -1828,3 +1828,16 @@
 - **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `pnpm test:unit` pass 64/64 suites (388/388 unit tests); các bộ kiểm thử tích hợp mục tiêu cho đơn hàng, thanh quyết toán, COD, đánh giá, khiếu nại và vận đơn đều pass.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện luồng xử lý hàng hoàn về đang ghi trùng sự kiện `CANCEL_APPROVED` với luồng người mua hủy và ban đầu đặt hàm map kèm query DB trong helper; đã chỉnh sang sự kiện `RETURN_INSPECTED` và tách pure mapper về tầng schema.
 - **Minh chứng:** PR #133, branch `refactor/trim-order-columns`, commit `ddf503c`.
+
+
+### 2026-12-20 — Bổ sung API vận hành Admin, thống kê doanh thu, fallback GHN và chuẩn hóa seed E2E
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Khép kín các luồng E2E thực tế cho cả 3 vai trò Buyer/Seller/Admin: bổ sung API tra cứu đơn toàn sàn và thống kê doanh thu (Admin/Seller), mở danh mục Admin gồm cả danh mục ẩn, trả đầy đủ ảnh kiểm duyệt sản phẩm đang chờ duyệt, bổ sung fallback GHN sandbox và tài liệu kế hoạch kiểm thử.
+- **Prompt chính:** Rà soát và hoàn thiện các đầu việc phát sinh khi kiểm thử E2E toàn hệ thống: bổ sung endpoint tra cứu đơn hàng toàn sàn và thống kê doanh thu theo 7/14/30 ngày cho Admin và Shop; mở endpoint danh mục Admin trả đủ danh mục active/inactive; bổ sung danh sách ảnh và phí sàn vào chi tiết kiểm duyệt/đơn hàng/đối soát COD/tài chính shop; thêm fallback báo giá cước GHN, endpoint giả lập book đơn khi sandbox lỗi và cache 24h danh mục địa giới hành chính; đồng bộ dữ liệu seed và hoàn thiện tài liệu test plan.
+- **Đầu ra AI được sử dụng:** Bổ sung `GET admin/orders`, `GET admin/orders/:id`, `GET admin/analytics/revenue`, `GET shops/:shopId/analytics/revenue` và `commissionBasisPoints` trong `OrderController`/`OrderService`; thêm `GET categories/admin`; bổ sung mảng `media` trong `ModerationService.findOne`; bổ sung `shopName`/`trackingCode`/`deliveredAt` trong `CodReceiptService` và `subtotal`/`platformFee` trong `ShopFinanceService`; thêm fallback `/v2/shipping-order/fee` và `POST shipments/ghn/simulate-book`; thêm cache in-memory 24h trong `AdministrativeDivisionService`; cập nhật seed (số dư test, sản phẩm 1k, `disputeDeadlineAt` cho đơn `completed`, fallback GHN shop) và hoàn thiện `docs/submission_docs/TEST_PLAN_AND_CASES.MD`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử E2E toàn bộ luồng mua hàng, thanh toán, giao nhận GHN, đối soát COD, khiếu nại và rút tiền để phát hiện từng điểm thiếu sót; quyết định giữ nguyên quy tắc chờ đủ 72h trước khi quyết toán thay vì bỏ qua khi người mua mới bấm xác nhận nhận hàng; rà soát diff và kiểm thử toàn bộ hệ thống.
+- **Cách kiểm chứng:** `pnpm check` pass 100% (Oxlint, Prettier, TypeScript, Nest build); `test/unit` pass 64/64 suites (389/389 unit tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Ban đầu AI đề xuất cho phép quyết toán ngay khi đơn chuyển sang `completed`; sau khi đối chiếu lại thiết kế bảo vệ người mua (vẫn cho mở khiếu nại trong 72h sau xác nhận nhận hàng), đã giữ nguyên quy tắc chờ hết 72h và chỉ bổ sung `disputeDeadlineAt` cho các đơn seed `completed` bị thiếu.
+- **Minh chứng:** Đang cập nhật sau khi mở PR trên nhánh `feat/admin-ops-analytics-and-e2e-fixes`.

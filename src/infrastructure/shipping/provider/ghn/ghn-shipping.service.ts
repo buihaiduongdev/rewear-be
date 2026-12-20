@@ -22,6 +22,7 @@ import {
   clientCodeSchema,
   createSchema,
   detailSchema,
+  feeSchema,
   ghnCreatedShopSchema,
   ghnDistrictSchema,
   ghnProvinceSchema,
@@ -229,19 +230,56 @@ export class GhnShippingService implements IShippingProvider {
     signal: AbortSignal,
   ): Promise<CarrierQuoteResult> {
     const payload = await this.buildPayload(input, signal);
-    const parsed = previewSchema.safeParse(
-      await this.request('/v2/shipping-order/preview', {
+    let rawPreview: { code: number; data: unknown };
+    try {
+      rawPreview = await this.request('/v2/shipping-order/preview', {
         body: payload,
         carrierShopId: input.carrierShopId,
         signal,
-      }),
-    );
+      });
+    } catch (error) {
+      if (error instanceof Error && error.message === 'CARRIER_REJECTED') {
+        return this.quoteByFee(input, payload, signal);
+      }
+      throw error;
+    }
+    const parsed = previewSchema.safeParse(rawPreview);
     if (!parsed.success) throw new Error('CARRIER_UNAVAILABLE');
     return {
       fee: parsed.data.data.total_fee,
       estimatedDeliveryAt: parsed.data.data.expected_delivery_time
         ? new Date(parsed.data.data.expected_delivery_time).toISOString()
         : null,
+    };
+  }
+
+  private async quoteByFee(
+    input: CarrierQuoteInput,
+    payload: Record<string, unknown>,
+    signal: AbortSignal,
+  ): Promise<CarrierQuoteResult> {
+    const parsed = feeSchema.safeParse(
+      await this.request('/v2/shipping-order/fee', {
+        body: {
+          service_type_id: payload.service_type_id,
+          from_district_id: payload.from_district_id,
+          from_ward_code: payload.from_ward_code,
+          to_district_id: payload.to_district_id,
+          to_ward_code: payload.to_ward_code,
+          weight: payload.weight,
+          length: payload.length,
+          width: payload.width,
+          height: payload.height,
+          insurance_value: payload.insurance_value,
+        },
+        carrierShopId: input.carrierShopId,
+        signal,
+      }),
+    );
+    if (!parsed.success) throw new Error('CARRIER_UNAVAILABLE');
+    return {
+      fee: parsed.data.data.total,
+      estimatedDeliveryAt: null,
     };
   }
 

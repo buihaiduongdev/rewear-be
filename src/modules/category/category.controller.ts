@@ -39,6 +39,15 @@ export class CategoryController {
     return this.categoryService.findAll();
   }
 
+  @AuthenticatedAccess()
+  @Get('admin')
+  @ApiBearerAuth()
+  @Roles(UserRole.ADMIN)
+  @Serialize(categoryListSchema)
+  findAllAdmin(): Promise<Category[]> {
+    return this.categoryService.findAllForAdmin();
+  }
+
   @PublicAccess()
   @Get(':id')
   @Serialize(categorySchema)

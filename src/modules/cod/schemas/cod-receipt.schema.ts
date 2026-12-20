@@ -16,6 +16,9 @@ export type RecordCodReceiptInput = z.output<typeof recordCodReceiptSchema>;
 export const codReceiptSummarySchema = z.object({
   orderId: z.uuid(),
   orderCode: z.string(),
+  shopName: z.string().optional(),
+  trackingCode: z.string().nullable().optional(),
+  deliveredAt: dateTimeSchema.nullable().optional(),
   expectedAmount: vndAmountSchema,
   cashReceived: vndAmountSchema,
   feeDeducted: vndAmountSchema,

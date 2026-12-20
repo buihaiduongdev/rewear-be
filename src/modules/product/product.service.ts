@@ -9,6 +9,7 @@ import { paginate, type Paginated, type PaginateQuery } from 'nestjs-paginate';
 import {
   DataSource,
   type FindOptionsWhere,
+  In,
   IsNull,
   Not,
   Repository,
@@ -89,7 +90,11 @@ export class ProductService {
   ): Promise<ProductView> {
     const where: FindOptionsWhere<Product> = { id };
     if (scope === 'public') {
-      where.status = ProductStatus.ACTIVE;
+      where.status = In([
+        ProductStatus.ACTIVE,
+        ProductStatus.HELD,
+        ProductStatus.SOLD,
+      ]);
       where.category = { isActive: true };
       where.shop = { status: ShopStatus.ACTIVE };
     } else if (typeof scope === 'object') {

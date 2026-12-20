@@ -75,6 +75,12 @@ export const previewSchema = z.object({
     expected_delivery_time: date.nullish(),
   }),
 });
+export const feeSchema = z.object({
+  code: z.literal(200),
+  data: z.object({
+    total: z.number().int().nonnegative().max(MAX_VND_AMOUNT),
+  }),
+});
 
 export const ghnResponseSchema = z.object({
   code: z.number(),

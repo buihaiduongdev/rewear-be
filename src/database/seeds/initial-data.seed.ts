@@ -245,7 +245,9 @@ export async function runInitialDataSeed(manager: EntityManager) {
       price:
         status === ProductStatus.DRAFT
           ? null
-          : seedPrices[index % seedPrices.length],
+          : index === 0
+            ? 1_000
+            : seedPrices[index % seedPrices.length],
       shippingPackage:
         status === ProductStatus.DRAFT
           ? null
@@ -463,7 +465,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
       await coinAccountRepo.save(
         coinAccountRepo.create({
           userId: account.id,
-          balance: 50_000,
+          balance: 500_000,
         }),
       );
     }
@@ -471,7 +473,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
       await walletAccountRepo.save(
         walletAccountRepo.create({
           userId: account.id,
-          balance: 300_000,
+          balance: 5_000_000,
         }),
       );
       await walletCreditRepo.save(
@@ -480,7 +482,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
           userId: account.id,
           orderId: null,
           paymentId: null,
-          amount: 300_000,
+          amount: 5_000_000,
           coinAmount: 0,
           reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
         }),
@@ -866,6 +868,9 @@ export async function seedBuyerOrders(
     } else {
       await manager.getRepository(Order).update(order.id, {
         deliveryObservedAt: ts,
+        disputeDeadlineAt: new Date(
+          ts.getTime() + ORDER_POLICY.DISPUTE_WINDOW_MS,
+        ),
       });
       await manager.getRepository(OrderEvent).save({
         orderId: order.id,

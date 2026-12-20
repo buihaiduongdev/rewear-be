@@ -23,10 +23,51 @@ export type OrderPaymentMethod =
 
 export const orderListInputSchema = z.strictObject({
   status: z.enum(ORDER_STATUS).optional(),
+  search: trimmedTextSchema.min(1).max(60).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
   offset: z.coerce.number().int().min(0).max(100000).optional(),
 });
 export type OrderListInput = z.infer<typeof orderListInputSchema>;
+
+export const revenueAnalyticsQuerySchema = z.strictObject({
+  days: z.coerce.number().int().min(7).max(90).default(30),
+});
+export type RevenueAnalyticsQuery = z.infer<typeof revenueAnalyticsQuerySchema>;
+
+export const revenueAnalyticsSchema = z.object({
+  days: z.number().int(),
+  summary: z.object({
+    grossMerchandiseValue: z.number().int().nonnegative(),
+    platformFee: z.number().int().nonnegative(),
+    netSellerRevenue: z.number().int().nonnegative(),
+    totalOrders: z.number().int().nonnegative(),
+    completedOrders: z.number().int().nonnegative(),
+    cancelledOrders: z.number().int().nonnegative(),
+    disputedOrders: z.number().int().nonnegative(),
+  }),
+  daily: z.array(
+    z.object({
+      date: z.string(),
+      gmv: z.number().int().nonnegative(),
+      platformFee: z.number().int().nonnegative(),
+      netRevenue: z.number().int().nonnegative(),
+      orders: z.number().int().nonnegative(),
+    }),
+  ),
+  byPaymentMethod: z.array(
+    z.object({
+      method: z.string(),
+      orders: z.number().int().nonnegative(),
+      gmv: z.number().int().nonnegative(),
+    }),
+  ),
+  byStatus: z.array(
+    z.object({
+      status: z.string(),
+      orders: z.number().int().nonnegative(),
+    }),
+  ),
+});
 
 export const rejectOrderSchema = z.strictObject({
   reason: trimmedTextSchema.min(1).max(1000),
@@ -58,6 +99,7 @@ export const orderSchema = z.object({
   subtotal: z.number().int(),
   shippingFee: z.number().int(),
   total: z.number().int(),
+  commissionBasisPoints: z.number().int().nonnegative().optional(),
   sellerConfirmBy: dateTimeSchema,
   cancelledAt: dateTimeSchema.nullable(),
   cancellationReason: z.enum(ORDER_CANCELLATION_REASON).nullable(),

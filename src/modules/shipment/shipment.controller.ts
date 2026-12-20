@@ -11,6 +11,9 @@ import { acceptOrderSchema } from '@/modules/order/schemas/order.schema';
 import { User } from '@/modules/user/entities';
 
 import {
+  type GhnSimulateBookInput,
+  ghnSimulateBookResultSchema,
+  ghnSimulateBookSchema,
   type GhnWebhookInput,
   ghnWebhookSchema,
   labelViewSchema,
@@ -94,5 +97,15 @@ export class ShipmentController {
   @HttpCode(200)
   webhook(@Body({ schema: ghnWebhookSchema }) input: GhnWebhookInput) {
     return this.shipmentService.webhook(input);
+  }
+
+  @PublicAccess()
+  @Post('shipments/ghn/simulate-book')
+  @HttpCode(200)
+  @Serialize(ghnSimulateBookResultSchema)
+  simulateBook(
+    @Body({ schema: ghnSimulateBookSchema }) input: GhnSimulateBookInput,
+  ) {
+    return this.shipmentService.simulateBook(input);
   }
 }

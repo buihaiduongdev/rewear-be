@@ -30,6 +30,17 @@ export const ghnWebhookSchema = z.object({
 });
 export type GhnWebhookInput = z.infer<typeof ghnWebhookSchema>;
 
+export const ghnSimulateBookSchema = z.strictObject({
+  orderCode: trimmedTextSchema.min(1).max(30),
+});
+export type GhnSimulateBookInput = z.infer<typeof ghnSimulateBookSchema>;
+
+export const ghnSimulateBookResultSchema = z.object({
+  orderCode: z.string(),
+  trackingCode: z.string(),
+  alreadyBooked: z.boolean(),
+});
+
 export const shipmentViewSchema = z.object({
   id: z.uuid(),
   orderId: z.uuid(),
