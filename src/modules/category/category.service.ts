@@ -25,6 +25,12 @@ export class CategoryService {
     });
   }
 
+  findAllForAdmin(): Promise<Category[]> {
+    return this.categoryRepository.find({
+      order: { name: 'ASC' },
+    });
+  }
+
   findOne(id: string): Promise<Category> {
     return this.categoryRepository.findOneByOrFail({
       id,

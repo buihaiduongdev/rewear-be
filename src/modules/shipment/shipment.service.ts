@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
 
@@ -42,6 +47,7 @@ import { PickupLocation } from './entities/pickup-location.entity';
 import { Shipment } from './entities/shipment.entity';
 import {
   buildCarrierQuoteInput,
+  type GhnSimulateBookInput,
   type GhnWebhookInput,
   type ShipmentCreateInput,
   toShipmentResponse,
@@ -279,6 +285,104 @@ export class ShipmentService {
       input.Evidence,
     );
     return { synced: true };
+  }
+
+  async simulateBook(input: GhnSimulateBookInput) {
+    return this.db.transaction(async (manager) => {
+      const order = await manager.findOne(Order, {
+        where: { orderCode: input.orderCode },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) {
+        throw new NotFoundException(`Order ${input.orderCode} not found`);
+      }
+      if (order.status !== ORDER_STATUS.PREPARING) {
+        throw new ConflictException(
+          `Order ${order.orderCode} must be in preparing status (current: ${order.status})`,
+        );
+      }
+
+      const existing = await manager.findOneBy(Shipment, { orderId: order.id });
+      if (existing?.state === SHIPMENT_STATE.BOOKED && existing.orderCode) {
+        return {
+          orderCode: order.orderCode,
+          trackingCode: existing.orderCode,
+          alreadyBooked: true,
+        };
+      }
+
+      const now = new Date();
+      const trackingCode = `SIM-${order.orderCode.replace(/^RW-/, '')}`;
+      if (existing) {
+        existing.state = SHIPMENT_STATE.BOOKED;
+        existing.orderCode = trackingCode;
+        existing.providerStatus = SHIPMENT_STATUS.READY_TO_PICK;
+        existing.providerUpdatedAt = now;
+        existing.reviewReason = null;
+        existing.nextQueryAt = null;
+        existing.carrierFee = existing.carrierFee ?? order.shippingFee;
+        existing.payload = { ...existing.payload, simulated: true };
+        await manager.save(existing);
+      } else {
+        const fallbackParcel = {
+          weightGrams: 500,
+          lengthCm: 20,
+          widthCm: 20,
+          heightCm: 10,
+        };
+        const codAmount =
+          order.paymentMethod === ORDER_PAYMENT_METHOD.COD ? order.total : 0;
+        const row = manager.create(Shipment, {
+          id: randomUUID(),
+          orderId: order.id,
+          state: SHIPMENT_STATE.BOOKED,
+          orderCode: trackingCode,
+          payload: { simulated: true },
+          input: {
+            from: {
+              name: 'Demo Shop',
+              phone: '0900000000',
+              addressLine1: 'Demo Pickup',
+              countryCode: 'VN',
+              provinceId: order.address.provinceId,
+              provinceName: order.address.provinceName,
+              districtId: order.address.districtId,
+              districtName: order.address.districtName,
+              wardCode: order.address.wardCode,
+              wardName: order.address.wardName,
+            },
+            to: {
+              name: order.address.recipientName,
+              phone: order.address.phone,
+              addressLine1: order.address.addressLine1,
+              countryCode: order.address.countryCode,
+              provinceId: order.address.provinceId,
+              provinceName: order.address.provinceName,
+              districtId: order.address.districtId,
+              districtName: order.address.districtName,
+              wardCode: order.address.wardCode,
+              wardName: order.address.wardName,
+            },
+            parcel: fallbackParcel,
+            value: order.subtotal,
+          },
+          quotedParcel: fallbackParcel,
+          codAmount,
+          carrierFee: order.shippingFee,
+          providerStatus: SHIPMENT_STATUS.READY_TO_PICK,
+          providerUpdatedAt: now,
+          nextQueryAt: null,
+          reviewReason: null,
+        });
+        await manager.save(row);
+      }
+
+      return {
+        orderCode: order.orderCode,
+        trackingCode,
+        alreadyBooked: false,
+      };
+    });
   }
 
   async reconcile(id: string) {

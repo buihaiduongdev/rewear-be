@@ -92,6 +92,9 @@ export class CodReceiptService {
         .leftJoin(CodReceipt, 'receipt', 'receipt.orderId = orders.id')
         .select('orders.id', 'orderId')
         .addSelect('orders.orderCode', 'orderCode')
+        .addSelect('orders.shopName', 'shopName')
+        .addSelect('shipment.orderCode', 'trackingCode')
+        .addSelect('orders.deliveryObservedAt', 'deliveredAt')
         .addSelect('shipment.codAmount', 'expectedAmount'),
     )
       .where('orders.paymentMethod = :method', {
@@ -125,6 +128,9 @@ export class CodReceiptService {
         ReceiptTotals & {
           orderId: string;
           orderCode: string;
+          shopName: string;
+          trackingCode: string | null;
+          deliveredAt: Date | null;
           expectedAmount: number;
         }
       >();
@@ -201,6 +207,8 @@ export class CodReceiptService {
       const summary = {
         orderId,
         orderCode: order.orderCode,
+        shopName: order.shopName,
+        deliveredAt: order.deliveryObservedAt,
         expectedAmount: order.total,
         ...current,
       };
@@ -239,7 +247,12 @@ export class CodReceiptService {
         CodReceipt,
         manager.create(CodReceipt, { ...input, orderId, actorId }),
       );
-      return { ...summary, cashReceived, feeDeducted };
+      return {
+        ...summary,
+        trackingCode: shipment.orderCode,
+        cashReceived,
+        feeDeducted,
+      };
     });
   }
 

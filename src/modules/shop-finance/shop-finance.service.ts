@@ -207,29 +207,41 @@ export class ShopFinanceService {
     ];
     const orders = orderIds.length
       ? await manager.find(Order, {
-          select: { id: true, orderCode: true },
+          select: {
+            id: true,
+            orderCode: true,
+            subtotal: true,
+            commissionBasisPoints: true,
+          },
           where: { shopId, id: In(orderIds) },
         })
       : [];
-    const orderCodes = new Map(
-      orders.map(({ id, orderCode }) => [id, orderCode]),
-    );
+    const orderById = new Map(orders.map((order) => [order.id, order]));
     return {
       refunds: refunds.map((refund) => ({
         ...refund,
-        orderCode: orderCodes.get(refund.orderId) ?? null,
+        orderCode: orderById.get(refund.orderId)?.orderCode ?? null,
       })),
-      settlements: settlements.map(({ id, orderId, amount, createdAt }) => ({
-        id,
-        orderId,
-        orderCode: orderCodes.get(orderId) ?? null,
-        amount,
-        createdAt,
-      })),
+      settlements: settlements.map(({ id, orderId, amount, createdAt }) => {
+        const order = orderById.get(orderId);
+        const subtotal = order ? order.subtotal : null;
+        const platformFee = order
+          ? Math.round((order.subtotal * order.commissionBasisPoints) / 10_000)
+          : null;
+        return {
+          id,
+          orderId,
+          orderCode: order?.orderCode ?? null,
+          subtotal,
+          platformFee,
+          amount,
+          createdAt,
+        };
+      }),
       entries: entries.map(({ id, orderId, type, amount, createdAt }) => ({
         id,
         orderId,
-        orderCode: orderCodes.get(orderId) ?? null,
+        orderCode: orderById.get(orderId)?.orderCode ?? null,
         type,
         amount,
         createdAt,

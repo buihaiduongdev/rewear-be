@@ -13,6 +13,11 @@ import { Shop } from '@/modules/shop/entities';
 import { SEED_SHOPS } from './catalog';
 
 const DEFAULT_GHN_BASE_URL = 'https://dev-online-gateway.ghn.vn';
+const FALLBACK_SEED_GHN_SHOP_IDS: Record<string, number> = {
+  'Second Story': 242676,
+  'The Vintage Edit': 242502,
+  'Little Wardrobe': 242612,
+};
 
 function normalizeText(value: string) {
   return value.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -78,8 +83,18 @@ async function connectSeedGhnShops() {
     '',
   );
 
-  const ghnShops = await fetchOwnedGhnShops(baseUrl, token);
-  if (ghnShops.length === 0) {
+  let ghnShops: GhnShopRecord[] = [];
+  let ghnFetchError: unknown = null;
+  try {
+    ghnShops = await fetchOwnedGhnShops(baseUrl, token);
+  } catch (error: unknown) {
+    ghnFetchError = error;
+    console.warn(
+      '[warn] GHN /v2/shop/all unavailable, using cached seed GHN shop IDs:',
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+  if (ghnShops.length === 0 && !ghnFetchError) {
     throw new Error('No active GHN shops found for the configured GHN_TOKEN');
   }
 
@@ -121,23 +136,32 @@ async function connectSeedGhnShops() {
             matchesSeedShop(item, shop.name, location),
         ) ?? ghnShops.find((item) => !usedGhnIds.has(item._id));
 
-      if (!candidate) {
+      const fallbackShopId = ghnFetchError
+        ? FALLBACK_SEED_GHN_SHOP_IDS[shop.name]
+        : undefined;
+
+      if (!candidate && !fallbackShopId) {
         console.warn(
           `[warn] ${shop.name}: no unused active GHN shopId left on this token`,
         );
         continue;
       }
 
+      const resolvedShopId = candidate?._id ?? fallbackShopId!;
+      const resolvedLabel = candidate
+        ? candidate.name
+        : 'cached sandbox shopId';
+
       if (location.ghnShopId) {
         usedGhnIds.delete(location.ghnShopId);
       }
-      location.ghnShopId = candidate._id;
+      location.ghnShopId = resolvedShopId;
       location.ghnSyncStatus = 'CONNECTED';
       await pickupRepo.save(location);
-      usedGhnIds.add(candidate._id);
+      usedGhnIds.add(resolvedShopId);
       updatedCount += 1;
       console.log(
-        `[connected] ${shop.name} -> ghnShopId=${candidate._id} (${candidate.name})`,
+        `[connected] ${shop.name} -> ghnShopId=${resolvedShopId} (${resolvedLabel})`,
       );
     }
 

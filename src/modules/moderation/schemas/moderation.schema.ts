@@ -1,6 +1,7 @@
 import z from 'zod';
 
 import { trimmedTextSchema } from '@/common/schemas/request.schema';
+import { mediaListSchema } from '@/modules/media/schemas';
 import { ProductCondition } from '@/modules/product/enums';
 import { productSchema } from '@/modules/product/schemas';
 
@@ -33,6 +34,7 @@ export const productModerationSchema = z.object({
   reason: z.string().nullable(),
 });
 export const productReviewDetailSchema = productSchema.extend({
+  media: mediaListSchema,
   moderation: productModerationSchema.omit({ productId: true }),
 });
 
