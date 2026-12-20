@@ -27,6 +27,7 @@
     "test:payment:core": "node --test test/payment-*.node.test.mjs",
     "test:integration": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPatterns=test/integration --runInBand",
     "test:e2e": "node --experimental-vm-modules node_modules/jest/bin/jest.js --testPathPatterns=test/e2e --runInBand",
+    "test:load": "k6 run test/k6/smoke-load.js",
     "test:watch": "node --experimental-vm-modules node_modules/jest/bin/jest.js --watch",
     "test:cov": "node --experimental-vm-modules node_modules/jest/bin/jest.js --coverage",
     "test:debug": "node --experimental-vm-modules --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/jest/bin/jest.js --runInBand",
