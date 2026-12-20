@@ -161,9 +161,9 @@ Hệ thống áp dụng chiến lược kiểm thử đa tầng (Test Pyramid) k
 | Mã KPI | Tiêu chí kiểm chứng | Trạng thái hiện tại | Ghi chú hành động còn lại trước 04/01/2027 |
 | --- | --- | --- | --- |
 | **KPI-01** | Giữ hàng nguyên tử 10 phút chống race condition | **Đạt** (xác minh bằng `commerce-flow.spec.ts` & `rewear-commerce-flow.spec.ts`) | Đính kèm ảnh log chạy test vào báo cáo cuối |
-| **KPI-02** | Hiệu năng API (≤ 200ms P95) & FCP (≤ 1.5s) | **Đang hoàn thiện** | Chạy đo Lighthouse & k6 trên môi trường Staging công khai |
+| **KPI-02** | Hiệu năng API (≤ 200ms P95) & FCP (≤ 1.5s) | **Đạt** (k6 Staging P95 `143.98ms` / Local `29.75ms`, 0% lỗi; Lighthouse FCP `1.4s` Staging / `1.1s` Local) | Đã lưu báo cáo, bảng điểm & log gốc tại `quality_reports/PERFORMANCE_REPORT.MD` |
 | **KPI-03** | Toàn vẹn thanh toán, Escrow 72h, hoàn tiền ví | **Đạt** (100% pass ở `payment`, `cod`, `order-settlement`, `dispute-refunds`) | Chạy lại 1 lượt demo công khai để chụp minh chứng |
-| **KPI-04** | 0 lỗi lint/typecheck, 0 lộ secret, 100% CI pass, coverage ≥ 70% | **Đạt phần CI/Lint/Security** (`GitGuardian` + `CI` 100% xanh) | Xuất báo cáo Jest Coverage (`--coverage`) lưu vào `quality_reports/` |
+| **KPI-04** | 0 lỗi lint/typecheck, 0 lộ secret, 100% CI pass, coverage ≥ 70% | **Đạt** (`GitGuardian` + `CI` 100% xanh; `103/103` Jest suites (`581/581` tests) đạt **85.94%** Lines, **85.63%** Statements, **78.39%** Functions, **70.81%** Branches) | Đã xuất báo cáo thật tại `quality_reports/coverage_report.json` |
 | **KPI-05** | Thực nghiệm người dùng thật (≥ 10 người, SUS ≥ 80) | **Chưa thực hiện** | Thực hiện UAT và hoàn thiện `UAT_USABILITY_REPORT.MD` |
 
 ---
@@ -183,7 +183,7 @@ Trong quá trình kiểm thử tích hợp, kiểm thử E2E và rà soát trên
 | **DEF-07** | Medium | FE / Orders | Danh sách đơn hàng Buyer lỗi khi trang yêu cầu giới hạn sát ngưỡng 100 (`limit + 1` vượt max 100 của BE) | Giới hạn `limit` tối đa nhỏ hơn 100 để truy vấn `limit + 1` kiểm tra trang tiếp theo luôn hợp lệ | FE (`3afab84`) | Đã sửa & Verify |
 | **DEF-08** | Medium | FE / Seller Orders | Đơn hàng trạng thái `returns` không hiển thị trong bộ lọc đơn của Seller | Bổ sung `returns` vào nhóm lọc `SELLER_ORDER_FILTER_GROUPS` | FE PR #89 (`26ceaa9`) | Đã sửa & Verify |
 | **DEF-09** | Low | FE / Dispute Forms | Các form khiếu nại bên Admin & Buyer chỉ hiển thị lỗi validation sau khi bấm Submit | Chuyển cả 4 form khiếu nại sang `mode: 'onTouched'` để báo lỗi sớm ngay khi rời trường nhập liệu | FE PR #93 (`e47fead`) | Đã sửa & Verify |
-| **DEF-10** | Low | FE / Workspace Header | Góc phải header của Seller không hiện tên tài khoản trong khi Admin có hiện | `SellerWorkspaceLayout` đọc nhầm `session.user.name` (`undefined`) thay vì `session.user.fullName`; đã đồng bộ qua `WorkspaceShell` dùng chung | FE (`refactor/unify-admin-with-seller-ui`) | Đã sửa (chờ PR) |
+| **DEF-10** | Low | FE / Workspace Header | Góc phải header của Seller không hiện tên tài khoản trong khi Admin có hiện | `SellerWorkspaceLayout` đọc nhầm `session.user.name` (`undefined`) thay vì `session.user.fullName`; đã đồng bộ qua `WorkspaceShell` dùng chung | FE PR #95 | Đã sửa & Verify |
 
 ---
 

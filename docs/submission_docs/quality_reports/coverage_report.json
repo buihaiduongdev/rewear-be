@@ -1,0 +1,40 @@
+{
+  "generatedAt": "2026-12-20T20:50:52+07:00",
+  "command": "DB_SSL=false REDIS_PORT=6377 DB_NAME=rewear_test pnpm test:cov --runInBand",
+  "suitesPassed": 103,
+  "suitesTotal": 103,
+  "testsPassed": 581,
+  "testsTotal": 581,
+  "total": {
+    "lines": {
+      "total": 8303,
+      "covered": 7136,
+      "skipped": 0,
+      "pct": 85.94
+    },
+    "statements": {
+      "total": 9033,
+      "covered": 7735,
+      "skipped": 0,
+      "pct": 85.63
+    },
+    "functions": {
+      "total": 1472,
+      "covered": 1154,
+      "skipped": 0,
+      "pct": 78.39
+    },
+    "branches": {
+      "total": 4917,
+      "covered": 3482,
+      "skipped": 0,
+      "pct": 70.81
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  }
+}
