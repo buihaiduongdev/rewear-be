@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 
+import { UserFactory } from '@/database/factories/user.factory';
 import { runInitialDataSeed } from '@/database/seeds/initial-data.seed';
 import { AuthorizationService } from '@/modules/authorization/authorization.service';
 import { ShopMemberRoleAssignment } from '@/modules/authorization/entities/shop-member-role-assignment.entity';
@@ -14,6 +15,7 @@ import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopInvitation } from '@/modules/shop/entities/shop-invitation.entity';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { ShopService } from '@/modules/shop/shop.service';
+import { User } from '@/modules/user/entities';
 
 import { createTestDatabase } from '../support/database';
 import type { TestDatabase } from '../support/database';
@@ -28,6 +30,12 @@ describe('Shop permissions', () => {
     seed = await db.transaction(runInitialDataSeed);
   });
   afterAll(async () => database?.destroy());
+
+  const createTestUser = (tag: string) =>
+    new UserFactory(db.getRepository(User)).create({
+      email: `${tag}-${Date.now()}@test.rewear.test`,
+      fullName: tag,
+    });
 
   it('combines assigned role permissions, isolates shops and applies revocation immediately', async () => {
     const shop = seed.shops[0];
@@ -103,7 +111,7 @@ describe('Shop permissions', () => {
   it('invites registered staff with roles, requires acceptance and allows leaving', async () => {
     const shop = seed.shops[0];
     const owner = seed.users[2];
-    const staff = seed.users[5];
+    const staff = await createTestUser('rbac-invite-staff');
     const roles = new ShopRoleService(db);
     const invitations = new ShopService(
       db.getRepository(Shop),
@@ -134,7 +142,7 @@ describe('Shop permissions', () => {
         .findOneBy({ shopId: shop.id, userId: staff.id }),
     ).toBeNull();
     await expect(
-      invitations.accept(seed.users[6].id, invitation.id),
+      invitations.accept(seed.users[0].id, invitation.id),
     ).rejects.toMatchObject({ name: 'EntityNotFoundError' });
     const member = await invitations.accept(staff.id, invitation.id);
     expect(
@@ -223,7 +231,7 @@ describe('Shop permissions', () => {
 
   it('rejects expired, revoked and cross-shop invitations', async () => {
     const shop = seed.shops[0];
-    const staff = seed.users[6];
+    const staff = await createTestUser('rbac-expired-staff');
     const invitations = new ShopService(
       db.getRepository(Shop),
       db.getRepository(ShopMember),
@@ -275,7 +283,7 @@ describe('Shop permissions', () => {
   });
   it('rejects an invitation if a selected role no longer exists', async () => {
     const shop = seed.shops[0];
-    const invitee = seed.users[6];
+    const invitee = await createTestUser('rbac-missing-role');
     const roles = new ShopRoleService(db);
     const invitations = new ShopService(
       db.getRepository(Shop),
