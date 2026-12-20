@@ -1952,4 +1952,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu từng tệp, xác nhận không ảnh hưởng mã nguồn và tài liệu nộp, chuyển bản sao vào `local_docs/archive/` trước khi xóa khỏi Git.
 - **Cách kiểm chứng:** Đã quét tham chiếu toàn repo và kiểm tra `git diff --check`.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** Branch `docs/archive-stale-notes`.
+- **Minh chứng:** PR #140, branch `docs/archive-stale-notes`.
