@@ -154,7 +154,8 @@ Hệ thống áp dụng chiến lược kiểm thử đa tầng (Test Pyramid) k
 | Repository | Nhánh / Commit | Workflow CI | Linter & Typecheck | Kết quả bộ Test | Trạng thái CI |
 | --- | --- | --- | --- | --- | --- |
 | **`rewear-be`** | `main` (`855b7b3`) | `.github/workflows/ci.yml` (`verify`) | `oxlint` 0 lỗi, `prettier` pass, `tsc` 0 lỗi, `nest build` pass | **108** files (64 unit + 5 node + 27 integration + 12 e2e) — **580/580 tests PASS** | **SUCCESS** |
-| **`rewear-fe`** | `main` (`586a708`) | `.github/workflows/ci.yml` (`FE checks`) | `tsc --noEmit` 0 lỗi, `eslint` 0 lỗi | **45/45** Vitest suites (**270/270 tests PASS**) + **6** Cypress specs | **SUCCESS** |
+| **`rewear-fe`** | `main` (`586a708`) | `.github/workflows/ci.yml` (`FE checks`) | `tsc --noEmit` 0 lỗi, `eslint` 0 lỗi | **45/45** Vitest suites (**270/270 tests PASS**) | **SUCCESS** |
+| **`rewear-fe` (Local E2E)** | `docs/cleanup-stale-notes` | Local (`cypress run --browser electron`) | `test:e2e:typecheck` 0 lỗi | **6/6** Cypress specs (**9/9 tests PASS** với BE seed local) | **PASS (Local)** |
 
 ### 6.2. Đối chiếu tiến độ đạt 5 KPI cam kết (`COMMITMENT_STEP3.MD`)
 
