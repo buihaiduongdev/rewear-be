@@ -1941,3 +1941,15 @@
 - **Cách kiểm chứng:** `pnpm check` (Oxlint, Prettier, TypeScript, Nest build) đạt 0 lỗi; `pnpm test:unit` đạt 64/64 suites (389/389 tests); `git diff --check` không có lỗi định dạng.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi đối chiếu trực tiếp với danh sách entity, sơ đồ `.puml` và kết quả kiểm thử trên `main`.
 - **Minh chứng:** PR #137, branch `docs/srs-sdd-and-quality`.
+
+### 2026-12-20 — Dọn các tài liệu nháp và backlog cũ khỏi kho lưu trữ trước khi bàn giao
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Lưu trữ cục bộ và gỡ khỏi repository 6 tài liệu nháp/backlog phát triển cũ không còn sử dụng trong giai đoạn bàn giao.
+- **Prompt chính:** Kiểm tra tham chiếu và chuyển 6 tài liệu nháp cũ sang thư mục lưu trữ cục bộ, mở PR dọn sạch thư mục tài liệu.
+- **Đầu ra AI được sử dụng:** Gỡ 6 tệp ghi chú/backlog cũ khỏi nhánh chính sau khi kiểm tra tham chiếu.
+- **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu từng tệp, xác nhận không ảnh hưởng mã nguồn và tài liệu nộp, chuyển bản sao vào `local_docs/archive/` trước khi xóa khỏi Git.
+- **Cách kiểm chứng:** Đã quét tham chiếu toàn repo và kiểm tra `git diff --check`.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** Branch `docs/archive-stale-notes`.
