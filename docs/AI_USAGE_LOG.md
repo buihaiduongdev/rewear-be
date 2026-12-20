@@ -1952,4 +1952,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Phát hiện 2 tài khoản dư thừa trong log seed, xác nhận phạm vi ảnh hưởng tới `seedShopRatings` và kiểm thử tích hợp trước khi chốt sửa.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi; `DB_NAME=rewear_test pnpm test:seed` pass 1/1 suite.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi chạy kiểm thử tích hợp seed trực tiếp trên PostgreSQL.
-- **Minh chứng:** Branch `refactor/trim-unused-seed-sellers`.
+- **Minh chứng:** PR #139, branch `refactor/trim-unused-seed-sellers`.
