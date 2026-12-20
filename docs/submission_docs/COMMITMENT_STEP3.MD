@@ -1,12 +1,12 @@
 # BẢN CAM KẾT SẢN PHẨM CUỐI CÙNG VÀ BỘ CHỈ SỐ ĐÁNH GIÁ
 
-- \*\*Tên đề tài chính thức:\*\* **Xây dựng Hệ thống Website bán quần áo đã qua sử dụng** (\*\*Re.wear\*\*)
+- **Tên đề tài chính thức:** **Xây dựng Hệ thống Website bán quần áo đã qua sử dụng** (**Re.wear**)
 
 - **Khoa:** Công nghệ Thông tin
 
 - **Khóa đào tạo:** 2023 – 2027
 
-- \*\*Giảng viên hướng dẫn:\*\* **ThS. Nguyễn Minh Đạo**
+- **Giảng viên hướng dẫn:** **ThS. Nguyễn Minh Đạo**
 
 - **Nhóm sinh viên thực hiện:**
 
