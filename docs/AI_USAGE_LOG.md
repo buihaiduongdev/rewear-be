@@ -1928,4 +1928,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu log CloudTrail/GitHub Actions, xác minh cấu hình IAM thực tế trên AWS và kiểm chứng triển khai đầy đủ lên EC2 kèm đồng bộ schema và seed dữ liệu staging.
 - **Cách kiểm chứng:** Workflow `deploy.yml` (run `50613179384`) chạy thành công 100% trong 1 phút 40 giây; API Swagger tại `http://13.212.149.134/api/docs-json` trả về `200 OK` sau khi đồng bộ schema và seed dữ liệu mẫu.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi kiểm chứng trực tiếp qua CloudTrail và chạy thật pipeline trên GitHub Actions.
-- **Minh chứng:** Branch `fix/cd-arm64-runner`, run `50613179384`.
+- **Minh chứng:** PR #138, branch `fix/cd-arm64-runner`, run `50613179384`.
