@@ -2003,4 +2003,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử từng luồng thực tế trên giao diện, góp ý tinh gọn bố cục 2 cột cho khối tranh chấp, gộp khối giao hàng và bằng chứng giao hàng, đồng bộ nhãn trạng thái vận chuyển và chốt chính sách ghi nợ phí ship chiều về vào sổ cái payout thay vì thay đổi schema DB.
 - **Cách kiểm chứng:** Backend `pnpm check` đạt 0 lỗi, `pnpm test:unit` pass 64/64 suites (389/389 tests), 5 bộ integration tài chính & tranh chấp (`dispute-adjudication`, `dispute-returns`, `dispute-refunds`, `shop-payouts`, `wallet-payout-accounting`) pass 5/5 suites (26/26 tests); Frontend `pnpm check` đạt 0 lỗi và Vitest pass 45/45 suites (266/266 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện nhãn quyết định ban đầu vẫn hiển thị `Admin ruling` khi Seller tự chấp nhận, tooltip bị cắt cạnh trái và nút giả lập không nên hiện ở màn hình Buyer; đã điều chỉnh lại trước khi mở PR.
-- **Minh chứng:** Branch `feat/dispute-self-resolve` (BE & FE).
+- **Minh chứng:** PR #143 (BE), PR #99 (FE), branch `feat/dispute-self-resolve`.
