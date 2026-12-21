@@ -1990,4 +1990,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử từng màn hình trước và sau khi sửa (đối chiếu cả trường hợp revert `QueryProvider`), rà soát từng chi tiết UI (vị trí khung tranh chấp, bỏ bo tròn lệch phong cách, chuyển tooltip lên badge dùng chung) và quyết định tách riêng phần tinh gọn luồng tranh chấp sang PR sau.
 - **Cách kiểm chứng:** Backend `pnpm check` đạt 0 lỗi, `pnpm test:unit` pass 64/64 suites (389/389 tests), 5 bộ integration liên quan pass 100%; Frontend `pnpm check` đạt 0 lỗi và Vitest pass 45/45 suites (266/266 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện khung Delivery truyền nhầm trạng thái đơn (`In dispute`) và khung phán quyết dùng bo tròn `rounded-lg` lệch thiết kế; đã điều chỉnh lại trước khi mở PR.
-- **Minh chứng:** PR #PENDING, branch `fix/order-cancel-ghn-and-demo-catalog`.
+- **Minh chứng:** PR #142, branch `fix/order-cancel-ghn-and-demo-catalog`.
