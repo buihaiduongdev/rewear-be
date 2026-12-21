@@ -14,6 +14,7 @@ import {
   type GhnSimulateBookInput,
   ghnSimulateBookResultSchema,
   ghnSimulateBookSchema,
+  ghnSimulateSettleResultSchema,
   type GhnWebhookInput,
   ghnWebhookSchema,
   labelViewSchema,
@@ -107,5 +108,16 @@ export class ShipmentController {
     @Body({ schema: ghnSimulateBookSchema }) input: GhnSimulateBookInput,
   ) {
     return this.shipmentService.simulateBook(input);
+  }
+
+  @PublicAccess()
+  @Post('shipments/ghn/simulate-settle')
+  @HttpCode(200)
+  @Serialize(ghnSimulateSettleResultSchema)
+  simulateSettle(
+    @Body({ schema: ghnSimulateBookSchema }) input: GhnSimulateBookInput,
+  ) {
+    // Fast-forward 72h protection window and settle order for demo
+    return this.shipmentService.simulateSettle(input);
   }
 }
