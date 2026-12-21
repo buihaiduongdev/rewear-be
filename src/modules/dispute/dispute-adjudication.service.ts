@@ -514,7 +514,7 @@ export class DisputeAdjudicationService {
         },
       });
 
-      await this.applyFinalOutcome(manager, decision, issue, row, now, true);
+      await this.applyFinalOutcome(manager, decision, issue, row, now);
       return decision;
     });
   }
