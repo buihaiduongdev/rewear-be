@@ -111,9 +111,9 @@ export class CodController {
   cancel(
     @CurrentUser() user: User,
     @Param('id', { schema: uuidSchema }) id: string,
-    @Body({ schema: cancelCodSchema }) _input: CancelCodInput,
+    @Body({ schema: cancelCodSchema }) input: CancelCodInput,
   ) {
-    return this.orderService.cancelCodPending(user.id, id);
+    return this.orderService.cancelCodPending(user.id, id, input.reason);
   }
 
   @AuthenticatedAccess()

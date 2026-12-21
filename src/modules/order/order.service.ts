@@ -401,15 +401,17 @@ export class OrderService {
     return expired;
   }
 
-  async cancelCodPending(buyerId: string, id: string) {
-    return this.cancelBuyerOrder(buyerId, id, ORDER_PAYMENT_METHOD.COD);
+  async cancelCodPending(buyerId: string, id: string, reason?: string) {
+    return this.cancelBuyerOrder(buyerId, id, ORDER_PAYMENT_METHOD.COD, reason);
   }
 
   async cancelBuyerOrder(
     buyerId: string,
     id: string,
     paymentMethod: Order['paymentMethod'],
+    reason?: string,
   ) {
+    const cancelReason = reason?.trim() || undefined;
     const order = await this.db.transaction(async (manager) => {
       const order = await manager.findOneOrFail(Order, {
         where: { id, buyerId, paymentMethod },
@@ -427,7 +429,7 @@ export class OrderService {
             ? ORDER_CANCELLATION_REASON.SELLER_CONFIRM_TIMEOUT
             : ORDER_CANCELLATION_REASON.BUYER_CANCELLED,
           expired ? null : buyerId,
-          expired ? null : 'Buyer changed their mind',
+          expired ? null : (cancelReason ?? 'Buyer changed their mind'),
         );
         return order;
       }
@@ -445,7 +447,7 @@ export class OrderService {
       }
       if (!shipment) {
         order.cancelState = ORDER_CANCEL_STATE.APPROVED;
-        await this.cancelBeforePickup(manager, order, now);
+        await this.cancelBeforePickup(manager, order, now, cancelReason);
         return order;
       }
       if (order.cancelState === ORDER_CANCEL_STATE.APPROVED) return order;
@@ -460,7 +462,7 @@ export class OrderService {
         order,
         action: ORDER_EVENT_ACTION.CANCEL_REQUESTED,
         actorId: buyerId,
-        reason: 'Buyer requested pre-handover cancellation',
+        reason: cancelReason ?? 'Buyer requested pre-handover cancellation',
         now,
       });
       return order;
@@ -468,7 +470,12 @@ export class OrderService {
     return this.detail(this.db.manager, order);
   }
 
-  async cancelBeforePickup(manager: EntityManager, order: Order, now: Date) {
+  async cancelBeforePickup(
+    manager: EntityManager,
+    order: Order,
+    now: Date,
+    reason?: string,
+  ) {
     const canCancel =
       order.status === ORDER_STATUS.PREPARING &&
       order.cancelState === ORDER_CANCEL_STATE.APPROVED;
@@ -482,7 +489,7 @@ export class OrderService {
       now,
       ORDER_CANCELLATION_REASON.BUYER_CANCEL_APPROVED,
       null,
-      'Cancelled before carrier pickup',
+      reason ?? 'Cancelled before carrier pickup',
     );
     order.cancelState = ORDER_CANCEL_STATE.CLOSED;
     await manager.save(order);
