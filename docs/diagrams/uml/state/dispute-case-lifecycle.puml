@@ -22,6 +22,8 @@ state "Kết thúc không hoàn\nRESOLVED_NO_REFUND" as Rejected
 state Finish <<choice>>
 [*] --> Active : Gửi hồ sơ hợp lệ
 Active -down-> Await : Quản trị viên ra quyết định
+Active -left-> Rejected : Người mua rút trước quyết định
+Active -right-> Execute : Cửa hàng chấp nhận hoàn toàn bộ món
 Await -right-> Review : Một bên xin xét lại trong hạn
 Await -down-> Finish : Hết hạn và không có yêu cầu xét lại
 Review --> Finish : Quản trị viên chốt kết quả xét lại

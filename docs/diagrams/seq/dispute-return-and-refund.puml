@@ -18,19 +18,33 @@ database "PostgreSQL" as D
 B -> C : Gửi vấn đề theo món và bằng chứng
 C -> D : Kiểm tra hạn, tạo hồ sơ
 S -> C : Gửi phản hồi
-A -> C : Ra quyết định
-C -> D : Lưu quyết định và hạn xét lại
-opt Có yêu cầu xét lại hợp lệ
-  A -> C : Xử lý yêu cầu, ghi quyết định cuối
-end
-alt Hoàn trực tiếp
-  C -> D : Ghi tiền và xu hoàn theo món
-else Trả hàng trước khi hoàn
-  A -> C : Tạo hoặc gắn mã vận đơn trả
-  B -> C : Ghi bàn giao hàng trả
-  S -> C : Xác nhận nhận hàng trả
-  C -> D : Thực thi khoản hoàn khi đủ điều kiện
-else Bác yêu cầu
-  C -> D : Ghi kết quả, đóng hồ sơ khi có hiệu lực
+alt Người mua rút trước quyết định
+  B -> C : Rút khiếu nại
+  C -> D : Ghi kết thúc không hoàn
+else Tiếp tục xử lý khiếu nại
+  alt Cửa hàng chấp nhận
+    S -> C : Chấp nhận hoàn toàn bộ món, chọn có trả hàng
+    C -> D : Ghi quyết định có hiệu lực ngay
+  else Quản trị viên xử lý
+    A -> C : Ra quyết định
+    C -> D : Lưu quyết định và hạn xét lại
+    opt Có yêu cầu xét lại hợp lệ
+      A -> C : Ghi quyết định cuối
+    end
+  end
+  alt Hoàn trực tiếp
+    C -> D : Ghi tiền và xu hoàn theo món
+  else Trả hàng trước khi hoàn
+    alt Cửa hàng chấp nhận
+      C -> D : Sinh mã trả nội bộ RET-…
+    else Quản trị viên yêu cầu trả
+      A -> C : Tạo hoặc gắn mã vận đơn trả
+    end
+    B -> C : Ghi bàn giao hàng trả
+    S -> C : Xác nhận nhận hàng trả nếu đủ điều kiện
+    C -> D : Thực thi khoản hoàn khi có căn cứ nhận
+  else Bác yêu cầu
+    C -> D : Ghi kết quả, đóng hồ sơ khi có hiệu lực
+  end
 end
 @enduml

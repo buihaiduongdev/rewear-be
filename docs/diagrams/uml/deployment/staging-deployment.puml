@@ -1,0 +1,40 @@
+@startuml
+title Sơ đồ triển khai Re.wear trên staging
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam ArrowColor #526880
+skinparam nodesep 26
+skinparam ranksep 30
+
+actor "Người dùng" as User
+node "Trình duyệt" as Browser
+cloud "Vercel" {
+  artifact "Frontend Next.js" as FE
+}
+cloud "AWS" {
+  node "EC2 staging" {
+    component "Backend NestJS" as API
+    database "PostgreSQL" as DB
+    queue "Redis / BullMQ" as Queue
+  }
+}
+cloud "Dịch vụ ngoài" {
+  artifact "Cloudflare R2" as R2
+  artifact "payOS" as Pay
+  artifact "GHN Staging" as GHN
+  artifact "Gemini API" as AI
+  R2 -[hidden]down-> Pay
+  GHN -[hidden]down-> AI
+}
+
+User --> Browser
+Browser --> FE : HTTPS
+Browser --> API : REST qua HTTPS
+API --> DB : Dữ liệu giao dịch
+API --> Queue : Tác vụ nền
+API --> R2 : Lưu tệp
+API --> Pay : Thanh toán
+API --> GHN : Cước và vận đơn
+API --> AI : Gợi ý mô tả
+@enduml

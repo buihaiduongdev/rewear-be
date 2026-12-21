@@ -17,20 +17,32 @@ start
 :<b>Người mua</b> gửi hồ sơ theo món trong hạn;
 :<b>Re.wear</b> kiểm tra quyền, hạn và bằng chứng;
 :<b>Cửa hàng</b> có 1 ngày làm việc để phản hồi;
-:<b>Quản trị viên</b> xem xét và ghi quyết định;
-if (Có yêu cầu xét lại đúng hạn?) then (Có)
-  :<b>Quản trị viên</b> xử lý yêu cầu xét lại;
-else (Không)
-  :<b>Re.wear</b> chờ hết hạn xét lại;
+if (Người mua rút trước quyết định?) then (Có)
+  :Đóng khiếu nại theo món, không hoàn;
+  stop
+endif
+if (Cửa hàng chấp nhận toàn bộ?) then (Có)
+  :Ghi ngay quyết định hoàn toàn bộ món;
+else (Chuyển quản trị viên)
+  :<b>Quản trị viên</b> xem xét và ghi quyết định;
+  if (Có yêu cầu xét lại đúng hạn?) then (Có)
+    :<b>Quản trị viên</b> xử lý yêu cầu xét lại;
+  else (Không)
+    :<b>Re.wear</b> chờ hết hạn xét lại;
+  endif
 endif
 if (Quyết định cuối có hoàn?) then (Có)
   if (Yêu cầu trả hàng?) then (Có)
-    :Cấp hoặc gắn vận đơn trả;
+    if (Quyết định của cửa hàng?) then (Có)
+      :Re.wear sinh mã trả nội bộ RET-…;
+    else (Quyết định quản trị)
+      :Quản trị viên tạo hoặc gắn mã vận đơn;
+    endif
     if (Hết hạn 5 ngày mà chưa bàn giao?) then (Có)
       :Đóng hồ sơ, không phát sinh khoản hoàn;
       stop
     endif
-    :Ghi nhận bàn giao và chờ xác nhận nhận hàng trả;
+    :Ghi nhận bàn giao và chờ đủ căn cứ nhận hàng trả;
   endif
   :Khi đủ điều kiện, ghi tiền hoàn vào ví\nvà hoàn xu tương ứng;
 else (Không)
