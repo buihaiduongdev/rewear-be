@@ -1977,4 +1977,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử thực tế trên luồng PayOS, Ví, COD và giỏ hàng; phát hiện các lỗi lệch múi giờ, chặn giới hạn 5 đơn do seed và dòng cộng tiền trống trên ví; chốt quy ước bộ tài khoản `@demo.dev` và kiểm chứng toàn bộ bộ kiểm thử trước khi mở PR.
 - **Cách kiểm chứng:** Chạy `pnpm check` đạt 0 lỗi; `pnpm test:unit` pass 64/64 suites (389/389 tests); các bộ integration liên quan (`seed`, `payment`, `wallet-checkout`, `cod`, `commerce-flow`) pass 5/5 suites (43/43 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện bộ đếm đơn đang xử lý cũ tính luôn đơn `DISPUTE`/`RETURNS` gây chặn mua hàng sau seed và lỗi múi giờ local macOS làm lệch 7 tiếng; đã sửa triệt để và kiểm chứng lại.
-- **Minh chứng:** PR #PENDING, branch `fix/payment-checkout-wallet-demo-seed`.
+- **Minh chứng:** PR #141, branch `fix/payment-checkout-wallet-demo-seed`.
