@@ -146,6 +146,7 @@ export class DisputeReturnService {
     decision: DisputeDecision,
     issue: DisputeIssue,
     disputeCase: DisputeCase,
+    autoIssueLabel = false,
   ) {
     if (decision.finalOutcome !== DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN) {
       throw new ConflictException('Decision does not require item return');
@@ -154,6 +155,10 @@ export class DisputeReturnService {
       decisionId: decision.id,
     });
     if (existing) return existing;
+    const now = new Date();
+    const labelCode = autoIssueLabel
+      ? `RET-${decision.id.replaceAll('-', '').slice(0, 8).toUpperCase()}`
+      : null;
     return manager.save(
       DisputeReturn,
       manager.create(DisputeReturn, {
@@ -162,15 +167,73 @@ export class DisputeReturnService {
         productId: issue.productId,
         buyerId: disputeCase.buyerId,
         shopId: disputeCase.shopId,
-        state: RETURN_STATE.WAITING_LABEL,
-        labelCode: null,
-        instructions: null,
-        handoverBy: null,
+        state: autoIssueLabel
+          ? RETURN_STATE.AWAITING_HANDOVER
+          : RETURN_STATE.WAITING_LABEL,
+        labelCode,
+        instructions: autoIssueLabel
+          ? 'Pack the item securely and hand it over to the courier using this return tracking code.'
+          : null,
+        handoverBy: autoIssueLabel
+          ? new Date(now.getTime() + RETURN_POLICY.HANDOVER_MS)
+          : null,
         handoverAt: null,
         deliveredAt: null,
         readyAt: null,
       }),
     );
+  }
+
+  async simulateWebhookByLabel(
+    labelCode: string,
+    status: string,
+  ): Promise<boolean> {
+    const normalized = labelCode.trim();
+    if (!normalized) return false;
+    return this.db.transaction(async (manager) => {
+      const existing = await manager.findOneBy(DisputeReturn, {
+        labelCode: normalized,
+      });
+      if (!existing) return false;
+
+      const row = await this.lockOrderAndReturn(manager, existing.id);
+      if (
+        row.state === RETURN_STATE.READY ||
+        row.state === RETURN_STATE.EXPIRED
+      ) {
+        return true;
+      }
+
+      const now = new Date();
+      if (
+        status === SHIPMENT_STATUS.PICKED ||
+        status === SHIPMENT_STATUS.DELIVERING
+      ) {
+        row.handoverAt ??= now;
+        row.state = RETURN_STATE.IN_TRANSIT;
+        await manager.save(row);
+        return true;
+      }
+
+      if (
+        status === SHIPMENT_STATUS.DELIVERED ||
+        status === SHIPMENT_STATUS.RETURNED
+      ) {
+        row.handoverAt ??= now;
+        row.deliveredAt ??= now;
+        row.readyAt ??= now;
+        row.state = RETURN_STATE.READY;
+        await manager.save(row);
+        await this.disputeRefundService.executeInTransaction(
+          manager,
+          row.decisionId,
+          now,
+        );
+        return true;
+      }
+
+      return false;
+    });
   }
 
   async read(userId: string, id: string, admin = false) {

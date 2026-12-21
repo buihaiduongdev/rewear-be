@@ -12,6 +12,7 @@ import { Order } from '@/modules/order/entities';
 import { resolveOrderHeldCredit } from '@/modules/order/order-funding.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
+import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
 import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 import { walletBalanceSchema } from '@/modules/wallet/schemas/wallet.schema';
@@ -20,6 +21,7 @@ import {
   DISPUTE_DECISION_OUTCOME,
   DISPUTE_ISSUE_STATE,
   DISPUTE_POLICY,
+  DISPUTE_RESPONSIBILITY,
   RETURN_STATE,
 } from './constants/dispute.constant';
 import { lockDecisionEntities } from './dispute-lock.helper';
@@ -111,10 +113,14 @@ export async function shopRefundDeductions(
       COALESCE(SUM(CASE WHEN release.id IS NOT NULL THEN refund."sellerDebit" ELSE 0 END),0) AS settled,
       0 AS receivable
     FROM dispute_refund_credits refund
-    LEFT JOIN shop_ledger_entries entry ON entry."orderId"=refund."orderId" AND entry."shopId"=refund."shopId" AND entry.type<>$2
+    LEFT JOIN shop_ledger_entries entry ON entry."orderId"=refund."orderId" AND entry."shopId"=refund."shopId" AND entry.type NOT IN ($2, $3)
     LEFT JOIN shop_settlements release ON release."orderId"=refund."orderId" AND release."shopId"=refund."shopId"
     WHERE refund."shopId"=$1`,
-    [shopId, SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT],
+    [
+      shopId,
+      SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
+      SHOP_LEDGER_ENTRY_TYPE.RETURN_SHIPPING_DEBIT,
+    ],
   );
   return {
     funded: Number(row.funded),
@@ -253,6 +259,30 @@ export class DisputeRefundService {
       await this.creditBuyerWallet(manager, order.buyerId, walletAmount);
     }
     await restoreSpentCoins(manager, order.buyerId, coinAmount);
+
+    if (
+      decision.finalOutcome === DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN &&
+      decision.responsibility === DISPUTE_RESPONSIBILITY.SELLER &&
+      order.shippingFee > 0
+    ) {
+      const existingReturnDebit = await manager.existsBy(ShopLedgerEntry, {
+        orderId: order.id,
+        type: SHOP_LEDGER_ENTRY_TYPE.RETURN_SHIPPING_DEBIT,
+      });
+      if (!existingReturnDebit) {
+        await manager.save(
+          ShopLedgerEntry,
+          manager.create(ShopLedgerEntry, {
+            shopId: order.shopId,
+            orderId: order.id,
+            collectionId: null,
+            type: SHOP_LEDGER_ENTRY_TYPE.RETURN_SHIPPING_DEBIT,
+            amount: order.shippingFee,
+            actorId: decision.finalActorId ?? decision.actorId,
+          }),
+        );
+      }
+    }
 
     issue.status = DISPUTE_ISSUE_STATE.RESOLVED_REFUND;
     await manager.save(issue);

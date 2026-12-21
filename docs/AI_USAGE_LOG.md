@@ -1991,3 +1991,16 @@
 - **Cách kiểm chứng:** Backend `pnpm check` đạt 0 lỗi, `pnpm test:unit` pass 64/64 suites (389/389 tests), 5 bộ integration liên quan pass 100%; Frontend `pnpm check` đạt 0 lỗi và Vitest pass 45/45 suites (266/266 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện khung Delivery truyền nhầm trạng thái đơn (`In dispute`) và khung phán quyết dùng bo tròn `rounded-lg` lệch thiết kế; đã điều chỉnh lại trước khi mở PR.
 - **Minh chứng:** PR #142, branch `fix/order-cancel-ghn-and-demo-catalog`.
+
+
+### 2026-12-21 — Tinh gọn luồng tự xử lý tranh chấp, tự động tạo mã trả hàng, trừ phí ship chiều về và làm gọn giao diện đơn hàng/tranh chấp
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Rút gọn các bước trung gian không cần thiết trong quy trình khiếu nại và trả hàng (cho phép Buyer tự rút khiếu nại khi bấm nhầm, Seller tự chấp nhận hoàn tiền ngay hoặc yêu cầu trả hàng tự sinh mã vận đơn hoàn, giả lập shipper nhận kiện hoàn tự hoàn tiền, ghi nhận khấu trừ phí ship chiều về vào sổ cái Shop) đồng thời đơn giản hóa giao diện trang chi tiết đơn hàng và ngăn kéo tranh chấp trên cả ba vai trò.
+- **Prompt chính:** Bổ sung API và giao diện cho Buyer tự rút tranh chấp đang mở, cho Seller tự chấp nhận tranh chấp theo hai hướng (hoàn tiền ngay không cần trả hàng hoặc yêu cầu trả hàng tự sinh mã vận đơn hoàn và hoàn tiền tự động khi shipper giao kiện về shop), ghi nhận khấu trừ phí ship chiều về vào sổ cái payout của Shop khi lỗi thuộc Seller, trả mã đơn hàng trong dữ liệu tranh chấp và tinh gọn giao diện khối đơn hàng/giao nhận/tranh chấp ở cả Buyer, Seller và Admin.
+- **Đầu ra AI được sử dụng:** Bổ sung `POST /api/dispute-issues/:id/withdraw`, `POST /api/dispute-issues/:id/seller-accept` (hỗ trợ `requireReturn`), tự sinh mã trả hàng `RET-...`, hỗ trợ webhook giả lập kiện hoàn trong `DisputeReturnService` và `ShipmentService`, thêm `RETURN_SHIPPING_DEBIT` vào sổ cái `shop_ledger_entries` và `orderCode` trong `disputeCaseViewSchema`; đồng bộ OpenAPI/Orval và cập nhật UI Buyer/Seller/Admin/Demo Shipper cùng nút Refresh trong drawer đơn hàng.
+- **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử từng luồng thực tế trên giao diện, góp ý tinh gọn bố cục 2 cột cho khối tranh chấp, gộp khối giao hàng và bằng chứng giao hàng, đồng bộ nhãn trạng thái vận chuyển và chốt chính sách ghi nợ phí ship chiều về vào sổ cái payout thay vì thay đổi schema DB.
+- **Cách kiểm chứng:** Backend `pnpm check` đạt 0 lỗi, `pnpm test:unit` pass 64/64 suites (389/389 tests), 5 bộ integration tài chính & tranh chấp (`dispute-adjudication`, `dispute-returns`, `dispute-refunds`, `shop-payouts`, `wallet-payout-accounting`) pass 5/5 suites (26/26 tests); Frontend `pnpm check` đạt 0 lỗi và Vitest pass 45/45 suites (266/266 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện nhãn quyết định ban đầu vẫn hiển thị `Admin ruling` khi Seller tự chấp nhận, tooltip bị cắt cạnh trái và nút giả lập không nên hiện ở màn hình Buyer; đã điều chỉnh lại trước khi mở PR.
+- **Minh chứng:** Branch `feat/dispute-self-resolve` (BE & FE).

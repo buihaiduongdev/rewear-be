@@ -59,6 +59,11 @@ export const disputeExtensionSchema = z.strictObject({
   reason: trimmedTextSchema.min(1).max(1000),
 });
 
+export const disputeSelfResolveSchema = z.strictObject({
+  reason: trimmedTextSchema.min(1).max(1000).optional(),
+  requireReturn: z.boolean().optional(),
+});
+
 export const disputeListSchema = z.strictObject({
   offset: z.coerce.number().int().min(0).max(100000).default(0),
 });
@@ -190,6 +195,7 @@ export const returnViewSchema = z.object({
 const disputeCaseViewSchema = z.object({
   id: z.uuid(),
   orderId: z.uuid(),
+  orderCode: z.string().optional(),
   buyerId: z.uuid(),
   shopId: z.uuid(),
   state: disputeCaseStateSchema,
@@ -222,6 +228,7 @@ export type DisputeResponsibility = z.infer<typeof disputeResponsibilitySchema>;
 export type ReturnState = z.infer<typeof returnStateSchema>;
 export type OpenDisputeIssueInput = z.infer<typeof openDisputeIssueSchema>;
 export type DisputeReplyInput = z.infer<typeof disputeReplySchema>;
+export type DisputeSelfResolveInput = z.infer<typeof disputeSelfResolveSchema>;
 export type DisputeDecisionInput = z.infer<typeof disputeDecisionInputSchema>;
 export type DisputeAppealInput = z.infer<typeof disputeAppealInputSchema>;
 export type ReturnParcelInput = z.infer<typeof returnParcelSchema>;

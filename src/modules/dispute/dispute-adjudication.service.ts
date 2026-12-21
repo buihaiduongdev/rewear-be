@@ -1,4 +1,9 @@
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+} from '@nestjs/common';
 
 import { DataSource, EntityManager, Not } from 'typeorm';
 
@@ -39,6 +44,7 @@ import type {
   DisputeDecisionOutcome,
   DisputeKind,
   DisputeResponsibility,
+  DisputeSelfResolveInput,
 } from './schemas/dispute.schema';
 
 export function resolveDecisionRefundAmount(
@@ -104,6 +110,171 @@ export class DisputeAdjudicationService {
       throw new ConflictException('Dispute case missing for decision');
     }
     return locked;
+  }
+
+  async withdraw(
+    userId: string,
+    issueId: string,
+    data: DisputeSelfResolveInput,
+  ) {
+    return this.db.transaction(async (manager) => {
+      const now = new Date();
+      const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
+      const { party } = await assertDisputeParty(
+        manager,
+        userId,
+        row.orderId,
+        order,
+      );
+      if (party !== DISPUTE_PARTY.BUYER) {
+        throw new ForbiddenException(
+          'Only the buyer can withdraw this dispute',
+        );
+      }
+      if (
+        issue.status !== DISPUTE_ISSUE_STATE.ACTIVE ||
+        (await manager.existsBy(DisputeDecision, { issueId }))
+      ) {
+        throw new ConflictException(
+          'Only active disputes without a decision can be withdrawn',
+        );
+      }
+
+      const reason = data.reason ?? 'Buyer withdrew this dispute.';
+      await manager.save(
+        DisputeMessage,
+        manager.create(DisputeMessage, {
+          issueId: issue.id,
+          actorId: userId,
+          party: DISPUTE_PARTY.BUYER,
+          text: reason,
+          mediaIds: [],
+          createdAt: now,
+        }),
+      );
+
+      issue.status = DISPUTE_ISSUE_STATE.RESOLVED_NO_REFUND;
+      await manager.save(issue);
+      await this.outboxService.record(manager, {
+        eventType: EVENT_TYPES.DISPUTE_UPDATED,
+        resourceId: row.id,
+        payload: {
+          disputeCaseId: row.id,
+          orderId: row.orderId,
+          buyerId: row.buyerId,
+          shopId: row.shopId,
+          event: `withdrawn:${issue.id}`,
+          includeAdmins: false,
+          sendEmail: true,
+        },
+      });
+      await restoreDisputeCaseIfClear(manager, issue.caseId);
+      return issue;
+    });
+  }
+
+  async sellerAccept(
+    userId: string,
+    issueId: string,
+    data: DisputeSelfResolveInput,
+  ) {
+    return this.db.transaction(async (manager) => {
+      const now = new Date();
+      const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
+      const { party } = await assertDisputeParty(
+        manager,
+        userId,
+        row.orderId,
+        order,
+      );
+      if (party !== DISPUTE_PARTY.SELLER) {
+        throw new ForbiddenException('Only the shop can accept this dispute');
+      }
+      if (await manager.existsBy(DisputeDecision, { issueId })) {
+        throw new ConflictException(
+          'A decision has already been recorded for this dispute',
+        );
+      }
+      if (issue.status !== DISPUTE_ISSUE_STATE.ACTIVE) {
+        throw new ConflictException('Only active disputes can be accepted');
+      }
+      if (
+        row.state !== DISPUTE_CASE_STATE.OPEN ||
+        order.status !== ORDER_STATUS.DISPUTE
+      ) {
+        throw new ConflictException('Case/order hold is no longer active');
+      }
+      if (await manager.existsBy(ShopSettlement, { orderId: order.id })) {
+        throw new ConflictException('Order funds already released');
+      }
+
+      const item = order.items.find(
+        (entry) => entry.productId === issue.productId,
+      );
+      if (!item) throw new ConflictException('Disputed item missing on order');
+
+      const requireReturn = Boolean(data.requireReturn);
+      if (requireReturn && issue.kind === DISPUTE_KIND.MISSING_ITEM) {
+        throw new ConflictException('Missing item cannot require return');
+      }
+      const outcome = requireReturn
+        ? DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN
+        : DISPUTE_DECISION_OUTCOME.UPHOLD_CLAIM;
+
+      const reason =
+        data.reason ??
+        (requireReturn
+          ? 'Seller accepted the claim and requested item return for a full refund.'
+          : 'Seller accepted the claim and approved a full refund.');
+      const decision = await manager.save(
+        DisputeDecision,
+        manager.create(DisputeDecision, {
+          issueId: issue.id,
+          actorId: userId,
+          outcome,
+          responsibility: DISPUTE_RESPONSIBILITY.SELLER,
+          reason,
+          itemPrice: item.price,
+          refundAmount: item.price,
+          decidedAt: now,
+          appealUntil: now,
+          finalizedAt: now,
+          finalOutcome: outcome,
+          finalRefundAmount: item.price,
+          finalReason: reason,
+          finalActorId: userId,
+        }),
+      );
+
+      await manager.save(
+        DisputeMessage,
+        manager.create(DisputeMessage, {
+          issueId: issue.id,
+          actorId: userId,
+          party: DISPUTE_PARTY.SELLER,
+          text: reason,
+          mediaIds: [],
+          createdAt: now,
+        }),
+      );
+
+      await this.outboxService.record(manager, {
+        eventType: EVENT_TYPES.DISPUTE_UPDATED,
+        resourceId: row.id,
+        payload: {
+          disputeCaseId: row.id,
+          orderId: row.orderId,
+          buyerId: row.buyerId,
+          shopId: row.shopId,
+          event: `seller-accepted:${decision.id}`,
+          includeAdmins: false,
+          sendEmail: true,
+        },
+      });
+
+      await this.applyFinalOutcome(manager, decision, issue, row, now, true);
+      return decision;
+    });
   }
 
   async extend(_adminId: string, issueId: string, data: { reason: string }) {
@@ -343,7 +514,7 @@ export class DisputeAdjudicationService {
         },
       });
 
-      await this.applyFinalOutcome(manager, decision, issue, row, now);
+      await this.applyFinalOutcome(manager, decision, issue, row, now, true);
       return decision;
     });
   }
@@ -405,6 +576,7 @@ export class DisputeAdjudicationService {
     issue: DisputeIssue,
     row: DisputeCase,
     now: Date,
+    autoIssueReturnLabel = false,
   ) {
     if (decision.finalOutcome === DISPUTE_DECISION_OUTCOME.REJECT_CLAIM) {
       issue.status = DISPUTE_ISSUE_STATE.RESOLVED_NO_REFUND;
@@ -420,6 +592,7 @@ export class DisputeAdjudicationService {
         decision,
         issue,
         row,
+        autoIssueReturnLabel,
       );
       return;
     }

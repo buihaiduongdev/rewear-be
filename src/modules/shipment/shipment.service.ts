@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -19,6 +20,7 @@ import {
   RETURN_SHIPMENT_STATUSES,
   SHIPMENT_STATUS,
 } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
+import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
   ORDER_CANCEL_STATE,
@@ -80,6 +82,7 @@ export class ShipmentService {
     private readonly orderService: OrderService,
     private readonly carrier: ShippingService,
     private readonly outboxService: OutboxService,
+    @Optional() private readonly disputeReturnService?: DisputeReturnService,
   ) {}
 
   private assertBookable(order: Order, now: Date) {
@@ -263,7 +266,17 @@ export class ShipmentService {
         ? [{ id: input.ClientOrderCode }, { orderCode: input.OrderCode }]
         : { orderCode: input.OrderCode },
     });
-    if (!row) return { synced: false };
+    if (!row) {
+      if (this.disputeReturnService) {
+        const returnSynced =
+          await this.disputeReturnService.simulateWebhookByLabel(
+            input.OrderCode,
+            input.Status,
+          );
+        return { synced: returnSynced };
+      }
+      return { synced: false };
+    }
     if (input.Status === SHIPMENT_STATUS.CANCEL) {
       await this.reconcile(row.id);
       const updated = await this.db

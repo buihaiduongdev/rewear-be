@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import ms from 'ms';
 
 import { ShippingService } from '@/infrastructure/shipping';
@@ -6,11 +8,19 @@ import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudicati
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
 import { DisputeService } from '@/modules/dispute/dispute.service';
+import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
 import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
+import { DisputeReturn } from '@/modules/dispute/entities/dispute-return.entity';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
+import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
+import { Order } from '@/modules/order/entities';
+import { reconciliationMoney } from '@/modules/order/order-funding.service';
+import { Shipment } from '@/modules/shipment/entities/shipment.entity';
+import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
+import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
-import { WalletTransaction } from '@/modules/wallet/entities';
+import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 
 import { adjudicationFixture } from '../support/adjudication-fixture';
 import { createTestDatabase, type TestDatabase } from '../support/database';
@@ -19,12 +29,13 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
   let database: TestDatabase;
   let adjudication: DisputeAdjudicationService;
   let disputes: DisputeService;
+  let returns: DisputeReturnService;
 
   beforeAll(async () => {
     database = await createTestDatabase();
     const outbox = new OutboxService();
     const refunds = new DisputeRefundService(database.dataSource, outbox);
-    const returns = new DisputeReturnService(
+    returns = new DisputeReturnService(
       database.dataSource,
       {} as ShippingService,
       refunds,
@@ -116,5 +127,133 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
         mediaIds: [],
       }),
     ).rejects.toThrow('not active');
+  });
+
+  it('allows buyer to withdraw an active dispute and restores order status', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    await expect(
+      adjudication.withdraw(f.owner.id, f.issue.id, {}),
+    ).rejects.toThrow('Only the buyer');
+
+    const withdrawn = await adjudication.withdraw(f.buyer.id, f.issue.id, {
+      reason: 'Opened by mistake',
+    });
+    expect(withdrawn.status).toBe('RESOLVED_NO_REFUND');
+
+    const disputeCase = await database.dataSource
+      .getRepository(DisputeCase)
+      .findOneByOrFail({ id: f.issue.caseId });
+    expect(disputeCase.state).toBe('CLOSED');
+
+    const order = await database.dataSource
+      .getRepository(Order)
+      .findOneByOrFail({ id: f.order.id });
+    expect(order.status).toBe(ORDER_STATUS.COMPLETED);
+  });
+
+  it('allows seller to accept an active dispute and refund buyer immediately', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    await database.dataSource.getRepository(Shipment).save({
+      orderId: f.order.id,
+      state: 'BOOKED',
+      orderCode: randomUUID(),
+      payload: {},
+      input: {} as Shipment['input'],
+      quotedParcel: {} as Shipment['quotedParcel'],
+      codAmount: f.order.total,
+      providerStatus: 'delivered',
+      codCollectedAt: new Date(),
+      carrierTransferredAt: new Date(),
+    });
+    await database.dataSource.getRepository(ShopLedgerEntry).save({
+      orderId: f.order.id,
+      shopId: f.shop.id,
+      type: SHOP_LEDGER_ENTRY_TYPE.COD_FUNDED_HELD,
+      amount: reconciliationMoney(f.order).sellerNet,
+    });
+    await expect(
+      adjudication.sellerAccept(f.buyer.id, f.issue.id, {}),
+    ).rejects.toThrow('Only the shop');
+
+    const decision = await adjudication.sellerAccept(f.owner.id, f.issue.id, {
+      reason: 'Confirmed defect, full refund approved',
+    });
+    expect(decision.outcome).toBe('UPHOLD_CLAIM');
+    expect(decision.finalOutcome).toBe('UPHOLD_CLAIM');
+    expect(decision.finalizedAt).toBeInstanceOf(Date);
+    expect(decision.finalRefundAmount).toBe(100001);
+
+    const issue = await database.dataSource
+      .getRepository(DisputeIssue)
+      .findOneByOrFail({ id: f.issue.id });
+    expect(issue.status).toBe('RESOLVED_REFUND');
+
+    const disputeCase = await database.dataSource
+      .getRepository(DisputeCase)
+      .findOneByOrFail({ id: f.issue.caseId });
+    expect(disputeCase.state).toBe('CLOSED');
+
+    const wallet = await database.dataSource
+      .getRepository(WalletAccount)
+      .findOneByOrFail({ userId: f.buyer.id });
+    expect(wallet.balance).toBeGreaterThanOrEqual(100001);
+  });
+
+  it('auto-issues return label on sellerAccept(requireReturn) and refunds on carrier delivered webhook', async () => {
+    const f = await adjudicationFixture(database.dataSource);
+    await database.dataSource.getRepository(Shipment).save({
+      orderId: f.order.id,
+      state: 'BOOKED',
+      orderCode: randomUUID(),
+      payload: {},
+      input: {} as Shipment['input'],
+      quotedParcel: {} as Shipment['quotedParcel'],
+      codAmount: f.order.total,
+      providerStatus: 'delivered',
+      codCollectedAt: new Date(),
+      carrierTransferredAt: new Date(),
+    });
+    await database.dataSource.getRepository(ShopLedgerEntry).save({
+      orderId: f.order.id,
+      shopId: f.shop.id,
+      type: SHOP_LEDGER_ENTRY_TYPE.COD_FUNDED_HELD,
+      amount: reconciliationMoney(f.order).sellerNet,
+    });
+
+    const decision = await adjudication.sellerAccept(f.owner.id, f.issue.id, {
+      requireReturn: true,
+    });
+    expect(decision.outcome).toBe('REQUIRE_RETURN');
+    expect(decision.finalOutcome).toBe('REQUIRE_RETURN');
+
+    const ret = await database.dataSource
+      .getRepository(DisputeReturn)
+      .findOneByOrFail({ decisionId: decision.id });
+    expect(ret.state).toBe('AWAITING_HANDOVER');
+    expect(ret.labelCode).toMatch(/^RET-/);
+
+    const synced = await returns.simulateWebhookByLabel(
+      ret.labelCode!,
+      'delivered',
+    );
+    expect(synced).toBe(true);
+
+    const updatedReturn = await database.dataSource
+      .getRepository(DisputeReturn)
+      .findOneByOrFail({ id: ret.id });
+    expect(updatedReturn.state).toBe('READY');
+
+    const issue = await database.dataSource
+      .getRepository(DisputeIssue)
+      .findOneByOrFail({ id: f.issue.id });
+    expect(issue.status).toBe('RESOLVED_REFUND');
+
+    const returnDebit = await database.dataSource
+      .getRepository(ShopLedgerEntry)
+      .findOneByOrFail({
+        orderId: f.order.id,
+        type: SHOP_LEDGER_ENTRY_TYPE.RETURN_SHIPPING_DEBIT,
+      });
+    expect(returnDebit.amount).toBe(f.order.shippingFee);
   });
 });

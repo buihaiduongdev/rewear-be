@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 
-import { EntityManager, Not } from 'typeorm';
+import { EntityManager, In, Not } from 'typeorm';
 
 import { BASIS_POINTS_SCALE } from '@/common/constants/money.constant';
 import { SHOP_LEDGER_TYPE } from '@/modules/cod/constants/cod-reconciliation.constant';
@@ -8,7 +8,7 @@ import { reconciliationMoneySchema } from '@/modules/cod/schemas/cod-reconciliat
 import { verifiedOrderCoinDebit } from '@/modules/coins/coin.service';
 import { verifiedPayosCapture } from '@/modules/payment/payment-capture.helper';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
-import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
+import { SHOP_LEDGER_DEBIT_TYPES } from '@/modules/shop-finance/constants/payout.constant';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
 import { WalletTransaction } from '@/modules/wallet/entities';
@@ -77,7 +77,7 @@ async function resolveWalletCredit(
     return null;
   let credit = await manager.findOneBy(ShopLedgerEntry, {
     orderId: order.id,
-    type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
+    type: Not(In([...SHOP_LEDGER_DEBIT_TYPES])),
   });
   if (!credit)
     credit = await manager.save(
@@ -147,7 +147,7 @@ async function ensureOrderLedgerCredit(
 ) {
   let credit = await manager.findOneBy(ShopLedgerEntry, {
     orderId: order.id,
-    type: Not(SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT),
+    type: Not(In([...SHOP_LEDGER_DEBIT_TYPES])),
   });
   if (!credit) {
     credit = await manager.save(

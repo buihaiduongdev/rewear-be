@@ -14,6 +14,7 @@ import { Order } from '@/modules/order/entities';
 import {
   ACTIVE_PAYOUT_STATUSES,
   PAYOUT_STATUS,
+  SHOP_LEDGER_DEBIT_TYPES,
   SHOP_LEDGER_ENTRY_TYPE,
 } from './constants/payout.constant';
 import { ShopLedgerEntry, ShopPayout, ShopSettlement } from './entities';
@@ -30,7 +31,7 @@ export async function readShopPayoutBalance(
   const shippingDebit = Number(
     (await manager.sum(ShopLedgerEntry, 'amount', {
       shopId,
-      type: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
+      type: In([...SHOP_LEDGER_DEBIT_TYPES]),
     })) ?? 0,
   );
   const paidOut = Number(
@@ -159,12 +160,12 @@ export class ShopFinanceService {
       manager
         .createQueryBuilder(ShopLedgerEntry, 'entry')
         .select(
-          'COALESCE(SUM(CASE WHEN entry.type = :debitType THEN 0 ELSE entry.amount END), 0)',
+          'COALESCE(SUM(CASE WHEN entry.type IN (:...debitTypes) THEN 0 ELSE entry.amount END), 0)',
           'total',
         )
         .where('entry.shopId = :shopId', {
           shopId,
-          debitType: SHOP_LEDGER_ENTRY_TYPE.COD_SHIPPING_DEBIT,
+          debitTypes: [...SHOP_LEDGER_DEBIT_TYPES],
         })
         .getRawOne<{ total: string }>(),
       manager
