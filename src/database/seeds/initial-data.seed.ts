@@ -93,6 +93,7 @@ import {
   DEFAULT_SEED_PASSWORD,
   SEED_ACCOUNTS,
   SEED_CATEGORIES,
+  SEED_EXTRA_PRODUCTS,
   SEED_PICKUP_LOCATIONS,
   SEED_SHOPS,
   SEED_USER_ADDRESSES,
@@ -248,8 +249,19 @@ export async function runInitialDataSeed(manager: EntityManager) {
   ];
 
   for (let index = 0; index < 36; index++) {
-    const category = categories[index % categories.length];
-    const item = SEED_CATEGORIES[index % SEED_CATEGORIES.length];
+    const categoryIndex = index % categories.length;
+    const category = categories[categoryIndex];
+    const baseItem = SEED_CATEGORIES[categoryIndex];
+    const categoryVariants = [
+      { ...baseItem, isDemoSet: false },
+      ...SEED_EXTRA_PRODUCTS.filter(
+        (p) => p.categorySlug === baseItem.slug,
+      ).map((p) => ({ ...p, isDemoSet: true })),
+    ];
+    const item =
+      categoryVariants[
+        Math.floor(index / categories.length) % categoryVariants.length
+      ];
     const shopIndex = Math.floor(index / categories.length) % shops.length;
     const status = index < 30 ? ProductStatus.ACTIVE : states[index - 30];
     const product = await productFactory.create({
@@ -299,11 +311,18 @@ export async function runInitialDataSeed(manager: EntityManager) {
             : null,
       });
     }
-    const media = await mediaFactory.create({
-      uploadedById: users[shopIndex + 2].id,
-      storageKey: `seed/products/${item.photo}-${index}.jpg`,
-      sizeBytes: item.sizeBytes,
-    });
+    const coverKey = item.isDemoSet
+      ? `seed/products/${item.photo}-front.jpg`
+      : `seed/products/${item.photo}-${index}.jpg`;
+    const media =
+      (await manager
+        .getRepository(Media)
+        .findOneBy({ storageKey: coverKey })) ??
+      (await mediaFactory.create({
+        uploadedById: users[shopIndex + 2].id,
+        storageKey: coverKey,
+        sizeBytes: item.sizeBytes,
+      }));
     await linkFactory.create({
       mediaId: media.id,
       productId: product.id,

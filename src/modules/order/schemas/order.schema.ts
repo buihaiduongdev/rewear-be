@@ -76,6 +76,11 @@ export type RejectOrderInput = z.infer<typeof rejectOrderSchema>;
 
 export const acceptOrderSchema = z.strictObject({});
 
+export const cancelOrderSchema = z.strictObject({
+  reason: trimmedTextSchema.min(1).max(500).optional(),
+});
+export type CancelOrderInput = z.infer<typeof cancelOrderSchema>;
+
 export const orderSchema = z.object({
   coinDiscount: z.number().int().nonnegative().default(0),
   id: z.uuid(),
@@ -101,6 +106,7 @@ export const orderSchema = z.object({
   total: z.number().int(),
   commissionBasisPoints: z.number().int().nonnegative().optional(),
   sellerConfirmBy: dateTimeSchema,
+  updatedAt: dateTimeSchema,
   cancelledAt: dateTimeSchema.nullable(),
   cancellationReason: z.enum(ORDER_CANCELLATION_REASON).nullable(),
   cancellationNote: z.string().nullable(),

@@ -106,6 +106,100 @@ export const SEED_CATEGORIES: {
   },
 ];
 
+export interface SeedProductTemplate {
+  categorySlug: string;
+  title: string;
+  description: string;
+  color: string;
+  size: string;
+  measurements: Partial<Record<MeasurementKey, number>>;
+  photo: string;
+  sizeBytes: number;
+  backSizeBytes: number;
+  labelSizeBytes: number;
+}
+
+export const SEED_EXTRA_PRODUCTS: SeedProductTemplate[] = [
+  {
+    categorySlug: 'tops',
+    title: 'Sage linen button-down shirt',
+    description:
+      'Relaxed washed linen long-sleeve shirt in soft sage green with mother-of-pearl buttons. Breathable everyday layer with light, authentic pre-loved drape.',
+    color: 'Sage Green',
+    size: 'M',
+    measurements: { chest: 108, length: 71 },
+    photo: 'demo-01',
+    sizeBytes: 500701,
+    backSizeBytes: 512826,
+    labelSizeBytes: 870988,
+  },
+  {
+    categorySlug: 'tops',
+    title: 'Oatmeal ribbed knit cardigan',
+    description:
+      'Chunky ribbed V-neck knit cardigan in warm oatmeal-beige finished with tortoiseshell buttons. Soft, structured and easy to pair over tees or dresses.',
+    color: 'Oatmeal',
+    size: 'S',
+    measurements: { chest: 102, length: 62 },
+    photo: 'demo-02',
+    sizeBytes: 690540,
+    backSizeBytes: 712195,
+    labelSizeBytes: 690540,
+  },
+  {
+    categorySlug: 'bottoms',
+    title: 'Olive pleated chino trousers',
+    description:
+      'High-waist straight-leg cotton twill chinos in muted olive-khaki with front pleats and welt back pockets. Clean tailoring for everyday wear.',
+    color: 'Olive',
+    size: 'M',
+    measurements: { waist: 74, inseam: 75 },
+    photo: 'demo-03',
+    sizeBytes: 476795,
+    backSizeBytes: 515724,
+    labelSizeBytes: 476795,
+  },
+  {
+    categorySlug: 'bottoms',
+    title: 'Charcoal wide-leg wool trousers',
+    description:
+      'Tailored charcoal grey wide-leg dress trousers in a smooth wool blend. Crisp drape and minimal silhouette suited for office or smart-casual styling.',
+    color: 'Charcoal',
+    size: 'L',
+    measurements: { waist: 80, inseam: 77 },
+    photo: 'demo-04',
+    sizeBytes: 557285,
+    backSizeBytes: 557285,
+    labelSizeBytes: 557285,
+  },
+  {
+    categorySlug: 'dresses',
+    title: 'Terracotta linen midi dress',
+    description:
+      'Sleeveless A-line midi dress in warm terracotta rust linen with a subtle waist tie and concealed back zip. Breezy, timeless summer piece.',
+    color: 'Terracotta',
+    size: 'M',
+    measurements: { chest: 90, waist: 74, length: 112 },
+    photo: 'demo-05',
+    sizeBytes: 517021,
+    backSizeBytes: 553930,
+    labelSizeBytes: 951834,
+  },
+  {
+    categorySlug: 'dresses',
+    title: 'Black satin slip dress',
+    description:
+      'Minimalist bias-cut midi slip dress in matte black satin with delicate straps. Effortless on its own for evenings or layered under a knit.',
+    color: 'Black',
+    size: 'S',
+    measurements: { chest: 86, waist: 70, length: 108 },
+    photo: 'demo-06',
+    sizeBytes: 457150,
+    backSizeBytes: 457150,
+    labelSizeBytes: 457150,
+  },
+];
+
 export const SEED_SHOPS = [
   {
     name: 'Second Story',

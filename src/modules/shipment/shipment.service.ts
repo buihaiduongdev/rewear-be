@@ -64,6 +64,7 @@ const deliveryTerminalStatuses: readonly OrderState[] = [
   ORDER_STATUS.CANCELLED,
   ORDER_STATUS.COMPLETED,
   ORDER_STATUS.DISPUTE,
+  ORDER_STATUS.RETURNS,
 ];
 const returnTerminalStatuses: readonly OrderState[] = [
   ...deliveryTerminalStatuses,
@@ -181,7 +182,13 @@ export class ShipmentService {
         row.nextQueryAt = new Date();
         await manager.save(row);
       });
-    } catch {
+    } catch (error) {
+      this.logger.warn({
+        shipmentId: shipment.id,
+        carrierShopId: shipment.carrierShopId,
+        error: error instanceof Error ? error.message : String(error),
+        message: 'GHN shipment booking failed; marked UNKNOWN for retry',
+      });
       await this.db
         .getRepository(Shipment)
         .update(
@@ -460,9 +467,10 @@ export class ShipmentService {
       });
       const now = new Date();
       const updatedAt = new Date(snapshot.updatedAt);
-      row.nextQueryAt = new Date(
-        now.getTime() + FULFILLMENT_POLICY.QUERY_INTERVAL_MS,
-      );
+      const isSimulated = row.payload?.simulated === true;
+      row.nextQueryAt = isSimulated
+        ? null
+        : new Date(now.getTime() + FULFILLMENT_POLICY.QUERY_INTERVAL_MS);
       const carrierDataMismatch = this.hasCarrierDataMismatch(
         row,
         snapshot,
@@ -538,8 +546,15 @@ export class ShipmentService {
     updatedAt: Date,
   ) {
     row.orderCode = snapshot.orderCode;
-    row.providerStatus = snapshot.status;
-    row.providerUpdatedAt = updatedAt;
+    const isStaleReadyToPick =
+      snapshot.status === SHIPMENT_STATUS.READY_TO_PICK &&
+      (Boolean(row.pickedObservedAt) ||
+        Boolean(order.deliveryObservedAt) ||
+        order.status !== ORDER_STATUS.PREPARING);
+    if (!isStaleReadyToPick) {
+      row.providerStatus = snapshot.status;
+      row.providerUpdatedAt = updatedAt;
+    }
     if (
       row.state === SHIPMENT_STATE.CREATING ||
       row.state === SHIPMENT_STATE.UNKNOWN
@@ -585,10 +600,13 @@ export class ShipmentService {
     }
     const deliveredTerminal =
       (order.status === ORDER_STATUS.DELIVERED ||
-        order.status === ORDER_STATUS.COMPLETED) &&
+        order.status === ORDER_STATUS.COMPLETED ||
+        order.status === ORDER_STATUS.DISPUTE ||
+        order.status === ORDER_STATUS.RETURNS) &&
       (order.paymentMethod !== ORDER_PAYMENT_METHOD.COD ||
         Boolean(row.codCollectedAt && row.carrierTransferredAt));
     if (
+      row.payload?.simulated === true ||
       row.state === SHIPMENT_STATE.CANCELLED ||
       order.status === ORDER_STATUS.CANCELLED ||
       deliveredTerminal

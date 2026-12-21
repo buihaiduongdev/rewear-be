@@ -1978,3 +1978,16 @@
 - **Cách kiểm chứng:** Chạy `pnpm check` đạt 0 lỗi; `pnpm test:unit` pass 64/64 suites (389/389 tests); các bộ integration liên quan (`seed`, `payment`, `wallet-checkout`, `cod`, `commerce-flow`) pass 5/5 suites (43/43 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện bộ đếm đơn đang xử lý cũ tính luôn đơn `DISPUTE`/`RETURNS` gây chặn mua hàng sau seed và lỗi múi giờ local macOS làm lệch 7 tiếng; đã sửa triệt để và kiểm chứng lại.
 - **Minh chứng:** PR #141, branch `fix/payment-checkout-wallet-demo-seed`.
+
+
+### 2026-12-21 — Bổ sung lý do hủy đơn, sắp xếp theo cập nhật gần nhất, sửa đồng bộ GHN và nâng cấp UI đơn hàng/tranh chấp
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Hoàn thiện trải nghiệm quản lý đơn hàng ở cả hai phía (lý do hủy đơn cho Buyer, sắp xếp theo thời gian cập nhật gần nhất, đồng bộ nút Refresh, tắt thông báo lỗi 404 toàn cục cho query tùy chọn), khắc phục lỗi ghi đè trạng thái GHN Sandbox / giả lập giao hàng lúc đang trả hàng và bổ sung 6 bộ sản phẩm mẫu mới lên R2.
+- **Prompt chính:** Mở nhận lý do hủy đơn tùy chọn cho cả ba phương thức thanh toán và trả `updatedAt` ở danh sách đơn hàng; chặn GHN Sandbox ghi đè ngược `ready_to_pick` và chặn sự kiện giao hàng ghi đè đơn đang trả hàng (`RETURNS`); bổ sung 6 sản phẩm mẫu mới đã upload lên R2; đồng bộ giao diện chi tiết đơn, nút Refresh, trạng thái tranh chấp và bỏ global toast lỗi 404 trên Frontend.
+- **Đầu ra AI được sử dụng:** Mở trường `reason` tùy chọn cho API hủy đơn (`COD`/`WALLET`/`PAYOS`) và thêm `updatedAt` vào schema đơn hàng; bổ sung bảo vệ `RETURNS` trong `deliveryTerminalStatuses`, tắt polling nền cho đơn giả lập và thêm log lỗi khi đặt GHN thất bại; thêm 6 sản phẩm mẫu mới (`demo-01`–`demo-06`) vào dữ liệu seed; cập nhật giao diện Frontend cho trang chi tiết đơn, drawer Seller, nút Open ở Seller Overview, tooltip trạng thái tranh chấp và nút Refresh.
+- **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử từng màn hình trước và sau khi sửa (đối chiếu cả trường hợp revert `QueryProvider`), rà soát từng chi tiết UI (vị trí khung tranh chấp, bỏ bo tròn lệch phong cách, chuyển tooltip lên badge dùng chung) và quyết định tách riêng phần tinh gọn luồng tranh chấp sang PR sau.
+- **Cách kiểm chứng:** Backend `pnpm check` đạt 0 lỗi, `pnpm test:unit` pass 64/64 suites (389/389 tests), 5 bộ integration liên quan pass 100%; Frontend `pnpm check` đạt 0 lỗi và Vitest pass 45/45 suites (266/266 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện khung Delivery truyền nhầm trạng thái đơn (`In dispute`) và khung phán quyết dùng bo tròn `rounded-lg` lệch thiết kế; đã điều chỉnh lại trước khi mở PR.
+- **Minh chứng:** PR #PENDING, branch `fix/order-cancel-ghn-and-demo-catalog`.
