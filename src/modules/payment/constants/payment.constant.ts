@@ -62,8 +62,8 @@ export const PAYMENT_PROVIDER_FAILURE_STATUSES: readonly string[] = [
   PAYOS_STATUS.EXPIRED,
   PAYOS_STATUS.FAILED,
 ];
-export const PAYMENT_RECONCILIATION_DELAY_MS = ms('1m');
+export const PAYMENT_RECONCILIATION_DELAY_MS = ms('5s');
 export const PAYMENT_EXPIRY_RECONCILIATION_WINDOW_MS = ms('2m');
-export const PAYMENT_QUERY_LEASE_MS = ms('75s');
+export const PAYMENT_QUERY_LEASE_MS = ms('10s');
 export const PAYMENT_WORKER_INTERVAL_MS = ms('5s');
 export const PAYMENT_RECONCILIATION_BATCH_SIZE = 4;

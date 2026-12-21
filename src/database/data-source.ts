@@ -14,6 +14,8 @@ import { AllowNullDeliveryVerificationActor1796976000001 } from './migrations/17
 import { SplitDisputeCasesByItem1796976000002 } from './migrations/1796976000002-split-dispute-cases-by-item';
 import { AddCodReceiptEvidenceImage1796976000003 } from './migrations/1796976000003-add-cod-receipt-evidence-image';
 
+process.env.TZ = 'UTC';
+
 dotenv.config();
 
 export const dbOptions: DataSourceOptions = {

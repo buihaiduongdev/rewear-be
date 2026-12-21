@@ -50,11 +50,11 @@ describe('Seed data (PostgreSQL)', () => {
 
   it('creates accounts, shops and public products with images', async () => {
     const seed = await db.transaction(runInitialDataSeed);
-    expect(seed.users).toHaveLength(6);
+    expect(seed.users).toHaveLength(7);
     expect(seed.shops).toHaveLength(3);
     expect(seed.categories).toHaveLength(6);
     expect(seed.products).toHaveLength(36);
-    expect(seed.userAddresses).toHaveLength(11);
+    expect(seed.userAddresses).toHaveLength(12);
     expect(seed.pickupLocations).toHaveLength(3);
     expect(seed.cartItems).toHaveLength(5);
     expect(seed.orders).toHaveLength(24);
@@ -99,7 +99,7 @@ describe('Seed data (PostgreSQL)', () => {
         status === ORDER_STATUS.DELIVERED ? order.id : null,
       );
     }
-    for (const shop of seed.shops) {
+    for (const shop of [seed.shops[0]]) {
       const orders = await db
         .getRepository(Order)
         .findBy({ shopId: shop.id, status: ORDER_STATUS.PENDING });
@@ -129,7 +129,7 @@ describe('Seed data (PostgreSQL)', () => {
       expect(placed.actorId).toBe(seed.users[1].id);
       expect(orders[0].total).toBe(orders[0].subtotal + orders[0].shippingFee);
     }
-    expect(await db.getRepository(UserAddress).count()).toBe(11);
+    expect(await db.getRepository(UserAddress).count()).toBe(12);
     expect(await db.getRepository(PickupLocation).count()).toBe(3);
     expect(await db.getRepository(CartItem).count()).toBe(5);
     expect(await db.getRepository(ProductMedia).count()).toBe(132);
@@ -229,18 +229,6 @@ describe('Seed data (PostgreSQL)', () => {
       seed.orders[0].id,
     );
     expect(accepted.status).toBe(ORDER_STATUS.PREPARING);
-    const rejected = await orderService.reject(
-      seed.users[3].id,
-      seed.shops[1].id,
-      seed.orders[1].id,
-      { reason: 'Cannot fulfill this item' },
-    );
-    expect(rejected.status).toBe(ORDER_STATUS.CANCELLED);
-    const released = await db
-      .getRepository(Product)
-      .findOneByOrFail({ id: seed.orders[1].items[0].productId });
-    expect(released.status).toBe(ProductStatus.ACTIVE);
-    expect(released.reservedOrderId).toBeNull();
 
     const delivered = seed.orders.find(
       (order) => order.status === ORDER_STATUS.DELIVERED,

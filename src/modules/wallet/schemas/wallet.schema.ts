@@ -57,6 +57,15 @@ export const walletViewSchema = z.object({
       createdAt: dateTimeSchema,
     }),
   ),
+  debits: z.array(
+    z.object({
+      id: z.uuid(),
+      checkoutId: z.uuid().nullable(),
+      orderIds: z.array(z.uuid()),
+      amount: vndAmountSchema.positive(),
+      createdAt: dateTimeSchema,
+    }),
+  ),
 });
 
 export const walletCheckoutInputSchema = z.strictObject({

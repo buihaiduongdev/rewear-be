@@ -9,6 +9,8 @@ import {
 } from './common/interceptors';
 import { ConfigService } from './modules/config';
 
+process.env.TZ = 'UTC';
+
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   const configService = app.get(ConfigService);

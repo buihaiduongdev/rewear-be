@@ -25,7 +25,7 @@ export class UserFactory extends BaseFactory<User> {
     override: DeepPartial<User> = {},
     options: { password?: string } = {},
   ): Promise<User> {
-    const password = await argon2.hash(options.password ?? 'RewearSeed123!');
+    const password = await argon2.hash(options.password ?? 'Password123@');
     return super.create({ ...override, password });
   }
 
@@ -34,7 +34,7 @@ export class UserFactory extends BaseFactory<User> {
     override: DeepPartial<User> = {},
     options: { password?: string } = {},
   ): Promise<User[]> {
-    const password = await argon2.hash(options.password ?? 'RewearSeed123!');
+    const password = await argon2.hash(options.password ?? 'Password123@');
     return super.createMany(count, { ...override, password });
   }
 }

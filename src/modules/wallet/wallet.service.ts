@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 
-import { DataSource, EntityManager } from 'typeorm';
+import { DataSource, EntityManager, In } from 'typeorm';
 
 import {
   MAX_VND_AMOUNT,
@@ -187,10 +187,16 @@ export class WalletService {
     const manager = this.db.manager;
     const take = input.limit ?? 100;
     const skip = input.offset ?? 0;
-    const [account, credits, disputeRefunds] = await Promise.all([
+    const [account, credits, debits, disputeRefunds] = await Promise.all([
       manager.findOneBy(WalletAccount, { userId }),
       manager.find(WalletTransaction, {
         where: { userId, type: WALLET_TRANSACTION_TYPE.CREDIT },
+        order: { createdAt: 'DESC', id: 'DESC' },
+        take,
+        skip,
+      }),
+      manager.find(WalletTransaction, {
+        where: { userId, type: WALLET_TRANSACTION_TYPE.DEBIT },
         order: { createdAt: 'DESC', id: 'DESC' },
         take,
         skip,
@@ -202,11 +208,33 @@ export class WalletService {
         skip,
       }),
     ]);
+    const debitIds = debits.map((debit) => debit.id);
+    const debitOrders = debitIds.length
+      ? await manager.find(Order, {
+          select: { id: true, walletDebitId: true },
+          where: { walletDebitId: In(debitIds) },
+          order: { createdAt: 'ASC', id: 'ASC' },
+        })
+      : [];
+    const orderIdsByDebitId = new Map<string, string[]>();
+    for (const order of debitOrders) {
+      if (!order.walletDebitId) continue;
+      const list = orderIdsByDebitId.get(order.walletDebitId) ?? [];
+      list.push(order.id);
+      orderIdsByDebitId.set(order.walletDebitId, list);
+    }
     return {
       balance: account?.balance ?? 0,
       disputeRefunds,
       currency: MONEY_CURRENCY.VND,
       credits,
+      debits: debits.map((debit) => ({
+        id: debit.id,
+        checkoutId: debit.checkoutId,
+        orderIds: orderIdsByDebitId.get(debit.id) ?? [],
+        amount: debit.amount,
+        createdAt: debit.createdAt,
+      })),
     };
   }
 }

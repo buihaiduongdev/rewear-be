@@ -71,6 +71,13 @@ export class CheckoutController {
   }
 
   @AuthenticatedAccess()
+  @Get('active')
+  @Serialize(checkoutSchema.nullable())
+  findActive(@CurrentUser() user: User) {
+    return this.checkoutService.findActive(user.id);
+  }
+
+  @AuthenticatedAccess()
   @Get(':id')
   @Serialize(checkoutSchema)
   find(

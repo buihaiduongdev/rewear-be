@@ -57,7 +57,7 @@ async function run() {
         for (const account of SEED_ACCOUNTS)
           users.push(
             await manager.getRepository(User).findOneByOrFail({
-              email: `${account.key}.demo@seed.rewear.test`,
+              email: `${account.key}@demo.dev`,
             }),
           );
         for (const data of SEED_SHOPS)

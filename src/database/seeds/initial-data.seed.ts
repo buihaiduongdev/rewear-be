@@ -31,6 +31,22 @@ import { sendChatSchema } from '@/modules/chat/schemas/chat.schema';
 import { CHECKOUT_STATUS } from '@/modules/checkout/constants/checkout.constant';
 import { Checkout, CheckoutOrder } from '@/modules/checkout/entities';
 import { CoinAccount } from '@/modules/coins/entities';
+import {
+  DISPUTE_CASE_STATE,
+  DISPUTE_DECISION_OUTCOME,
+  DISPUTE_ISSUE_STATE,
+  DISPUTE_KIND,
+  DISPUTE_PARTY,
+  DISPUTE_RESPONSIBILITY,
+  RETURN_BOOKING_INSTRUCTIONS,
+  RETURN_POLICY,
+  RETURN_STATE,
+} from '@/modules/dispute/constants/dispute.constant';
+import { DisputeCase } from '@/modules/dispute/entities/dispute-case.entity';
+import { DisputeDecision } from '@/modules/dispute/entities/dispute-decision.entity';
+import { DisputeIssue } from '@/modules/dispute/entities/dispute-issue.entity';
+import { DisputeMessage } from '@/modules/dispute/entities/dispute-message.entity';
+import { DisputeReturn } from '@/modules/dispute/entities/dispute-return.entity';
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
@@ -49,6 +65,16 @@ import { ShopRating } from '@/modules/ratings/entities';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
+import {
+  PAYOUT_STATUS,
+  SHOP_LEDGER_ENTRY_TYPE,
+} from '@/modules/shop-finance/constants/payout.constant';
+import {
+  ShopBankAccount,
+  ShopLedgerEntry,
+  ShopPayout,
+  ShopSettlement,
+} from '@/modules/shop-finance/entities';
 import { ShopKyc } from '@/modules/shop-kyc/entities/shop-kyc.entity';
 import { Shop, ShopMember } from '@/modules/shop/entities';
 import { ShopFollow } from '@/modules/shop/entities/shop-follow.entity';
@@ -113,7 +139,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
   const userRepo = manager.getRepository(User);
   const users: User[] = [];
   for (const [index, account] of SEED_ACCOUNTS.entries()) {
-    const email = `${account.key}.demo@seed.rewear.test`;
+    const email = `${account.key}@demo.dev`;
     const existing = await userRepo.findOneBy({ email });
     if (existing) {
       if (existing.fullName !== account.fullName) {
@@ -181,9 +207,7 @@ export async function runInitialDataSeed(manager: EntityManager) {
     });
   }
 
-  const staffIndex = SEED_ACCOUNTS.findIndex(
-    (a) => a.key === 'second-story-staff',
-  );
+  const staffIndex = SEED_ACCOUNTS.findIndex((a) => a.key === 'staff');
   if (staffIndex >= 0 && shops[0]) {
     const staffMember = await memberFactory.create({
       shopId: shops[0].id,
@@ -245,8 +269,8 @@ export async function runInitialDataSeed(manager: EntityManager) {
       price:
         status === ProductStatus.DRAFT
           ? null
-          : index === 0
-            ? 1_000
+          : index < 6
+            ? 2_000
             : seedPrices[index % seedPrices.length],
       shippingPackage:
         status === ProductStatus.DRAFT
@@ -457,6 +481,31 @@ export async function runInitialDataSeed(manager: EntityManager) {
     conversations.push(conversation);
   }
 
+  const buyerCancelledOrder = orders.find(
+    (order) =>
+      order.buyerId === buyer.id && order.status === ORDER_STATUS.CANCELLED,
+  );
+  if (buyerCancelledOrder) {
+    const subtotal = 2_500_000;
+    const shippingFee = 30_000;
+    const total = subtotal + shippingFee;
+    const updatedItems = buyerCancelledOrder.items.map((item, idx) =>
+      idx === 0 ? { ...item, price: subtotal } : item,
+    );
+    await manager.getRepository(Order).update(buyerCancelledOrder.id, {
+      paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
+      subtotal,
+      shippingFee,
+      total,
+      items: updatedItems,
+    });
+    buyerCancelledOrder.paymentMethod = ORDER_PAYMENT_METHOD.PAYOS;
+    buyerCancelledOrder.subtotal = subtotal;
+    buyerCancelledOrder.shippingFee = shippingFee;
+    buyerCancelledOrder.total = total;
+    buyerCancelledOrder.items = updatedItems;
+  }
+
   const coinAccountRepo = manager.getRepository(CoinAccount);
   const walletAccountRepo = manager.getRepository(WalletAccount);
   const walletCreditRepo = manager.getRepository(WalletTransaction);
@@ -470,23 +519,120 @@ export async function runInitialDataSeed(manager: EntityManager) {
       );
     }
     if (!(await walletAccountRepo.findOneBy({ userId: account.id }))) {
+      const refundedOrder =
+        account.id === buyer.id ? buyerCancelledOrder : undefined;
+      const initialBalance = refundedOrder ? refundedOrder.total : 0;
       await walletAccountRepo.save(
         walletAccountRepo.create({
           userId: account.id,
-          balance: 5_000_000,
+          balance: initialBalance,
         }),
       );
-      await walletCreditRepo.save(
-        walletCreditRepo.create({
-          type: WALLET_TRANSACTION_TYPE.CREDIT,
-          userId: account.id,
-          orderId: null,
-          paymentId: null,
-          amount: 5_000_000,
-          coinAmount: 0,
-          reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
-        }),
+      if (refundedOrder) {
+        await walletCreditRepo.save(
+          walletCreditRepo.create({
+            type: WALLET_TRANSACTION_TYPE.CREDIT,
+            userId: account.id,
+            orderId: refundedOrder.id,
+            paymentId: null,
+            amount: refundedOrder.total,
+            coinAmount: 0,
+            reason: WALLET_CREDIT_REASON.ORDER_CANCELLED,
+          }),
+        );
+      }
+    }
+  }
+
+  await seedDemoDisputesAndFinance(manager, { users, shops, orders });
+
+  const buyer2 = users[SEED_ACCOUNTS.findIndex((a) => a.key === 'buyer-2')];
+  const buyer2Address = userAddresses.find(
+    (address) => address.userId === buyer2?.id && address.isDefault,
+  );
+  if (buyer2 && buyer2Address && products[0]) {
+    const existingCount = await manager
+      .getRepository(Order)
+      .countBy({ buyerId: buyer2.id });
+    if (existingCount === 0) {
+      const checkoutFactory = new CheckoutFactory(
+        manager.getRepository(Checkout),
       );
+      const checkoutOrderFactory = new CheckoutOrderFactory(
+        manager.getRepository(CheckoutOrder),
+      );
+      const orderFactory = new OrderFactory(manager.getRepository(Order));
+      const shop = shops[0];
+      const sampleProduct = products[0];
+      const address = {
+        recipientName: buyer2Address.recipientName,
+        phone: buyer2Address.phone,
+        addressLine1: buyer2Address.addressLine,
+        addressLine2: null,
+        countryCode: 'VN',
+        provinceId: buyer2Address.provinceId,
+        provinceName: buyer2Address.provinceName,
+        districtId: buyer2Address.districtId,
+        districtName: buyer2Address.districtName,
+        wardCode: buyer2Address.wardCode,
+        wardName: buyer2Address.wardName,
+        postalCode: null,
+        deliveryInstructions: null,
+      };
+      const items = [
+        {
+          productId: sampleProduct.id,
+          title: sampleProduct.title!,
+          price: sampleProduct.price!,
+          size: sampleProduct.size,
+          condition: sampleProduct.condition!,
+          coverUrl: `${process.env.STORAGE_PUBLIC_BASE_URL?.replace(/\/+$/, '')}/seed/products/${SEED_CATEGORIES[0].photo}-0.jpg`,
+          shippingPackage: sampleProduct.shippingPackage,
+        },
+      ];
+      for (let i = 0; i < 5; i++) {
+        const ts = new Date(Date.now() - (i + 1) * 3_600_000);
+        const checkout = await checkoutFactory.create({
+          buyerId: buyer2.id,
+          requestId: randomUUID(),
+          addressId: buyer2Address.id,
+          address,
+          requestedProductIds: [sampleProduct.id],
+          status: CHECKOUT_STATUS.COMPLETED,
+          expiresAt: null,
+          removedItems: [],
+        });
+        const checkoutOrder = await checkoutOrderFactory.create({
+          checkoutId: checkout.id,
+          shopId: shop.id,
+          address,
+          items,
+          subtotal: sampleProduct.price!,
+          shippingFee: 30_000,
+        });
+        const cancelledOrder = await orderFactory.create({
+          checkoutId: checkout.id,
+          checkoutOrderId: checkoutOrder.id,
+          paymentMethod: ORDER_PAYMENT_METHOD.COD,
+          buyerId: buyer2.id,
+          shopId: shop.id,
+          shopName: shop.name,
+          status: ORDER_STATUS.CANCELLED,
+          subtotal: sampleProduct.price!,
+          shippingFee: 30_000,
+          total: sampleProduct.price! + 30_000,
+          sellerConfirmBy: ts,
+          address,
+          items,
+        });
+        await manager.getRepository(OrderEvent).save({
+          orderId: cancelledOrder.id,
+          action: ORDER_EVENT_ACTION.BUYER_CANCELLED,
+          actorId: buyer2.id,
+          reason: 'Buyer changed their mind',
+          createdAt: ts,
+        });
+      }
     }
   }
 
@@ -544,16 +690,27 @@ export async function seedBuyerOrders(
   if (!buyerAddress) throw new Error('Seed buyer must have a default address');
   const orders: Order[] = [];
   const orderFixtures = [
-    ...shops.map((shop, index) => ({
-      shop,
-      index,
-      status: ORDER_STATUS.PENDING,
-    })),
-    { shop: shops[0], index: 0, status: ORDER_STATUS.PREPARING },
-    { shop: shops[1], index: 1, status: ORDER_STATUS.SHIPPING },
-    { shop: shops[2], index: 2, status: ORDER_STATUS.DELIVERED },
+    { shop: shops[0], shopIndex: 0, catIndex: 0, status: ORDER_STATUS.PENDING },
+    {
+      shop: shops[0],
+      shopIndex: 0,
+      catIndex: 1,
+      status: ORDER_STATUS.PREPARING,
+    },
+    {
+      shop: shops[0],
+      shopIndex: 0,
+      catIndex: 2,
+      status: ORDER_STATUS.SHIPPING,
+    },
+    {
+      shop: shops[0],
+      shopIndex: 0,
+      catIndex: 3,
+      status: ORDER_STATUS.DELIVERED,
+    },
   ];
-  for (const { shop, index, status } of orderFixtures) {
+  for (const { shop, shopIndex, catIndex, status } of orderFixtures) {
     const existing = await manager
       .getRepository(Order)
       .findOneBy({ buyerId: buyer.id, shopId: shop.id, status });
@@ -564,12 +721,12 @@ export async function seedBuyerOrders(
     const sellerConfirmBy = new Date(
       Date.now() + ORDER_POLICY.SELLER_CONFIRM_WINDOW_MS,
     );
-    const item = SEED_CATEGORIES[index];
+    const item = SEED_CATEGORIES[catIndex];
     const accepted = status !== ORDER_STATUS.PENDING;
     const delivered = status === ORDER_STATUS.DELIVERED;
     const inTransit = status === ORDER_STATUS.SHIPPING || delivered;
     const product = await productFactory.create({
-      categoryId: categories[index].id,
+      categoryId: categories[catIndex].id,
       shopId: shop.id,
       title: item.title,
       description: item.description,
@@ -586,8 +743,8 @@ export async function seedBuyerOrders(
       reason: null,
     });
     const media = await mediaFactory.create({
-      uploadedById: users[index + 2].id,
-      storageKey: `seed/products/${item.photo}-order-${index}-${status}.jpg`,
+      uploadedById: users[shopIndex + 2].id,
+      storageKey: `seed/products/${item.photo}-order-${catIndex}-${status}.jpg`,
       sizeBytes: item.sizeBytes,
     });
     await linkFactory.create({
@@ -621,7 +778,7 @@ export async function seedBuyerOrders(
         price: subtotal,
         size: product.size,
         condition: product.condition!,
-        coverUrl: `${process.env.STORAGE_PUBLIC_BASE_URL?.replace(/\/+$/, '')}/seed/products/${item.photo}-order-${index}-${status}.jpg`,
+        coverUrl: `${process.env.STORAGE_PUBLIC_BASE_URL?.replace(/\/+$/, '')}/seed/products/${item.photo}-order-${catIndex}-${status}.jpg`,
         shippingPackage: product.shippingPackage,
       },
     ];
@@ -680,7 +837,7 @@ export async function seedBuyerOrders(
       await manager.getRepository(OrderEvent).save({
         orderId: order.id,
         action: ORDER_EVENT_ACTION.ACCEPTED,
-        actorId: users[index + 2].id,
+        actorId: users[shopIndex + 2].id,
         reason: null,
       });
     }
@@ -1150,6 +1307,299 @@ async function seedShopRatings(
         mediaIds: [],
         reply: copy.reply,
       });
+    }
+  }
+}
+
+async function seedDemoDisputesAndFinance(
+  manager: EntityManager,
+  {
+    users,
+    shops,
+    orders,
+  }: {
+    users: User[];
+    shops: Shop[];
+    orders: Order[];
+  },
+) {
+  const admin = users[0];
+  const buyer = users[1];
+  const now = new Date();
+  const dayMs = 86_400_000;
+
+  const bankSpecs = [
+    {
+      bankCode: 'VCB',
+      accountNumber: '0071001234567',
+      accountName: 'SECOND STORY DEMO',
+    },
+    {
+      bankCode: 'MB',
+      accountNumber: '0987654321001',
+      accountName: 'THE VINTAGE EDIT DEMO',
+    },
+    {
+      bankCode: 'TCB',
+      accountNumber: '1903688899901',
+      accountName: 'LITTLE WARDROBE DEMO',
+    },
+  ];
+
+  const bankAccountRepo = manager.getRepository(ShopBankAccount);
+  const ledgerRepo = manager.getRepository(ShopLedgerEntry);
+  const settlementRepo = manager.getRepository(ShopSettlement);
+  const payoutRepo = manager.getRepository(ShopPayout);
+  const disputeCaseRepo = manager.getRepository(DisputeCase);
+  const disputeIssueRepo = manager.getRepository(DisputeIssue);
+  const disputeMessageRepo = manager.getRepository(DisputeMessage);
+  const disputeDecisionRepo = manager.getRepository(DisputeDecision);
+  const disputeReturnRepo = manager.getRepository(DisputeReturn);
+
+  for (const [shopIndex, shop] of shops.entries()) {
+    const owner = users[shopIndex + 2] ?? admin;
+    const bankSpec = bankSpecs[shopIndex % bankSpecs.length];
+    const bankAccount = await bankAccountRepo.save(
+      bankAccountRepo.create({
+        shopId: shop.id,
+        bankCode: bankSpec.bankCode,
+        accountNumber: bankSpec.accountNumber,
+        accountName: bankSpec.accountName,
+        confirmedBy: owner.id,
+        confirmedAt: now,
+        isDefault: true,
+        deletedAt: null,
+      }),
+    );
+
+    const shopCompletedOrders = orders.filter(
+      (o) => o.shopId === shop.id && o.status === ORDER_STATUS.COMPLETED,
+    );
+
+    // Reserve 3 completed orders of Second Story (primary demo shop) for live dispute/return cases
+    const disputeOrders =
+      shopIndex === 0 ? shopCompletedOrders.slice(0, 3) : [];
+    const settledOrders =
+      shopIndex === 0 ? shopCompletedOrders.slice(3) : shopCompletedOrders;
+
+    let totalSettled = 0;
+    for (const order of settledOrders) {
+      const credit = await ledgerRepo.save(
+        ledgerRepo.create({
+          shopId: shop.id,
+          orderId: order.id,
+          collectionId: null,
+          type: SHOP_LEDGER_ENTRY_TYPE.PAYOS_FUNDED_HELD,
+          amount: order.subtotal,
+          actorId: admin.id,
+        }),
+      );
+      const netAmount = Math.max(1, Math.round(order.subtotal * 0.95));
+      await settlementRepo.save(
+        settlementRepo.create({
+          orderId: order.id,
+          shopId: shop.id,
+          creditId: credit.id,
+          amount: netAmount,
+          refundDebit: 0,
+        }),
+      );
+      totalSettled += netAmount;
+    }
+
+    if (shopIndex === 0 && totalSettled >= 500_000) {
+      await payoutRepo.save(
+        payoutRepo.create({
+          shopId: shop.id,
+          ownerId: owner.id,
+          requestId: 'seed-payout-succeeded-0',
+          status: PAYOUT_STATUS.SUCCEEDED,
+          amount: 300_000,
+          bankAccountId: bankAccount.id,
+          recipientSnapshot: bankSpec,
+          dueAt: new Date(now.getTime() - dayMs),
+          processedAt: new Date(now.getTime() - dayMs),
+          completedAt: new Date(now.getTime() - dayMs),
+          bankReference: 'VCB-DEMO-20261220',
+          bankTransferredAt: new Date(now.getTime() - dayMs),
+          transferEvidence: SEED_DELIVERY_PROOF_URL,
+          transferEvidenceMediaId: null,
+          reason: null,
+        }),
+      );
+    }
+
+    if (shopIndex === 1 && totalSettled >= 500_000) {
+      await payoutRepo.save(
+        payoutRepo.create({
+          shopId: shop.id,
+          ownerId: owner.id,
+          requestId: 'seed-payout-pending-1',
+          status: PAYOUT_STATUS.PENDING,
+          amount: 300_000,
+          bankAccountId: bankAccount.id,
+          recipientSnapshot: bankSpec,
+          dueAt: new Date(now.getTime() + 2 * dayMs),
+          processedAt: null,
+          completedAt: null,
+          bankReference: null,
+          bankTransferredAt: null,
+          transferEvidence: null,
+          transferEvidenceMediaId: null,
+          reason: null,
+        }),
+      );
+    }
+
+    for (const [caseIndex, disputeOrder] of disputeOrders.entries()) {
+      const item = disputeOrder.items[0];
+      if (!item) continue;
+
+      const disputeOrderStatus =
+        caseIndex === 1 ? ORDER_STATUS.RETURNS : ORDER_STATUS.DISPUTE;
+      await manager.getRepository(Order).update(disputeOrder.id, {
+        status: disputeOrderStatus,
+      });
+      disputeOrder.status = disputeOrderStatus;
+
+      const disputeCase = await disputeCaseRepo.save(
+        disputeCaseRepo.create({
+          orderId: disputeOrder.id,
+          buyerId: buyer.id,
+          shopId: shop.id,
+          previousOrderStatus: ORDER_STATUS.DELIVERED,
+          state: DISPUTE_CASE_STATE.OPEN,
+        }),
+      );
+
+      if (caseIndex === 0) {
+        const issue = await disputeIssueRepo.save(
+          disputeIssueRepo.create({
+            caseId: disputeCase.id,
+            productId: item.productId,
+            kind: DISPUTE_KIND.NOT_AS_DESCRIBED,
+            description:
+              'Cuff has a faint stain that was not disclosed in the listing photos.',
+            mediaIds: [],
+            status: DISPUTE_ISSUE_STATE.ACTIVE,
+            sellerRespondBy: new Date(now.getTime() + dayMs),
+            reviewDueAt: new Date(now.getTime() + 3 * dayMs),
+            maxReviewDueAt: new Date(now.getTime() + 5 * dayMs),
+            extendedAt: null,
+            extensionReason: null,
+            reviewOverdue: false,
+          }),
+        );
+        await disputeMessageRepo.save([
+          disputeMessageRepo.create({
+            issueId: issue.id,
+            actorId: buyer.id,
+            party: DISPUTE_PARTY.BUYER,
+            text: 'I noticed a small stain on the sleeve right after unboxing.',
+            mediaIds: [],
+          }),
+          disputeMessageRepo.create({
+            issueId: issue.id,
+            actorId: owner.id,
+            party: DISPUTE_PARTY.SELLER,
+            text: 'Sorry about that! We can support a return or partial refund.',
+            mediaIds: [],
+          }),
+        ]);
+      } else if (caseIndex === 1) {
+        const issue = await disputeIssueRepo.save(
+          disputeIssueRepo.create({
+            caseId: disputeCase.id,
+            productId: item.productId,
+            kind: DISPUTE_KIND.WRONG_ITEM,
+            description:
+              'Received size S instead of the size M listed on the product page.',
+            mediaIds: [],
+            status: DISPUTE_ISSUE_STATE.AWAITING_EXECUTION,
+            sellerRespondBy: new Date(now.getTime() - dayMs),
+            reviewDueAt: new Date(now.getTime() + 2 * dayMs),
+            maxReviewDueAt: new Date(now.getTime() + 4 * dayMs),
+            extendedAt: null,
+            extensionReason: null,
+            reviewOverdue: false,
+          }),
+        );
+        const decision = await disputeDecisionRepo.save(
+          disputeDecisionRepo.create({
+            issueId: issue.id,
+            actorId: admin.id,
+            outcome: DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN,
+            responsibility: DISPUTE_RESPONSIBILITY.SELLER,
+            reason:
+              'Size tag in unboxing evidence does not match listing; return approved.',
+            itemPrice: item.price,
+            refundAmount: item.price,
+            decidedAt: new Date(now.getTime() - dayMs),
+            appealUntil: new Date(now.getTime() - 3_600_000),
+            finalizedAt: now,
+            finalOutcome: DISPUTE_DECISION_OUTCOME.REQUIRE_RETURN,
+            finalRefundAmount: item.price,
+            finalReason: 'Return shipment issued.',
+            finalActorId: admin.id,
+          }),
+        );
+        await disputeReturnRepo.save(
+          disputeReturnRepo.create({
+            decisionId: decision.id,
+            orderId: disputeOrder.id,
+            productId: item.productId,
+            buyerId: buyer.id,
+            shopId: shop.id,
+            state: RETURN_STATE.AWAITING_HANDOVER,
+            labelCode: 'GHN-RET-DEMO-01',
+            ghnBookingShopId: null,
+            ghnCanceledWaybillCode: null,
+            labelIssuedBy: admin.id,
+            instructions: RETURN_BOOKING_INSTRUCTIONS,
+            handoverBy: new Date(now.getTime() + RETURN_POLICY.HANDOVER_MS),
+            handoverAt: null,
+            deliveredAt: null,
+            readyAt: null,
+          }),
+        );
+      } else if (caseIndex === 2) {
+        const issue = await disputeIssueRepo.save(
+          disputeIssueRepo.create({
+            caseId: disputeCase.id,
+            productId: item.productId,
+            kind: DISPUTE_KIND.TRANSIT_DAMAGE,
+            description:
+              'Outer packaging had a tear on arrival; requesting review.',
+            mediaIds: [],
+            status: DISPUTE_ISSUE_STATE.AWAITING_APPEAL,
+            sellerRespondBy: new Date(now.getTime() - dayMs),
+            reviewDueAt: new Date(now.getTime() + 2 * dayMs),
+            maxReviewDueAt: new Date(now.getTime() + 4 * dayMs),
+            extendedAt: null,
+            extensionReason: null,
+            reviewOverdue: false,
+          }),
+        );
+        await disputeDecisionRepo.save(
+          disputeDecisionRepo.create({
+            issueId: issue.id,
+            actorId: admin.id,
+            outcome: DISPUTE_DECISION_OUTCOME.REJECT_CLAIM,
+            responsibility: DISPUTE_RESPONSIBILITY.UNDETERMINED,
+            reason:
+              'Garment itself is intact; buyer may submit additional evidence within 2 business days.',
+            itemPrice: item.price,
+            refundAmount: null,
+            decidedAt: now,
+            appealUntil: new Date(now.getTime() + 2 * dayMs),
+            finalizedAt: null,
+            finalOutcome: null,
+            finalRefundAmount: null,
+            finalReason: null,
+            finalActorId: null,
+          }),
+        );
+      }
     }
   }
 }
