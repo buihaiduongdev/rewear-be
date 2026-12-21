@@ -66,6 +66,7 @@ export const walletViewSchema = z.object({
       createdAt: dateTimeSchema,
     }),
   ),
+  orderCodes: z.record(z.string(), z.string()).optional(),
 });
 
 export const walletCheckoutInputSchema = z.strictObject({
