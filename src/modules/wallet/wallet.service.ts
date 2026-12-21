@@ -211,17 +211,36 @@ export class WalletService {
     const debitIds = debits.map((debit) => debit.id);
     const debitOrders = debitIds.length
       ? await manager.find(Order, {
-          select: { id: true, walletDebitId: true },
+          select: { id: true, orderCode: true, walletDebitId: true },
           where: { walletDebitId: In(debitIds) },
           order: { createdAt: 'ASC', id: 'ASC' },
         })
       : [];
     const orderIdsByDebitId = new Map<string, string[]>();
+    const orderCodes: Record<string, string> = {};
     for (const order of debitOrders) {
+      if (order.orderCode) orderCodes[order.id] = order.orderCode;
       if (!order.walletDebitId) continue;
       const list = orderIdsByDebitId.get(order.walletDebitId) ?? [];
       list.push(order.id);
       orderIdsByDebitId.set(order.walletDebitId, list);
+    }
+    const otherOrderIds = [
+      ...new Set(
+        [
+          ...credits.map((credit) => credit.orderId),
+          ...disputeRefunds.map((refund) => refund.orderId),
+        ].filter((id): id is string => Boolean(id) && !(id! in orderCodes)),
+      ),
+    ];
+    if (otherOrderIds.length > 0) {
+      const orders = await manager.find(Order, {
+        select: { id: true, orderCode: true },
+        where: { id: In(otherOrderIds) },
+      });
+      for (const order of orders) {
+        if (order.orderCode) orderCodes[order.id] = order.orderCode;
+      }
     }
     return {
       balance: account?.balance ?? 0,
@@ -235,6 +254,7 @@ export class WalletService {
         amount: debit.amount,
         createdAt: debit.createdAt,
       })),
+      orderCodes,
     };
   }
 }

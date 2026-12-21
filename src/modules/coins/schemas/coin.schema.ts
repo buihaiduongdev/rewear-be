@@ -60,6 +60,7 @@ export const coinHistoryViewSchema = z.object({
   rewards: z.array(coinHistoryEntrySchema),
   debits: z.array(coinHistoryEntrySchema),
   refunds: z.array(coinHistoryEntrySchema),
+  orderCodes: z.record(z.string(), z.string()).optional(),
 });
 
 export type CoinHistoryQueryInput = z.infer<typeof coinHistoryQuerySchema>;

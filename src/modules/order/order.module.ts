@@ -32,6 +32,6 @@ import { OrderWorker } from './order.worker';
     OrderSettlementService,
     OrderSettlementWorker,
   ],
-  exports: [OrderService, OrderFundingService],
+  exports: [OrderService, OrderFundingService, OrderSettlementService],
 })
 export class OrderModule {}

@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ShippingModule } from '@/infrastructure/shipping';
 import { AdministrativeDivisionModule } from '@/modules/administrative-division';
 import { AuthorizationModule } from '@/modules/authorization/authorization.module';
+import { DisputeModule } from '@/modules/dispute/dispute.module';
 import { OrderModule } from '@/modules/order/order.module';
 import { ProductModule } from '@/modules/product';
 
@@ -19,6 +20,7 @@ import { ShippingController } from './shipping.controller';
 @Module({
   imports: [
     OrderModule,
+    DisputeModule,
     AuthorizationModule,
     ProductModule,
     AdministrativeDivisionModule,

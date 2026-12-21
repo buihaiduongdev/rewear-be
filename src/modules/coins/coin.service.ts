@@ -140,7 +140,25 @@ export class CoinService {
         skip,
       }),
     ]);
-    return { rewards, debits, refunds };
+    const orderIds = [
+      ...new Set(
+        [...rewards, ...debits, ...refunds]
+          .map((tx) => tx.orderId)
+          .filter((id): id is string => Boolean(id)),
+      ),
+    ];
+    const orderCodes: Record<string, string> = {};
+    if (orderIds.length > 0) {
+      const rows = await this.db.manager.query<
+        Array<{ id: string; orderCode: string }>
+      >('SELECT id, "orderCode" FROM orders WHERE id = ANY($1::uuid[])', [
+        orderIds,
+      ]);
+      for (const row of rows) {
+        if (row.orderCode) orderCodes[row.id] = row.orderCode;
+      }
+    }
+    return { rewards, debits, refunds, orderCodes };
   }
 
   async reserveCheckoutCoins(

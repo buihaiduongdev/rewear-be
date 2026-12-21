@@ -24,6 +24,7 @@ import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { User } from '@/modules/user/entities';
 
+import { SHOP_LEDGER_TYPE } from './constants/cod-reconciliation.constant';
 import { CodReceipt } from './entities/cod-receipt.entity';
 import type {
   CodReceiptHistoryEntry,
@@ -115,6 +116,10 @@ export class CodReceiptService {
       .andWhere('shipment.codAmount = orders.total AND shipment.codAmount > 0')
       .andWhere(
         'NOT EXISTS (SELECT 1 FROM shop_settlements release WHERE release."orderId" = orders.id)',
+      )
+      .andWhere(
+        'NOT EXISTS (SELECT 1 FROM shop_ledger_entries entry WHERE entry."orderId" = orders.id AND entry.type = :fundedType)',
+        { fundedType: SHOP_LEDGER_TYPE.COD_FUNDED_HELD },
       )
       .groupBy('orders.id, shipment.id')
       .having(

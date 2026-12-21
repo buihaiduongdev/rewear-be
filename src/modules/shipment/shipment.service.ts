@@ -5,6 +5,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager, In } from 'typeorm';
@@ -19,6 +20,9 @@ import {
   RETURN_SHIPMENT_STATUSES,
   SHIPMENT_STATUS,
 } from '@/infrastructure/shipping/provider/ghn/constants/ghn.constant';
+import { hasFullCodReceipt } from '@/modules/cod/cod-receipt.service';
+import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
+import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
 import { OutboxService } from '@/modules/event/outbox.service';
 import {
   ORDER_CANCEL_STATE,
@@ -29,6 +33,8 @@ import {
 } from '@/modules/order/constants/order.constant';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { recordOrderEvent } from '@/modules/order/order-event.helper';
+import { resolveOrderHeldCredit } from '@/modules/order/order-funding.service';
+import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { OrderService } from '@/modules/order/order.service';
 import type {
   OrderCancelState,
@@ -36,6 +42,7 @@ import type {
 } from '@/modules/order/schemas/order.schema';
 import { Product } from '@/modules/product/entities';
 import { ProductStatus } from '@/modules/product/enums';
+import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 
 import {
   FULFILLMENT_POLICY,
@@ -80,6 +87,9 @@ export class ShipmentService {
     private readonly orderService: OrderService,
     private readonly carrier: ShippingService,
     private readonly outboxService: OutboxService,
+    @Optional() private readonly disputeReturnService?: DisputeReturnService,
+    @Optional()
+    private readonly orderSettlementService?: OrderSettlementService,
   ) {}
 
   private assertBookable(order: Order, now: Date) {
@@ -263,7 +273,17 @@ export class ShipmentService {
         ? [{ id: input.ClientOrderCode }, { orderCode: input.OrderCode }]
         : { orderCode: input.OrderCode },
     });
-    if (!row) return { synced: false };
+    if (!row) {
+      if (this.disputeReturnService) {
+        const returnSynced =
+          await this.disputeReturnService.simulateWebhookByLabel(
+            input.OrderCode,
+            input.Status,
+          );
+        return { synced: returnSynced };
+      }
+      return { synced: false };
+    }
     if (input.Status === SHIPMENT_STATUS.CANCEL) {
       await this.reconcile(row.id);
       const updated = await this.db
@@ -292,6 +312,101 @@ export class ShipmentService {
       input.Evidence,
     );
     return { synced: true };
+  }
+
+  async simulateSettle(input: GhnSimulateBookInput) {
+    if (!this.orderSettlementService) {
+      throw new ConflictException('Order settlement service unavailable');
+    }
+    const orderCode = input.orderCode.trim().toUpperCase();
+    const prepared = await this.db.transaction(async (manager) => {
+      const order = await manager.findOne(Order, {
+        where: { orderCode },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) throw new NotFoundException(`Order ${orderCode} not found`);
+
+      const existing = await manager.findOneBy(ShopSettlement, {
+        orderId: order.id,
+      });
+      if (existing) {
+        return {
+          orderId: order.id,
+          orderCode: order.orderCode,
+          alreadySettled: true,
+          settledAmount: existing.amount,
+        };
+      }
+
+      if (
+        order.status !== ORDER_STATUS.DELIVERED &&
+        order.status !== ORDER_STATUS.COMPLETED
+      ) {
+        throw new ConflictException(
+          `Order ${orderCode} must be delivered or completed before settling (current: ${order.status})`,
+        );
+      }
+      const shipment = await manager.findOneBy(Shipment, { orderId: order.id });
+      if (!shipment) {
+        throw new ConflictException(`Order ${orderCode} has no shipment`);
+      }
+
+      const now = new Date();
+      order.deliveryObservedAt = new Date(
+        now.getTime() - ORDER_POLICY.DISPUTE_WINDOW_MS - 60_000,
+      );
+      order.disputeDeadlineAt = new Date(now.getTime() - 60_000);
+      await manager.save(order);
+
+      if (order.paymentMethod === ORDER_PAYMENT_METHOD.COD) {
+        shipment.codCollectedAt ??= now;
+        shipment.carrierTransferredAt ??= now;
+        await manager.save(shipment);
+        if (!(await hasFullCodReceipt(manager, order, shipment))) {
+          await manager.save(
+            CodReceipt,
+            manager.create(CodReceipt, {
+              orderId: order.id,
+              actorId: order.buyerId,
+              cashAmount: order.subtotal,
+              feeDeducted: order.shippingFee,
+              bankReference: `SIM-COD-${order.orderCode}`,
+              evidence: 'Simulated 72h settlement COD reconciliation',
+              evidenceMediaId: null,
+            }),
+          );
+        }
+      }
+
+      return {
+        orderId: order.id,
+        orderCode: order.orderCode,
+        alreadySettled: false,
+        settledAmount: 0,
+      };
+    });
+
+    if (prepared.alreadySettled) {
+      return {
+        orderCode: prepared.orderCode,
+        settledAmount: prepared.settledAmount,
+        alreadySettled: true,
+      };
+    }
+
+    const release = await this.orderSettlementService.settleOrder(
+      prepared.orderId,
+    );
+    if (!release) {
+      throw new ConflictException(
+        `Order ${prepared.orderCode} could not be settled (check for open disputes or missing funding)`,
+      );
+    }
+    return {
+      orderCode: prepared.orderCode,
+      settledAmount: release.amount,
+      alreadySettled: false,
+    };
   }
 
   async simulateBook(input: GhnSimulateBookInput) {
@@ -668,6 +783,9 @@ export class ShipmentService {
             soldAt: now,
           },
         );
+      }
+      if (row.codCollectedAt && row.carrierTransferredAt) {
+        await resolveOrderHeldCredit(manager, order, row);
       }
     }
   }

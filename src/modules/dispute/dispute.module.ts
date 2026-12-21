@@ -44,6 +44,6 @@ import { DisputeReturn } from './entities/dispute-return.entity';
     DisputeReturnService,
     DisputeWorker,
   ],
-  exports: [DisputeService],
+  exports: [DisputeService, DisputeReturnService],
 })
 export class DisputeModule {}

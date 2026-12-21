@@ -356,19 +356,20 @@ export class DisputeService {
       }),
       manager.find(Order, {
         where: { id: In([...new Set(rows.map(({ orderId }) => orderId))]) },
-        select: { id: true, items: true },
+        select: { id: true, orderCode: true, items: true },
       }),
     ]);
-    const itemsByOrder = new Map(orders.map(({ id, items }) => [id, items]));
+    const ordersById = new Map(orders.map((order) => [order.id, order]));
     return rows.map((row) => ({
       ...row,
+      orderCode: ordersById.get(row.orderId)?.orderCode,
       issues: issues
         .filter((issue) => issue.caseId === row.id)
         .map((issue) => ({
           ...issue,
-          productTitle: itemsByOrder
+          productTitle: ordersById
             .get(row.orderId)
-            ?.find((item) => item.productId === issue.productId)?.title,
+            ?.items.find((item) => item.productId === issue.productId)?.title,
         })),
     }));
   }
@@ -408,7 +409,7 @@ export class DisputeService {
       }),
       manager.findOne(Order, {
         where: { id: row.orderId },
-        select: { items: true },
+        select: { orderCode: true, items: true },
       }),
     ]);
     const decisionIds = decisions.map((decision) => decision.id);
@@ -446,6 +447,7 @@ export class DisputeService {
 
     return {
       ...row,
+      orderCode: order?.orderCode,
       issues: issues.map((issue) => ({
         ...issue,
         productTitle: order?.items.find(

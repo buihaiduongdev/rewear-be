@@ -41,6 +41,12 @@ export const ghnSimulateBookResultSchema = z.object({
   alreadyBooked: z.boolean(),
 });
 
+export const ghnSimulateSettleResultSchema = z.object({
+  orderCode: z.string(),
+  settledAmount: z.number().int().nonnegative(),
+  alreadySettled: z.boolean(),
+});
+
 export const shipmentViewSchema = z.object({
   id: z.uuid(),
   orderId: z.uuid(),

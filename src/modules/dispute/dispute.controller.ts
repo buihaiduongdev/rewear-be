@@ -35,6 +35,8 @@ import {
   disputeMessageViewSchema,
   type DisputeReplyInput,
   disputeReplySchema,
+  type DisputeSelfResolveInput,
+  disputeSelfResolveSchema,
   type OpenDisputeIssueInput,
   openDisputeIssueSchema,
   type ReturnCarrierStatusInput,
@@ -100,6 +102,28 @@ export class DisputeController {
     @Body({ schema: disputeReplySchema }) input: DisputeReplyInput,
   ) {
     return this.disputeService.reply(user.id, id, input);
+  }
+
+  @Post('dispute-issues/:id/withdraw')
+  @HttpCode(200)
+  @Serialize(disputeIssueViewSchema)
+  withdraw(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: disputeSelfResolveSchema }) input: DisputeSelfResolveInput,
+  ) {
+    return this.disputeAdjudicationService.withdraw(user.id, id, input);
+  }
+
+  @Post('dispute-issues/:id/seller-accept')
+  @HttpCode(200)
+  @Serialize(disputeDecisionViewSchema)
+  sellerAccept(
+    @CurrentUser() user: User,
+    @Param('id', { schema: uuidSchema }) id: string,
+    @Body({ schema: disputeSelfResolveSchema }) input: DisputeSelfResolveInput,
+  ) {
+    return this.disputeAdjudicationService.sellerAccept(user.id, id, input);
   }
 
   @Get('orders/:id/dispute')
