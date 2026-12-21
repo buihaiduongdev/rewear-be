@@ -2,7 +2,14 @@ import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { EntityManager, In, LessThanOrEqual, Not, Repository } from 'typeorm';
+import {
+  EntityManager,
+  In,
+  LessThanOrEqual,
+  MoreThan,
+  Not,
+  Repository,
+} from 'typeorm';
 
 import { resolveShippingPackage } from '@/common/schemas/shipping-package.schema';
 import { CartService } from '@/modules/cart';
@@ -356,6 +363,22 @@ export class CheckoutService {
       await manager.save(checkout);
       return toCheckoutResponse(checkout, orders);
     });
+  }
+
+  async findActive(buyerId: string) {
+    const checkout = await this.checkoutRepository.findOne({
+      where: {
+        buyerId,
+        status: CHECKOUT_STATUS.HELD,
+        expiresAt: MoreThan(new Date()),
+      },
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+    if (!checkout) return null;
+    return toCheckoutResponse(
+      checkout,
+      await this.loadOrders(this.checkoutRepository.manager, checkout.id),
+    );
   }
 
   async findMine(buyerId: string, id: string) {

@@ -1965,3 +1965,16 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi; `DB_SSL=false REDIS_PORT=6377 DB_NAME=rewear_test pnpm test:cov` pass 103/103 suites (581/581 tests, đạt 85.94% Lines); `pnpm test:unit` pass 64/64 suites (389/389 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện sau khi kiểm chứng toàn bộ bộ kiểm thử và CI.
 - **Minh chứng:** PR #140, branch `docs/archive-stale-notes`.
+
+
+### 2026-12-21 — Sửa lỗi thanh toán PayOS, đồng bộ phiên checkout/ví, múi giờ UTC và chuẩn hóa dữ liệu demo
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Khắc phục các lỗi phát hiện sau buổi demo UAT gồm: phản hồi PayOS chậm, mất phiên giữ hàng khi đóng tab hoặc đổi tài khoản, giới hạn đơn đang xử lý đếm nhầm đơn tranh chấp/trả hàng, lịch sử ví chưa hiển thị dòng chi tiêu kèm danh sách đơn, lệch múi giờ trên máy local và chuẩn hóa bộ dữ liệu/tài khoản demo (`@demo.dev`).
+- **Prompt chính:** Giảm độ trễ đối soát PayOS, bổ sung API trả phiên checkout đang giữ hàng từ cơ sở dữ liệu thay vì lưu ở trình duyệt, loại đơn tranh chấp/trả hàng khỏi giới hạn đơn đang xử lý, trả thêm lịch sử chi tiêu ví kèm mã đơn hàng, ép múi giờ UTC đồng nhất với PostgreSQL và chuẩn hóa bộ tài khoản cùng dữ liệu mẫu demo.
+- **Đầu ra AI được sử dụng:** Điều chỉnh hằng số đối soát PayOS (`5s`/`10s`) và kiểm thử chính sách tương ứng; bổ sung `GET /api/checkouts/active`; cập nhật bộ lọc giới hạn đơn đang xử lý; bổ sung `debits` kèm `orderIds` vào `GET /api/wallet/mine`; đặt `process.env.TZ = 'UTC'`; cập nhật seed tài khoản `@demo.dev`, người mua bị hạn chế COD (`buyer-2@demo.dev`), dữ liệu tranh chấp/trả hàng/rút tiền cho Second Story và đơn hủy hoàn ví thực tế.
+- **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử thực tế trên luồng PayOS, Ví, COD và giỏ hàng; phát hiện các lỗi lệch múi giờ, chặn giới hạn 5 đơn do seed và dòng cộng tiền trống trên ví; chốt quy ước bộ tài khoản `@demo.dev` và kiểm chứng toàn bộ bộ kiểm thử trước khi mở PR.
+- **Cách kiểm chứng:** Chạy `pnpm check` đạt 0 lỗi; `pnpm test:unit` pass 64/64 suites (389/389 tests); các bộ integration liên quan (`seed`, `payment`, `wallet-checkout`, `cod`, `commerce-flow`) pass 5/5 suites (43/43 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện bộ đếm đơn đang xử lý cũ tính luôn đơn `DISPUTE`/`RETURNS` gây chặn mua hàng sau seed và lỗi múi giờ local macOS làm lệch 7 tiếng; đã sửa triệt để và kiểm chứng lại.
+- **Minh chứng:** PR #PENDING, branch `fix/payment-checkout-wallet-demo-seed`.

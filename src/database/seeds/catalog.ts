@@ -124,13 +124,14 @@ export const SEED_SHOPS = [
 export const SEED_ACCOUNTS = [
   { key: 'admin', fullName: 'Seed Admin' },
   { key: 'buyer', fullName: 'Minh Anh' },
-  { key: 'second-story', fullName: 'Second Story (Owner)' },
-  { key: 'the-vintage-edit', fullName: 'The Vintage Edit (Owner)' },
-  { key: 'little-wardrobe', fullName: 'Little Wardrobe (Owner)' },
-  { key: 'second-story-staff', fullName: 'Second Story (Staff)' },
+  { key: 'shop', fullName: 'Second Story (Owner)' },
+  { key: 'shop-2', fullName: 'The Vintage Edit (Owner)' },
+  { key: 'shop-3', fullName: 'Little Wardrobe (Owner)' },
+  { key: 'staff', fullName: 'Second Story (Staff)' },
+  { key: 'buyer-2', fullName: 'Hoàng Nam' },
 ] as const;
 
-export const DEFAULT_SEED_PASSWORD = 'RewearSeed123!';
+export const DEFAULT_SEED_PASSWORD = 'Password123@';
 
 export const SEED_USER_ADDRESSES: {
   accountKey: (typeof SEED_ACCOUNTS)[number]['key'];
@@ -250,7 +251,7 @@ export const SEED_USER_ADDRESSES: {
     isDefault: false,
   },
   {
-    accountKey: 'second-story',
+    accountKey: 'shop',
     recipientName: 'Linh Nguyễn',
     phone: '0902223344',
     addressLine1: '158 An Khánh',
@@ -263,7 +264,7 @@ export const SEED_USER_ADDRESSES: {
     isDefault: true,
   },
   {
-    accountKey: 'the-vintage-edit',
+    accountKey: 'shop-2',
     recipientName: 'Tuấn Trần',
     phone: '0903334455',
     addressLine1: '88 Bình Quới',
@@ -276,7 +277,7 @@ export const SEED_USER_ADDRESSES: {
     isDefault: true,
   },
   {
-    accountKey: 'little-wardrobe',
+    accountKey: 'shop-3',
     recipientName: 'Hà Phạm',
     phone: '0904445566',
     addressLine1: '24 Việt Hưng',
@@ -286,6 +287,19 @@ export const SEED_USER_ADDRESSES: {
     districtName: 'Quận Long Biên',
     wardCode: '1A0914',
     wardName: 'Phường Việt Hưng',
+    isDefault: true,
+  },
+  {
+    accountKey: 'buyer-2',
+    recipientName: 'Hoàng Nam',
+    phone: '0905556677',
+    addressLine1: '42 Nguyễn Huệ',
+    provinceId: 202,
+    provinceName: 'Hồ Chí Minh',
+    districtId: 1442,
+    districtName: 'Quận 1',
+    wardCode: '20101',
+    wardName: 'Phường Bến Nghé',
     isDefault: true,
   },
 ];

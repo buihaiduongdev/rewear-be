@@ -49,10 +49,10 @@ Hệ thống áp dụng chiến lược kiểm thử đa tầng (Test Pyramid) k
 - **Backend:** NestJS 11, PostgreSQL 16, Redis 7, TypeORM, BullMQ, Node.js 24 (CI) / Docker (Kiri).
 - **Frontend:** Next.js 16, React 19, TanStack Query, NextAuth, Orval OpenAPI client.
 - **Tài khoản dữ liệu mẫu (`pnpm -C rewear-be seed:reset`):**
-  - **Admin:** `admin.demo@seed.rewear.test`
-  - **Buyer:** `buyer.demo@seed.rewear.test`
-  - **Seller Owner:** `second-story.demo@seed.rewear.test`, `the-vintage-edit.demo@seed.rewear.test`, `little-wardrobe.demo@seed.rewear.test`
-  - **Seller Staff (RBAC):** `second-story-staff.demo@seed.rewear.test`
+  - **Admin:** `admin@demo.dev`
+  - **Buyer:** `buyer@demo.dev` (và `buyer-2@demo.dev` đang bị hạn chế COD do huỷ đơn 5 lần/48h)
+  - **Seller Owner:** `shop@demo.dev` (Second Story), `shop-2@demo.dev` (The Vintage Edit), `shop-3@demo.dev` (Little Wardrobe)
+  - **Seller Staff (RBAC):** `staff@demo.dev` (Second Story)
 - **Nguyên tắc cô lập dữ liệu test:** Bộ integration/E2E backend bắt buộc chạy trên cơ sở dữ liệu tách biệt `rewear_test` (`DB_NAME=rewear_test`), chặn tuyệt đối việc chạy nhầm vào DB phát triển.
 
 ---

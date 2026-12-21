@@ -75,6 +75,8 @@ export async function getOrderPlacementRestriction(
         ORDER_STATUS.DELIVERED,
         ORDER_STATUS.COMPLETED,
         ORDER_STATUS.CANCELLED,
+        ORDER_STATUS.DISPUTE,
+        ORDER_STATUS.RETURNS,
       ]),
     ),
   };

@@ -61,7 +61,7 @@ test('maximum three attempts, unknown blocks retries, repeated same request does
   assert.equal(policy.canStartAttempt(['REFUND_REQUIRED']), true);
 });
 
-test('reconciliation begins at 60 seconds or two minutes before hold expiry, whichever is earlier', () => {
-  assert.equal(policy.firstReconciliationAt(1000, 601000), 61000);
+test('reconciliation begins at 5 seconds or two minutes before hold expiry, whichever is earlier', () => {
+  assert.equal(policy.firstReconciliationAt(1000, 601000), 6000);
   assert.equal(policy.firstReconciliationAt(590000, 601000), 590000);
 });
