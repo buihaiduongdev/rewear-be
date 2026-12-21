@@ -31,6 +31,7 @@ import {
 } from '@/modules/order/constants/order.constant';
 import { Order, OrderEvent } from '@/modules/order/entities';
 import { recordOrderEvent } from '@/modules/order/order-event.helper';
+import { resolveOrderHeldCredit } from '@/modules/order/order-funding.service';
 import { OrderService } from '@/modules/order/order.service';
 import type {
   OrderCancelState,
@@ -681,6 +682,9 @@ export class ShipmentService {
             soldAt: now,
           },
         );
+      }
+      if (row.codCollectedAt && row.carrierTransferredAt) {
+        await resolveOrderHeldCredit(manager, order, row);
       }
     }
   }
