@@ -2029,4 +2029,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu bảng điểm CSV thực tế, chỉnh lại văn phong súc tích, rà soát khớp số liệu và liên kết PR cải tiến trước khi mở PR.
 - **Cách kiểm chứng:** Kiểm tra chéo công thức SUS, tỷ lệ hoàn thành tác vụ và đường dẫn 27 tài liệu tham khảo; `git diff --check` đạt 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** PR #TBD, branch `docs/sync-uat-and-references`.
+- **Minh chứng:** PR #147, branch `docs/sync-uat-and-references`.
