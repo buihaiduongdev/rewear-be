@@ -97,12 +97,12 @@ async function isDisputeWindowOpen(
 export async function restoreDisputeCaseIfClear(
   manager: EntityManager,
   caseId: string,
-) {
+): Promise<boolean> {
   const stillHeld = await manager.existsBy(DisputeIssue, {
     caseId,
     status: In([...OPEN_DISPUTE_STATES]),
   });
-  if (stillHeld) return;
+  if (stillHeld) return false;
   const row = await manager.findOneByOrFail(DisputeCase, { id: caseId });
   row.state = DISPUTE_CASE_STATE.CLOSED;
   await manager.save(row);
@@ -110,12 +110,13 @@ export async function restoreDisputeCaseIfClear(
     orderId: row.orderId,
     state: DISPUTE_CASE_STATE.OPEN,
   });
-  if (otherCaseOpen) return;
+  if (otherCaseOpen) return false;
   const order = await manager.findOneByOrFail(Order, { id: row.orderId });
   if (order.status === ORDER_STATUS.DISPUTE) {
     order.status = row.previousOrderStatus;
     await manager.save(order);
   }
+  return true;
 }
 
 @Injectable()

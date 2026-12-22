@@ -1,0 +1,179 @@
+{
+  "generatedAt": "2026-12-21T18:16:09.172Z",
+  "summary": {
+    "backend": {
+      "tool": "oxlint",
+      "errors": 0,
+      "warnings": 9,
+      "files": 548
+    },
+    "frontend": {
+      "tool": "eslint",
+      "errors": 0,
+      "warnings": 0,
+      "files": 540
+    }
+  },
+  "backend": {
+    "diagnostics": [
+      {
+        "message": "async function `runInitialDataSeed` has a complexity of 55. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/database/seeds/initial-data.seed.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 5113,
+              "length": 18083,
+              "line": 105,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "message": "async function `seedBuyerOrders` has a complexity of 27. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/database/seeds/initial-data.seed.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 23205,
+              "length": 13108,
+              "line": 675,
+              "column": 8
+            }
+          }
+        ]
+      },
+      {
+        "message": "async function `seedDemoDisputesAndFinance` has a complexity of 16. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/database/seeds/initial-data.seed.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 43561,
+              "length": 10136,
+              "line": 1333,
+              "column": 1
+            }
+          }
+        ]
+      },
+      {
+        "message": "private async method `reviewEligibility` has a complexity of 16. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/modules/ratings/ratings.service.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 4044,
+              "length": 1486,
+              "line": 127,
+              "column": 34
+            }
+          }
+        ]
+      },
+      {
+        "message": "async method `executeInTransaction` has a complexity of 17. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/modules/dispute/dispute-refund.service.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 6844,
+              "length": 3110,
+              "line": 201,
+              "column": 29
+            }
+          }
+        ]
+      },
+      {
+        "message": "private method `observeCarrierSnapshot` has a complexity of 16. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/modules/shipment/shipment.service.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 21900,
+              "length": 1121,
+              "line": 656,
+              "column": 33
+            }
+          }
+        ]
+      },
+      {
+        "message": "private method `updateReconciliationSchedule` has a complexity of 16. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/modules/shipment/shipment.service.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 23553,
+              "length": 918,
+              "line": 706,
+              "column": 39
+            }
+          }
+        ]
+      },
+      {
+        "message": "async function `connectSeedGhnShops` has a complexity of 21. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/database/seeds/connect-ghn-shops.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 2195,
+              "length": 2983,
+              "line": 76,
+              "column": 1
+            }
+          }
+        ]
+      },
+      {
+        "message": "async function `uploadSeedImages` has a complexity of 16. Maximum allowed is 15.",
+        "code": "eslint(complexity)",
+        "severity": "warning",
+        "url": "https://oxc.rs/docs/guide/usage/linter/rules/eslint/complexity.html",
+        "filename": "src/database/seeds/upload-images.ts",
+        "labels": [
+          {
+            "span": {
+              "offset": 148,
+              "length": 2371,
+              "line": 6,
+              "column": 1
+            }
+          }
+        ]
+      }
+    ],
+    "number_of_files": 548,
+    "number_of_rules": 110,
+    "threads_count": 10,
+    "start_time": 0.040661042
+  },
+  "frontend": []
+}

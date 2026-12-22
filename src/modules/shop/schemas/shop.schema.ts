@@ -19,7 +19,11 @@ export const shopSchema = z.object({
   updatedAt: dateTimeSchema,
 });
 
-export const shopListSchema = paginatedSchema(shopSchema);
+export const shopListItemSchema = shopSchema.extend({
+  disputeCount: z.number().int().nonnegative().optional(),
+});
+
+export const shopListSchema = paginatedSchema(shopListItemSchema);
 
 export const publicShopDetailSchema = shopSchema.extend({
   ownerVerified: z.boolean(),
@@ -71,8 +75,13 @@ export const updateShopSchema = createShopSchema.partial().extend({
   logoMediaId: uuidSchema.optional(),
 });
 
+export const updateShopStatusSchema = z.strictObject({
+  status: z.enum(ShopStatus),
+});
+
 export type CreateShopInput = z.output<typeof createShopSchema>;
 export type UpdateShopInput = z.output<typeof updateShopSchema>;
+export type UpdateShopStatusInput = z.output<typeof updateShopStatusSchema>;
 
 export const inviteSchema = z.strictObject({
   email: z.email().trim().toLowerCase(),

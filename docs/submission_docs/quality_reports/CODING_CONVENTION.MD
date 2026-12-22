@@ -9,8 +9,8 @@
 
 | Thành phần | Công cụ | Lệnh kiểm tra chuẩn | Chính sách Merge vào `main` |
 | --- | --- | --- | --- |
-| **Backend (`rewear-be`)** | Oxlint (`oxlint src test`), Prettier, TypeScript (`tsc --noEmit`), Jest | `pnpm check` & `pnpm test` | Bắt buộc 0 lỗi trên GitHub Actions (`ci.yml`) kèm PostgreSQL 16 + Redis 7 |
-| **Frontend (`rewear-fe`)** | Oxlint, ESLint, Prettier, TypeScript (`tsc --noEmit`), Vitest, `slop-lint` | `pnpm check` & `pnpm test:unit` | Bắt buộc 0 lỗi lint/typecheck/build và giữ sạch ranh giới kiến trúc |
+| **Backend (`rewear-be`)** | Oxlint (`oxlint src test`), Prettier, TypeScript (`tsc --noEmit`), Jest, [`slop-lint`](https://github.com/buihaiduongdev/slop-lint) | `pnpm check` & `pnpm test` | Bắt buộc 0 lỗi trên GitHub Actions (`ci.yml`) kèm PostgreSQL 16 + Redis 7 và kiểm soát Shift-Left bằng [`slop-lint`](https://github.com/buihaiduongdev/slop-lint) |
+| **Frontend (`rewear-fe`)** | Oxlint, ESLint, Prettier, TypeScript (`tsc --noEmit`), Vitest, [`slop-lint`](https://github.com/buihaiduongdev/slop-lint) | `pnpm check` & `pnpm test:unit` | Bắt buộc 0 lỗi lint/typecheck/build và kiểm soát Shift-Left ranh giới kiến trúc bằng [`slop-lint`](https://github.com/buihaiduongdev/slop-lint) |
 | **API Contract** | Swagger/OpenAPI + Orval | Sinh client tự động từ `/api/docs-json` | Cấm viết tay `fetch` rời rạc cho endpoint đã có trên OpenAPI |
 | **Bảo mật Git** | Husky pre-commit + GitGuardian / env schema | `Zod` validate `.env` lúc khởi động | Không commit secret, `.env` thật hoặc dữ liệu người dùng thật |
 

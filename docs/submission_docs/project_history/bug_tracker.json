@@ -1,0 +1,853 @@
+{
+  "generatedAt": "2026-12-21T18:15:29.206Z",
+  "note": "Defects tracked via GitHub Issues and resolved bugfix Pull Requests (fix:* / label:fix).",
+  "summary": {
+    "githubIssues": 24,
+    "resolvedBugfixPRs": 33,
+    "totalDefectsLogged": 59
+  },
+  "githubIssues": {
+    "buihaiduongdev/rewear-be": [
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-12-13T10:00:44Z",
+        "createdAt": "2026-12-08T14:23:53Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "number": 105,
+        "state": "CLOSED",
+        "title": "Tạo vận đơn GHN chiều trả trực tiếp từ hồ sơ tranh chấp",
+        "url": "https://github.com/buihaiduongdev/rewear-be/issues/105"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-12-08T13:38:19Z",
+        "createdAt": "2026-12-08T13:35:53Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "number": 104,
+        "state": "CLOSED",
+        "title": "GHN Webhook Tester trên Live Server bị chặn bởi CORS",
+        "url": "https://github.com/buihaiduongdev/rewear-be/issues/104"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-11-28T12:59:32Z",
+        "createdAt": "2026-11-26T15:56:08Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7SX4oQ",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 86,
+        "state": "CLOSED",
+        "title": "fix(cod-reconciliation): restore post-collection Order money mutation check and remittance concurrency idempotency",
+        "url": "https://github.com/buihaiduongdev/rewear-be/issues/86"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-11-28T12:28:47Z",
+        "createdAt": "2026-11-26T15:37:12Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7SX4oQ",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 85,
+        "state": "CLOSED",
+        "title": "fix(wallet): WalletCheckoutService circular dependency crashes NestJS boot",
+        "url": "https://github.com/buihaiduongdev/rewear-be/issues/85"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-11-28T12:24:56Z",
+        "createdAt": "2026-11-26T14:43:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7SX4oQ",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 82,
+        "state": "CLOSED",
+        "title": "[DEFECT-01] ProductService.update skips re-moderation when only price is edited on ACTIVE/HIDDEN listings",
+        "url": "https://github.com/buihaiduongdev/rewear-be/issues/82"
+      }
+    ],
+    "buihaiduongdev/rewear-fe": [
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-12-09T04:25:42Z",
+        "createdAt": "2026-12-09T04:11:26Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 58,
+        "state": "CLOSED",
+        "title": "Đổi tên nút xem thông tin gửi trả của buyer",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/58"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-12-09T04:25:39Z",
+        "createdAt": "2026-12-09T04:11:24Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 57,
+        "state": "CLOSED",
+        "title": "Cập nhật hàng đợi xét lại và trạng thái COD chuyển hoàn",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/57"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-12-09T04:25:45Z",
+        "createdAt": "2026-12-09T04:11:21Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 56,
+        "state": "CLOSED",
+        "title": "Chỉ báo hoàn tiền thành công khi backend ghi nhận khoản hoàn",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/56"
+      },
+      {
+        "author": {
+          "id": "U_kgDOEmcfYQ",
+          "is_bot": false,
+          "login": "martybuidev",
+          "name": "MartyBui"
+        },
+        "closedAt": "2026-12-13T06:30:21Z",
+        "createdAt": "2026-12-04T02:49:33Z",
+        "labels": [],
+        "number": 54,
+        "state": "CLOSED",
+        "title": "Update product and moderation flows for backend changes",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/54"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-02T15:33:21Z",
+        "createdAt": "2026-12-02T11:38:45Z",
+        "labels": [],
+        "number": 51,
+        "state": "CLOSED",
+        "title": "refactor(shop): reassess frontend against reviewed backend",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/51"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-02T11:05:29Z",
+        "createdAt": "2026-12-02T10:55:46Z",
+        "labels": [],
+        "number": 48,
+        "state": "CLOSED",
+        "title": "fix(shop): align follow and shop pagination APIs",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/48"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-02T10:59:27Z",
+        "createdAt": "2026-12-02T04:05:11Z",
+        "labels": [],
+        "number": 45,
+        "state": "CLOSED",
+        "title": "refactor(shipping): simplify GHN pickup connection",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/45"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-02T10:53:11Z",
+        "createdAt": "2026-11-30T03:35:47Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "number": 39,
+        "state": "CLOSED",
+        "title": "refactor(kyc): align frontend with simplified shop approval",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/39"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-02T07:11:57Z",
+        "createdAt": "2026-11-30T03:19:26Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "number": 38,
+        "state": "CLOSED",
+        "title": "refactor(shop): align membership UI with simplified API",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/38"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-01T07:24:13Z",
+        "createdAt": "2026-11-30T01:47:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "number": 37,
+        "state": "CLOSED",
+        "title": "refact(address): align frontend with simplified address API",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/37"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-01T07:52:56Z",
+        "createdAt": "2026-11-29T14:50:05Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "number": 36,
+        "state": "CLOSED",
+        "title": "refactor(api): sync FE with backend PR #90 (remove mode split, cod-reconciliation, and contract updates)",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/36"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-02T11:05:39Z",
+        "createdAt": "2026-11-29T14:18:16Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8dcGNA",
+            "name": "documentation",
+            "description": "Improvements or additions to documentation",
+            "color": "0075ca"
+          }
+        ],
+        "number": 35,
+        "state": "CLOSED",
+        "title": "docs(pr): add UI screenshots to frontend pull requests",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/35"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-12-01T07:52:40Z",
+        "createdAt": "2026-11-29T11:30:51Z",
+        "labels": [],
+        "number": 33,
+        "state": "CLOSED",
+        "title": "chore(wishlist): update add/remove hooks after BE stops returning full WishlistView",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/33"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-11-30T07:45:04Z",
+        "createdAt": "2026-11-29T10:30:16Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "number": 31,
+        "state": "CLOSED",
+        "title": "feat(shop): improve shop following and storefront interactions",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/31"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "closedAt": "2026-11-30T07:45:02Z",
+        "createdAt": "2026-11-29T10:24:10Z",
+        "labels": [],
+        "number": 30,
+        "state": "CLOSED",
+        "title": "fix(chat): display product image in conversation",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/30"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-11-28T12:32:21Z",
+        "createdAt": "2026-11-26T15:54:55Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8dcGEw",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 27,
+        "state": "CLOSED",
+        "title": "fix(wallet): /wallet crashes on nullable orderId for late-payment wallet refunds",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/27"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-11-28T12:25:53Z",
+        "createdAt": "2026-11-26T15:37:21Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8dcGEw",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 26,
+        "state": "CLOSED",
+        "title": "fix(seller): /selling defaults to Products tab instead of Overview KPIs",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/26"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-11-28T12:32:19Z",
+        "createdAt": "2026-11-26T15:37:17Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8dcGEw",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 25,
+        "state": "CLOSED",
+        "title": "fix(admin): /admin/payouts renders isolated 1-link sidebar instead of full Admin workspace navigation",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/25"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "closedAt": "2026-11-29T10:32:44Z",
+        "createdAt": "2026-11-26T15:05:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8dcGEw",
+            "name": "bug",
+            "description": "Something isn't working",
+            "color": "d73a4a"
+          }
+        ],
+        "number": 21,
+        "state": "CLOSED",
+        "title": "[DEF-02] Stale openapi/rewear.json and generated disputes/cod-reconciliation Orval hooks vs rewear-be",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/issues/21"
+      }
+    ]
+  },
+  "bugfixPullRequests": [
+    {
+      "repo": "rewear-be",
+      "number": 142,
+      "title": "fix(order,shipment,seed): support buyer cancel reasons, order updatedAt, GHN sync guards, and 6 new demo products",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-21T13:28:16Z",
+      "resolvedAt": "2026-12-21T13:47:46Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/142"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 141,
+      "title": "fix(payment,checkout,wallet,seed): harden PayOS reconcile, active checkout, wallet debits, UTC timezone, and demo seed",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-21T10:01:33Z",
+      "resolvedAt": "2026-12-21T10:06:59Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/141"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 138,
+      "title": "fix(ci,infra): use native ARM64 runner and fix OIDC/SSM permissions",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-20T10:35:15Z",
+      "resolvedAt": "2026-12-20T12:13:37Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/138"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 128,
+      "title": "fix(notifications): separate seller entityType for order and dispute notifications",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-17T02:56:00Z",
+      "resolvedAt": "2026-12-17T02:58:37Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/128"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 124,
+      "title": "fix(shipment): reconcile GHN cancellation by waybill",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-14T13:01:07Z",
+      "resolvedAt": "2026-12-14T14:25:03Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/124"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 122,
+      "title": "fix(disputes): explain original GHN shop booking failures",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-13T10:51:46Z",
+      "resolvedAt": "2026-12-13T11:06:37Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/122"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 120,
+      "title": "fix(orders): unify buyer cancellation and payment limits",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-11T14:29:45Z",
+      "resolvedAt": "2026-12-13T05:37:14Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/120"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 119,
+      "title": "fix(coins): restore spent coins and wait before granting rewards",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-11T14:07:24Z",
+      "resolvedAt": "2026-12-11T14:13:32Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/119"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 103,
+      "title": "fix(orders): verify GHN delivery for dispute deadlines",
+      "status": "CLOSED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-08T10:34:16Z",
+      "resolvedAt": null,
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/103"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 97,
+      "title": "revert(shop): revert shop and KYC refactor",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-02T11:27:22Z",
+      "resolvedAt": "2026-12-02T11:31:57Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/97"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 95,
+      "title": "fix(kyc): submit owner verification in one request",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-02T10:48:14Z",
+      "resolvedAt": "2026-12-02T10:50:31Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/95"
+    },
+    {
+      "repo": "rewear-be",
+      "number": 92,
+      "title": "fix(checkout): refresh GHN quotes after delivery address changes",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-11-30T18:14:39Z",
+      "resolvedAt": "2026-12-01T06:03:33Z",
+      "url": "https://github.com/buihaiduongdev/rewear-be/pull/92"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 98,
+      "title": "fix(orders,disputes,ui): add cancel reason picker, recently-updated sort, refresh actions, dispute status UI, and suppress 404 query toasts",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-21T13:28:38Z",
+      "resolvedAt": "2026-12-21T13:47:53Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/98"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 97,
+      "title": "fix(checkout,wallet,orders,messages): sync active checkout, auto-reconcile PayOS, show wallet debits and polish chat layout",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-21T10:01:43Z",
+      "resolvedAt": "2026-12-21T10:07:08Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/97"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 93,
+      "title": "fix(disputes,auth): validate dispute forms onTouched and redirect admin/seller to workspace",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-18T10:19:12Z",
+      "resolvedAt": "2026-12-18T10:25:46Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/93"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 82,
+      "title": "fix(fe): fix report CORS error, unify shop review cards, and show shop avatar in chat",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-12-14T10:30:29Z",
+      "resolvedAt": "2026-12-14T10:33:11Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/82"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 67,
+      "title": "fix(storefront): show shop initials when the logo fails to load",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-13T10:51:50Z",
+      "resolvedAt": "2026-12-13T11:06:33Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/67"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 66,
+      "title": "fix(products): align listing and moderation API contracts",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-13T06:20:11Z",
+      "resolvedAt": "2026-12-13T06:30:20Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/66"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 65,
+      "title": "fix(checkout): unify order cancellation and checkout state",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-12T05:23:17Z",
+      "resolvedAt": "2026-12-13T05:37:22Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/65"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 64,
+      "title": "fix(wallet): show cash and coin refunds separately",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-11T14:07:18Z",
+      "resolvedAt": "2026-12-11T14:13:37Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/64"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 61,
+      "title": "fix(ui): keep admin navigation reachable on mobile",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-09T13:54:55Z",
+      "resolvedAt": "2026-12-09T13:57:08Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/61"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 60,
+      "title": "fix(shipping): clarify GHN pickup and checkout errors",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-09T13:50:37Z",
+      "resolvedAt": "2026-12-09T13:53:32Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/60"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 59,
+      "title": "fix(disputes): clarify refunds, return details and appeal status",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-09T04:23:28Z",
+      "resolvedAt": "2026-12-09T13:47:48Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/59"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 55,
+      "title": "fix(orders): add admin delivery verification",
+      "status": "CLOSED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-08T10:34:30Z",
+      "resolvedAt": null,
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/55"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 53,
+      "title": "fix(cart): restore UTF-8 in cart copy and tests",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-02T15:51:05Z",
+      "resolvedAt": "2026-12-02T15:52:46Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/53"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 52,
+      "title": "fix(kyc): align seller and admin with reviewed shop API",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-02T15:28:06Z",
+      "resolvedAt": "2026-12-02T15:33:19Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/52"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 50,
+      "title": "fix(shop): align follow and shop pagination APIs",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-02T11:04:34Z",
+      "resolvedAt": "2026-12-02T11:05:28Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/50"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 46,
+      "title": "fix(checkout): clear completed reservations from the cart",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-02T10:44:39Z",
+      "resolvedAt": "2026-12-02T10:47:29Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/46"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 44,
+      "title": "fix(shop): align membership and invitation flows",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-01T17:03:02Z",
+      "resolvedAt": "2026-12-02T07:11:55Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/44"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 43,
+      "title": "fix(orders): handle unbooked GHN shipments in seller details",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-01T12:40:03Z",
+      "resolvedAt": "2026-12-01T15:32:23Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/43"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 42,
+      "title": "fix(api): sync frontend with unified commerce contracts",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-01T07:41:16Z",
+      "resolvedAt": "2026-12-01T07:52:55Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/42"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 41,
+      "title": "fix(wishlist): align mutations with 204 responses",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-12-01T07:37:09Z",
+      "resolvedAt": "2026-12-01T07:52:39Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/41"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 40,
+      "title": "fix(checkout): refresh shipping and recover checkout interactions",
+      "status": "RESOLVED",
+      "author": "TamBTDev",
+      "createdAt": "2026-11-30T18:14:53Z",
+      "resolvedAt": "2026-12-01T06:03:39Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/40"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 14,
+      "title": "fix(security): upgrade next from 16.4.1 to 16.4.6",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-11-19T08:00:03Z",
+      "resolvedAt": "2026-11-20T08:27:17Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/14"
+    },
+    {
+      "repo": "rewear-fe",
+      "number": 8,
+      "title": "fix(security): upgrade Next.js to 16.4.1",
+      "status": "RESOLVED",
+      "author": "buihaiduongdev",
+      "createdAt": "2026-10-29T15:03:17Z",
+      "resolvedAt": "2026-11-03T03:55:23Z",
+      "url": "https://github.com/buihaiduongdev/rewear-fe/pull/8"
+    }
+  ]
+}

@@ -18,13 +18,14 @@ import {
   type PaginateQuery,
 } from 'nestjs-paginate';
 
-import { CurrentUser, Serialize } from '@/common/decorators';
+import { CurrentUser, Roles, Serialize } from '@/common/decorators';
 import { uuidSchema } from '@/common/schemas/request.schema';
 import { SHOP_PERMISSIONS } from '@/modules/authorization/constants';
 import { AuthenticatedAccess } from '@/modules/authorization/decorators/authenticated-access.decorator';
 import { RequirePermission } from '@/modules/authorization/decorators/permission.decorator';
 import { PublicAccess } from '@/modules/authorization/decorators/public-access.decorator';
 import { User } from '@/modules/user/entities';
+import { UserRole } from '@/modules/user/enums';
 
 import { Shop } from './entities';
 import {
@@ -51,6 +52,8 @@ import {
   shopInvitationSchema,
   type UpdateShopInput,
   updateShopSchema,
+  type UpdateShopStatusInput,
+  updateShopStatusSchema,
 } from './schemas/shop.schema';
 import { ShopService } from './shop.service';
 
@@ -108,6 +111,28 @@ export class ShopController {
   @Serialize(shopListSchema)
   findAll(@Paginate() query: PaginateQuery) {
     return this.shopService.findAll(query);
+  }
+
+  @Get('shops/admin')
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @ApiPaginationQuery(SHOP_PAGINATION_CONFIG)
+  @Serialize(shopListSchema)
+  adminFindAll(@Paginate() query: PaginateQuery) {
+    return this.shopService.findAll(query, true);
+  }
+
+  @Patch('shops/admin/:shopId/status')
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @Serialize(shopSchema)
+  adminUpdateStatus(
+    @Param('shopId', { schema: uuidSchema }) shopId: string,
+    @Body({ schema: updateShopStatusSchema }) input: UpdateShopStatusInput,
+  ) {
+    return this.shopService.updateStatus(shopId, input.status);
   }
 
   @Get('shops/me')

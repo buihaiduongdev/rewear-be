@@ -96,16 +96,49 @@ export class ShopService {
     };
   }
 
-  async findAll(query: PaginateQuery) {
+  async findAll(query: PaginateQuery, includeInactive = false) {
     const qb = this.shopRepository
       .createQueryBuilder('shop')
-      .leftJoinAndSelect('shop.logoMedia', 'logoMedia')
-      .where('shop.status = :status', { status: ShopStatus.ACTIVE });
+      .leftJoinAndSelect('shop.logoMedia', 'logoMedia');
+    if (!includeInactive) {
+      qb.where('shop.status = :status', { status: ShopStatus.ACTIVE });
+    }
     const result = await paginate(query, qb, SHOP_PAGINATION_CONFIG);
+    const ids = result.data.map((row) => row.id);
+    const disputeRows =
+      includeInactive && ids.length
+        ? ((await this.shopRepository.manager.query<
+            { shopId: string; count: number }[]
+          >(
+            `SELECT dc."shopId" AS "shopId", COUNT(*)::int AS count
+           FROM dispute_cases dc
+           WHERE dc."shopId" = ANY($1)
+           GROUP BY dc."shopId"`,
+            [ids],
+          )) ?? [])
+        : [];
+    const disputeByShop = new Map(
+      disputeRows.map((r) => [r.shopId, Number(r.count)]),
+    );
     return {
       ...result,
-      data: result.data.map((row) => this.toView(row)),
+      data: result.data.map((row) => ({
+        ...this.toView(row),
+        ...(includeInactive
+          ? { disputeCount: disputeByShop.get(row.id) ?? 0 }
+          : {}),
+      })),
     };
+  }
+
+  async updateStatus(shopId: string, status: ShopStatus) {
+    const shop = await this.shopRepository.findOneOrFail({
+      where: { id: shopId },
+      relations: { logoMedia: true },
+    });
+    shop.status = status;
+    await this.shopRepository.save(shop);
+    return this.toView(shop);
   }
 
   async findOne(id: string) {

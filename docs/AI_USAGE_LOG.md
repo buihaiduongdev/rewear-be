@@ -2004,3 +2004,16 @@
 - **Cách kiểm chứng:** Backend `pnpm check` đạt 0 lỗi, `pnpm test:unit` pass 64/64 suites (389/389 tests), 5 bộ integration tài chính & tranh chấp (`dispute-adjudication`, `dispute-returns`, `dispute-refunds`, `shop-payouts`, `wallet-payout-accounting`) pass 5/5 suites (26/26 tests); Frontend `pnpm check` đạt 0 lỗi và Vitest pass 45/45 suites (266/266 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện nhãn quyết định ban đầu vẫn hiển thị `Admin ruling` khi Seller tự chấp nhận, tooltip bị cắt cạnh trái và nút giả lập không nên hiện ở màn hình Buyer; đã điều chỉnh lại trước khi mở PR.
 - **Minh chứng:** PR #143 (BE), PR #99 (FE), branch `feat/dispute-self-resolve`.
+
+
+### 2026-12-22 — Tự động quyết toán khi người mua rút khiếu nại, bổ sung quản trị rủi ro Users/Shops và hoàn thiện hồ sơ nộp
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Tự động quyết toán tiền đơn hàng sang số dư khả dụng của cửa hàng ngay khi người mua tự rút khiếu nại; bổ sung API thống kê số đơn hoàn COD, số khiếu nại và thao tác khóa/mở cửa hàng cho quản trị viên; đồng thời hoàn thiện các báo cáo và tài liệu kỹ thuật trong `docs/submission_docs/`.
+- **Prompt chính:** Gọi quyết toán ngay trong luồng người mua rút khiếu nại mà không làm thay đổi mốc thời gian lịch sử của đơn hàng; bổ sung chỉ số cảnh báo hoàn COD và số khiếu nại trên danh sách người dùng và cửa hàng quản trị, kèm API khóa/mở trạng thái cửa hàng; xuất đầy đủ các tệp báo cáo phân tích tĩnh, quét secret, lịch sử PR/CI/defect, schema database và đồng bộ lại tài liệu đặc tả, phân công và UAT.
+- **Đầu ra AI được sử dụng:** Bổ sung tùy chọn `bypassWindow` trong `OrderSettlementService.settleOrder` và gọi sau khi `DisputeAdjudicationService.withdraw` đóng khiếu nại kèm ca kiểm thử tích hợp; bổ sung `codReturnCount` và `disputeCount` ở `UserService.findAll`, bổ sung `GET /api/shops/admin` và `PATCH /api/shops/admin/:shopId/status`; cập nhật `LIST_TASK.MD`, `SRS_SDD.MD`, `UAT_USABILITY_REPORT.MD`, `REFERENCES.MD`, `CODING_CONVENTION.MD`, `admin-moderation-and-verification.puml`, các tệp JSON báo cáo và `database/dump.sql`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Rà soát đối chiếu từng PR trong bảng phân công và ma trận truy vết `TC-01`–`TC-32`, phát hiện và chỉ định tách `disputeCount` chỉ chạy ở nhánh Admin của `ShopService`, chọn xuất `dump.sql` dạng `--schema-only` và xác nhận phạm vi cập nhật tài liệu nộp.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Build); `pnpm test:unit` pass 64/64 suites (389/389 tests); `test/integration/dispute-adjudication.spec.ts` pass 6/6 tests.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Bản đầu ghi đè trực tiếp `disputeDeadlineAt` làm lệch điều kiện cửa sổ xác minh giao hàng và chạy truy vấn `disputeCount` cả ở API cửa hàng công khai làm lỗi unit test mock; đã chuyển sang cờ `bypassWindow` và giới hạn truy vấn ở nhánh Admin.
+- **Minh chứng:** PR #TBD, branch `feat/admin-risk-and-submission-docs`.

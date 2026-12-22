@@ -4,6 +4,7 @@ import ms from 'ms';
 
 import { ShippingService } from '@/infrastructure/shipping';
 import { StorageService } from '@/infrastructure/storage';
+import { CodReceipt } from '@/modules/cod/entities/cod-receipt.entity';
 import { DisputeAdjudicationService } from '@/modules/dispute/dispute-adjudication.service';
 import { DisputeRefundService } from '@/modules/dispute/dispute-refund.service';
 import { DisputeReturnService } from '@/modules/dispute/dispute-return.service';
@@ -15,10 +16,15 @@ import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
 import { Order } from '@/modules/order/entities';
-import { reconciliationMoney } from '@/modules/order/order-funding.service';
+import {
+  OrderFundingService,
+  reconciliationMoney,
+} from '@/modules/order/order-funding.service';
+import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
 import { SHOP_LEDGER_ENTRY_TYPE } from '@/modules/shop-finance/constants/payout.constant';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
+import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { WALLET_TRANSACTION_TYPE } from '@/modules/wallet/constants/wallet.constant';
 import { WalletAccount, WalletTransaction } from '@/modules/wallet/entities';
 
@@ -40,12 +46,19 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
       {} as ShippingService,
       refunds,
     );
+    const funding = new OrderFundingService();
+    const settlement = new OrderSettlementService(
+      database.dataSource,
+      funding,
+      outbox,
+    );
     adjudication = new DisputeAdjudicationService(
       database.dataSource,
       refunds,
       returns,
       outbox,
       {} as never,
+      settlement,
     );
     disputes = new DisputeService(
       database.dataSource,
@@ -129,8 +142,35 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
     ).rejects.toThrow('not active');
   });
 
-  it('allows buyer to withdraw an active dispute and restores order status', async () => {
+  it('allows buyer to withdraw an active dispute and settles order immediately', async () => {
     const f = await adjudicationFixture(database.dataSource);
+    await database.dataSource.getRepository(Shipment).save({
+      orderId: f.order.id,
+      state: 'BOOKED',
+      orderCode: randomUUID(),
+      payload: {},
+      input: {} as Shipment['input'],
+      quotedParcel: {} as Shipment['quotedParcel'],
+      codAmount: f.order.total,
+      providerStatus: 'delivered',
+      deliveredAt: new Date(),
+      codCollectedAt: new Date(),
+      carrierTransferredAt: new Date(),
+    });
+    await database.dataSource.getRepository(ShopLedgerEntry).save({
+      orderId: f.order.id,
+      shopId: f.shop.id,
+      type: SHOP_LEDGER_ENTRY_TYPE.COD_FUNDED_HELD,
+      amount: reconciliationMoney(f.order).sellerNet,
+    });
+    await database.dataSource.getRepository(CodReceipt).save({
+      orderId: f.order.id,
+      cashAmount: f.order.total,
+      feeDeducted: 0,
+      bankReference: 'REM-WITHDRAW-1',
+      evidence: 'test',
+      actorId: f.admin.id,
+    });
     await expect(
       adjudication.withdraw(f.owner.id, f.issue.id, {}),
     ).rejects.toThrow('Only the buyer');
@@ -149,6 +189,11 @@ describe('Admin adjudication and 3-5 business day SLA (PostgreSQL)', () => {
       .getRepository(Order)
       .findOneByOrFail({ id: f.order.id });
     expect(order.status).toBe(ORDER_STATUS.COMPLETED);
+
+    const release = await database.dataSource
+      .getRepository(ShopSettlement)
+      .findOneBy({ orderId: f.order.id });
+    expect(release?.amount).toBe(reconciliationMoney(f.order).sellerNet);
   });
 
   it('allows seller to accept an active dispute and refund buyer immediately', async () => {
