@@ -2042,4 +2042,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu lịch sử commit thực tế của nhóm (chuyển `DOC-02` về Thành Tâm để khớp các PR `#6`, `#135`, `#144`), kiểm tra bảo mật script không lưu cứng token/secret và xác nhận phạm vi đưa vào PR.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi, `bash -n scripts/reset-staging-seed.sh` pass, `git diff --check` pass 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** PR #TBD, branch `docs/update-list-task-and-staging-seed`.
+- **Minh chứng:** PR #148, branch `docs/update-list-task-and-staging-seed`.
