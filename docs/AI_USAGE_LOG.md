@@ -2017,3 +2017,16 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Build); `pnpm test:unit` pass 64/64 suites (389/389 tests); `test/integration/dispute-adjudication.spec.ts` pass 6/6 tests.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Bản đầu ghi đè trực tiếp `disputeDeadlineAt` làm lệch điều kiện cửa sổ xác minh giao hàng và chạy truy vấn `disputeCount` cả ở API cửa hàng công khai làm lỗi unit test mock; đã chuyển sang cờ `bypassWindow` và giới hạn truy vấn ở nhánh Admin.
 - **Minh chứng:** PR #146 (BE), PR #100 (FE), branch `feat/admin-risk-and-submission-docs`.
+
+
+### 2026-12-22 — Đồng bộ kết quả khảo sát SUS 14 người vào báo cáo UAT và khớp 27 tài liệu tham khảo
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Cập nhật báo cáo thực nghiệm người dùng (`UAT_USABILITY_REPORT.MD`) với dữ liệu khảo sát SUS 14 người ẩn danh cùng phiên đánh giá trực tiếp (Guided Walkthrough), đồng thời đồng bộ danh mục tài liệu tham khảo (`REFERENCES.MD`) khớp 1-1 với 27 tài liệu trong báo cáo cuối.
+- **Prompt chính:** Tổng hợp dữ liệu khảo sát SUS 14 người từ file CSV, tính điểm SUS theo công thức Brooke (1996), bổ sung mục góp ý từ phiên đánh giá trực tiếp và đồng bộ danh mục 27 tài liệu tham khảo (đánh dấu rõ tài liệu tiếng Việt và tiếng nước ngoài) khớp với báo cáo chính.
+- **Đầu ra AI được sử dụng:** Cập nhật nội dung `docs/submission_docs/UAT_USABILITY_REPORT.MD` (SUS trung bình `81.79 / 100`, 14 người ẩn danh + 3 người Walkthrough) và `docs/submission_docs/REFERENCES.MD` (27 tài liệu `[VI]`/`[EN]`).
+- **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu bảng điểm CSV thực tế, chỉnh lại văn phong súc tích, rà soát khớp số liệu và liên kết PR cải tiến trước khi mở PR.
+- **Cách kiểm chứng:** Kiểm tra chéo công thức SUS, tỷ lệ hoàn thành tác vụ và đường dẫn 27 tài liệu tham khảo; `git diff --check` đạt 0 lỗi.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #TBD, branch `docs/sync-uat-and-references`.
