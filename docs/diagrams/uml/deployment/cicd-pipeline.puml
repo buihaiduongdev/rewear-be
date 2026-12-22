@@ -1,0 +1,48 @@
+@startuml
+title Quy trình CI/CD của hệ thống Re.wear
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 14
+skinparam ArrowColor #526880
+skinparam ActivityBackgroundColor #F8FAFC
+skinparam ActivityBorderColor #475569
+skinparam ActivityDiamondBackgroundColor #FEF3C7
+skinparam ActivityDiamondBorderColor #B45309
+skinparam PartitionBackgroundColor #FFFFFF
+skinparam PartitionBorderColor #94A3B8
+
+start
+:Phát triển trên nhánh riêng\n(kiểm soát sớm slop-lint & Gitleaks);
+:Mở Pull Request lên GitHub\n(rewear-be / rewear-fe);
+
+partition "Chặng CI (GitHub Actions - ci.yml)" {
+  fork
+    :Khởi chạy dịch vụ\nPostgreSQL 16 & Redis 7 (BE);
+    :Oxlint / ESLint, Prettier,\nTypeScript (tsc) & Build;
+    :Chạy kiểm thử tự động\n(581 ca BE / 266 ca FE);
+  fork again
+    :Quét bí mật tự động\n(GitGuardian);
+  end fork
+}
+
+if (CI xanh 100% và\nreview chéo đạt?) then (Không)
+  :Sửa lỗi và đẩy commit mới;
+  stop
+else (Có)
+  :Hợp nhất (Squash & Merge)\nvào nhánh main;
+endif
+
+partition "Chặng CD (Triển khai tự động lên Staging)" {
+  fork
+    :Backend (deploy.yml)\nBuild Docker ARM64;
+    :Xác thực AWS OIDC &\nđẩy image lên Amazon ECR;
+    :Cập nhật container trên EC2\nqua AWS SSM (không mở SSH);
+  fork again
+    :Frontend (Vercel)\nTự động build Next.js 16;
+    :Triển khai Production &\nhỗ trợ Instant Rollback;
+  end fork
+}
+
+:Xác minh HTTPS Staging\n(Vercel + EC2 Swagger);
+stop
+@enduml

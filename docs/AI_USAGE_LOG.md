@@ -2043,3 +2043,16 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi, `bash -n scripts/reset-staging-seed.sh` pass, `git diff --check` pass 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #148, branch `docs/update-list-task-and-staging-seed`.
+
+
+### 2026-12-22 — Hoàn thiện báo cáo cuối kỳ, slide thuyết trình, video demo, sơ đồ CI/CD và bản dump CSDL nộp bài
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Hoàn thiện và đưa vào kho lưu trữ các hiện vật bàn giao cuối kỳ gồm báo cáo luận văn (`REPORT.PDF`), slide thuyết trình (`REWEAR_Presentation.pptx`), liên kết video demo (`VIDEO.TXT`), sơ đồ quy trình CI/CD (`docs/diagrams/uml/deployment/cicd-pipeline.puml`) và bản sao lưu cơ sở dữ liệu mẫu (`database/dump.sql`).
+- **Prompt chính:** Vẽ bổ sung sơ đồ quy trình CI/CD bằng PlantUML cho Chương 6 báo cáo, chèn hình minh họa và cập nhật danh mục bảng biểu/hình ảnh, sau đó mở PR đưa toàn bộ các tệp nộp cuối kỳ lên nhánh chính của `rewear-be` và đồng bộ sang kho GitLab nộp bài.
+- **Đầu ra AI được sử dụng:** Tạo `docs/diagrams/uml/deployment/cicd-pipeline.puml` khớp phong cách bộ sơ đồ hiện có; hỗ trợ rà soát, chuẩn hóa Chương 6 và đồng bộ các mục báo cáo trước khi xuất `REPORT.PDF`; đóng gói cập nhật các tệp nộp vào PR và đồng bộ `git subtree` sang GitLab.
+- **Phần tự làm hoặc đã chỉnh sửa:** Sinh viên trực tiếp hoàn thiện, xuất bản in `REPORT.PDF`, hoàn thiện slide `REWEAR_Presentation.pptx`, quay và đăng tải video demo (`VIDEO.TXT`), xuất bản `dump.sql` kèm dữ liệu mẫu và kiểm tra lại toàn bộ tệp trước khi nộp.
+- **Cách kiểm chứng:** Kiểm tra kích thước tệp, quét rò rỉ bí mật trên `dump.sql` (0 secret), kiểm tra `git diff --check` và CI GitHub Actions.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #149, branch `docs/final-submission-artifacts`.
