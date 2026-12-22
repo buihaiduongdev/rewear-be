@@ -6,7 +6,7 @@
 
 ## 1. Phạm vi rà soát
 
-Nhóm đối chiếu đầu ra do AI hỗ trợ với yêu cầu nghiệp vụ, hợp đồng API, mã nguồn và kết quả chạy thử. Báo cáo trình bày 10 lỗi đã phát hiện và sửa, có dẫn chứng từ cả hai thành viên. Mã D/T trong mỗi mục tương ứng với dòng công việc ghi trong [AI_LOG.MD](AI_LOG.MD).
+Nhóm đối chiếu đầu ra do AI hỗ trợ với yêu cầu nghiệp vụ, hợp đồng API, mã nguồn và kết quả chạy thử. Báo cáo trình bày 16 lỗi hoặc sai lệch đã được xử lý, gồm cả những đề xuất được điều chỉnh trước khi gộp mã và một ca khôi phục trên máy phát triển. Mã D/T tham chiếu dòng tương ứng trong [AI_LOG.MD](AI_LOG.MD). Số ca đạt là kết quả được ghi trong nhật ký của lần chạy tương ứng.
 
 ## 2. Lỗi phát hiện và cách xử lý
 
@@ -90,6 +90,54 @@ Nhật ký triển khai quyết toán ghi một sai lệch về dữ liệu vậ
 
 **Kiểm chứng** — Ca hồi quy nằm trong nhóm kiểm thử quyết toán trên PostgreSQL local. Nhật ký ghi lượt chạy 42 bộ với 339 ca Jest và 22 ca Node đạt. Phạm vi của lượt này là kiểm thử local. [Commit xác nhận nhận hàng và quyết toán](https://github.com/buihaiduongdev/rewear-be/commit/b7200d3)
 
+### 11. Nhầm sự kiện kiểm tra hàng hoàn với sự kiện hủy
+
+**Bùi Hải Dương · D20 · Backend**
+
+Khi rút gọn bảng đơn hàng, mốc hủy và xác nhận nhận hàng được đọc từ `order_events`. Nhánh hàng hoàn về còn ghi `CANCEL_APPROVED`, khiến lịch sử có thể bị hiểu thành hủy đơn. Dương rà lại cách dùng từng sự kiện. Bản sửa dùng `RETURN_INSPECTED` cho kiểm tra hàng hoàn và tách phần tổng hợp trạng thái khỏi truy vấn.
+
+**Kiểm chứng** — Nhật ký ghi `pnpm check` và 388 ca đơn vị đạt. Các bộ tích hợp về đơn hàng, quyết toán, vận đơn, đánh giá và khiếu nại cũng được chạy. [BE #133](https://github.com/buihaiduongdev/rewear-be/pull/133)
+
+### 12. Đề xuất giữ nhãn bằng chứng chỉ dựa trên schema
+
+**Bùi Hải Dương · D22 · Backend và Frontend**
+
+AI ban đầu đề xuất giữ bảng vì thấy trường `tags` trong backend. Khi đối chiếu giao diện, Dương phát hiện nhãn được gán cứng và không phản ánh nội dung người dùng chọn. Nhóm bỏ bước gắn nhãn, lưu `mediaIds` trên hồ sơ và giữ kiểm tra quyền khi tải tệp theo mã đơn và mã media.
+
+**Kiểm chứng** — Nhật ký backend ghi 32 ca khiếu nại đạt trong 9 bộ. Nhật ký frontend ghi 270 ca đạt sau khi sinh lại client Orval và đồng bộ các màn hình. [BE #134](https://github.com/buihaiduongdev/rewear-be/pull/134) · [FE #92](https://github.com/buihaiduongdev/rewear-fe/pull/92)
+
+### 13. Đề xuất quyết toán ngay khi đơn hoàn tất
+
+**Bùi Hải Dương · D24 · Backend**
+
+Khi thử các luồng giữa người mua, cửa hàng và quản trị viên, AI đề xuất mở quyết toán ở trạng thái `COMPLETED`. Người mua vẫn có quyền mở khiếu nại trong thời hạn tính từ mốc giao đủ căn cứ. Dương giữ điều kiện qua 72 giờ và bổ sung hạn khiếu nại cho dữ liệu mẫu còn thiếu.
+
+**Kiểm chứng** — Nhật ký của PR ghi `pnpm check` và 389 ca đơn vị đạt. Việc đối chiếu quy tắc 72 giờ nằm trong đợt kiểm thử liên vai trò. [BE #136](https://github.com/buihaiduongdev/rewear-be/pull/136)
+
+### 14. Lặp bảng đơn hàng giữa Admin và Seller
+
+**Bùi Hải Dương · D24 · Frontend**
+
+Bản đầu tạo bảng đơn riêng cho Admin và dùng cách bo góc khác với Seller Workspace. Khi kiểm tra trên trình duyệt, Dương yêu cầu dùng chung thành phần bảng và thống nhất cách hiển thị theo thiết kế Re.wear.
+
+**Kiểm chứng** — Nhật ký FE ghi kiểm tra kiểu, lint và 269 ca Vitest đạt trong 45 tệp. [FE #95](https://github.com/buihaiduongdev/rewear-fe/pull/95)
+
+### 15. Hiển thị sai vai trò ra quyết định khiếu nại
+
+**Bùi Hải Dương · D29 · Backend và Frontend**
+
+Sau khi bổ sung nhánh cửa hàng tự chấp nhận, màn hình vẫn ghi `Admin ruling` ở quyết định do cửa hàng thực hiện. Dương phát hiện khi thử trên giao diện. Nhóm cập nhật nhãn theo vai trò và rà lại vị trí nút mô phỏng.
+
+**Kiểm chứng** — Nhật ký ghi 26 ca tích hợp tranh chấp và tài chính phía backend và 266 ca Vitest phía frontend đạt. Nhánh mã `RET-…` được kiểm tra trong luồng mô phỏng chiều trả. [BE #143](https://github.com/buihaiduongdev/rewear-be/pull/143) · [FE #99](https://github.com/buihaiduongdev/rewear-fe/pull/99)
+
+### 16. Lệch tên cột địa chỉ khi nâng cấp dữ liệu local
+
+**Bùi Thành Tâm · T15 · Backend và Frontend**
+
+Tâm báo web không tải được dữ liệu địa chỉ. Nhật ký ghi backend không khởi động do entity đã dùng `addressLine` còn cơ sở dữ liệu cũ giữ `addressLine1`. Form frontend cũng chưa theo kịp hợp đồng mới. Bản khôi phục chạy migration đổi tên trước khi đồng bộ lược đồ và sửa form theo API địa chỉ người dùng.
+
+**Kiểm chứng** — Nhật ký backend ghi 4 ca hồi quy đạt và đối chiếu đủ 13 giá trị địa chỉ sau khôi phục. Nhật ký frontend ghi thử lưu lại địa chỉ trả HTTP 200. Phạm vi là phiên khôi phục local. [Nhật ký BE](https://github.com/buihaiduongdev/rewear-be/blob/main/docs/AI_USAGE_LOG.md) · [Nhật ký FE](https://github.com/buihaiduongdev/rewear-fe/blob/main/AI_USAGE_LOG.md)
+
 ## 3. Đối chiếu bổ sung
 
 | Phần được rà | Kết quả và minh chứng |
@@ -98,6 +146,8 @@ Nhật ký triển khai quyết toán ghi một sai lệch về dữ liệu vậ
 | Dương · Tài khoản người mua | Nhật ký FE ghi dialog sửa hồ sơ giữ dữ liệu từ lần mở trước và xóa tài khoản ngân hàng thiếu xác nhận. Commit chỉnh lại hai hành vi này. Phiên triển khai đạt 47 kiểm thử và build 24 route. [FE #20](https://github.com/buihaiduongdev/rewear-fe/pull/20) · [Commit `e99c163`](https://github.com/buihaiduongdev/rewear-fe/commit/e99c163) |
 | Tâm · Hủy vận đơn GHN | Tâm tra thấy GHN Staging trả `cancel` theo mã vận đơn trong khi Re.wear vẫn lưu `ready_to_pick`. Bản sửa cho worker tra trạng thái theo mã GHN ở nhánh chờ hủy. Kết quả Staging xác nhận ca hủy này. [BE #124](https://github.com/buihaiduongdev/rewear-be/pull/124) |
 | Tâm · Đánh giá shop | CI của hai PR đạt. Kiểm tra trình duyệt local đã xem điểm, số lượt, dấu KYC và thử chọn ảnh/video. Tải lên kho thật rồi mở lại tệp chưa được kiểm chứng trong lượt đó. [BE #125](https://github.com/buihaiduongdev/rewear-be/pull/125) · [FE #83](https://github.com/buihaiduongdev/rewear-fe/pull/83) |
+| Dương · Triển khai ARM64 | Nhật ký ghi workflow CD thành công sau khi dùng runner ARM64 và cập nhật quyền OIDC/SSM. Swagger trả HTTP 200 sau triển khai. [BE #138](https://github.com/buihaiduongdev/rewear-be/pull/138) · [Actions 50613179384](https://github.com/buihaiduongdev/rewear-be/actions/runs/50613179384) |
+| Dương · PayOS, ví và dữ liệu demo | Rà lại giới hạn đơn đang xử lý để loại các trạng thái tranh chấp/trả hàng khỏi phép đếm và chuẩn hóa thời gian UTC. Nhật ký ghi 43 ca tích hợp ở 5 bộ đạt, gồm thanh toán, ví, COD và dữ liệu mẫu. [BE #141](https://github.com/buihaiduongdev/rewear-be/pull/141) |
 
 ## 4. Checklist rà soát cho mỗi thay đổi
 
