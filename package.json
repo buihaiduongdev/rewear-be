@@ -36,7 +36,8 @@
     "seed:hard-reset": "ts-node -r tsconfig-paths/register src/database/seeds/seed.runner.ts --fresh && pnpm seed:ghn",
     "test:seed": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand --runTestsByPath test/integration/seed.spec.ts",
     "seed:images": "ts-node -r tsconfig-paths/register src/database/seeds/upload-images.ts",
-    "seed:ghn": "ts-node -r tsconfig-paths/register src/database/seeds/connect-ghn-shops.ts"
+    "seed:ghn": "ts-node -r tsconfig-paths/register src/database/seeds/connect-ghn-shops.ts",
+    "seed:staging:reset": "bash scripts/reset-staging-seed.sh"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1152.0",
