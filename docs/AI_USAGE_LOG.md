@@ -2055,4 +2055,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Sinh viên trực tiếp hoàn thiện, xuất bản in `REPORT.PDF`, hoàn thiện slide `REWEAR_Presentation.pptx`, quay và đăng tải video demo (`VIDEO.TXT`), xuất bản `dump.sql` kèm dữ liệu mẫu và kiểm tra lại toàn bộ tệp trước khi nộp.
 - **Cách kiểm chứng:** Kiểm tra kích thước tệp, quét rò rỉ bí mật trên `dump.sql` (0 secret), kiểm tra `git diff --check` và CI GitHub Actions.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** PR #TBD, branch `docs/final-submission-artifacts`.
+- **Minh chứng:** PR #149, branch `docs/final-submission-artifacts`.
