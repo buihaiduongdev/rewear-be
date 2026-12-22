@@ -2030,3 +2030,16 @@
 - **Cách kiểm chứng:** Kiểm tra chéo công thức SUS, tỷ lệ hoàn thành tác vụ và đường dẫn 27 tài liệu tham khảo; `git diff --check` đạt 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #147, branch `docs/sync-uat-and-references`.
+
+
+### 2026-12-22 — Cập nhật bảng phân công công việc theo lịch sử Git và thêm script reset seed Staging
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Đồng bộ bảng phân công tác vụ (`docs/submission_docs/LIST_TASK.MD`) khớp với lịch sử Git thực tế (cập nhật quyền sở hữu mục sơ đồ UML cho thành viên vẽ chính, cân đối lại tổng tỷ trọng 50%–50%, bổ sung các PR mới nhất) và lưu script tự động reset + seed lại dữ liệu Staging qua AWS SSM (`scripts/reset-staging-seed.sh`).
+- **Prompt chính:** Rà soát lại `LIST_TASK.MD` theo các PR vừa merge và lịch sử commit sơ đồ UML để cập nhật đúng người thực hiện, tổng tỷ trọng 50%–50%, đồng thời lưu script reset seed Staging qua AWS SSM vào thư mục `scripts/` kèm lệnh chạy nhanh trong `package.json`.
+- **Đầu ra AI được sử dụng:** Cập nhật `docs/submission_docs/LIST_TASK.MD`, thêm `scripts/reset-staging-seed.sh` và script `seed:staging:reset` trong `package.json`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Đối chiếu lịch sử commit thực tế của nhóm (chuyển `DOC-02` về Thành Tâm để khớp các PR `#6`, `#135`, `#144`), kiểm tra bảo mật script không lưu cứng token/secret và xác nhận phạm vi đưa vào PR.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi, `bash -n scripts/reset-staging-seed.sh` pass, `git diff --check` pass 0 lỗi.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #148, branch `docs/update-list-task-and-staging-seed`.
