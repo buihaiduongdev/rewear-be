@@ -66,6 +66,10 @@ class "ShopRating" as shop_ratings {
   +mediaIds : JSONB
   +reply : TEXT?
 }
+note right of shop_ratings
+  UNIQUE (buyerId, shopId)
+  orderId tham chiếu đơn đủ điều kiện đánh giá.
+end note
 
 class "DisputeMessage" as dispute_messages {
   +id : UUID

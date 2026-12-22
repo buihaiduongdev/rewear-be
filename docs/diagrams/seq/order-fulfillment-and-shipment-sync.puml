@@ -11,6 +11,7 @@ skinparam ClassBackgroundColor #F4F7FB
 skinparam ClassBorderColor #536582
 skinparam maxMessageSize 195
 actor "Người bán" as S
+actor "Người mua" as B
 participant "Giao diện" as F
 participant "API đơn / vận đơn" as A
 participant "GHN" as G
@@ -30,9 +31,20 @@ else GHN gửi thông báo
   G -> A : Gửi sự kiện vận đơn
 end
 A -> D : Áp dụng chuyển trạng thái hợp lệ
-opt Yêu cầu hủy có vận đơn
-  F -> A : Gửi thao tác hủy đủ điều kiện
-  A -> G : Gửi yêu cầu và đối chiếu kết quả
-  A -> D : Ghi hủy khi có xác nhận
+opt Người mua yêu cầu hủy
+  B -> F : Chọn hoặc nhập lý do hủy
+  F -> A : Gửi yêu cầu hủy và lý do
+  alt Chờ xác nhận hoặc đang chuẩn bị, chưa có vận đơn
+    A -> D : Ghi hủy đơn và lưu sự kiện
+    A --> F : Đơn đã hủy
+  else Có vận đơn, chưa lấy hàng
+    A -> D : Ghi lý do và đưa vận đơn vào CANCEL_PENDING
+    A --> F : Đang chờ xác nhận từ GHN
+    A -> G : Gửi hủy và tra cứu theo mã vận đơn
+    G --> A : Trả trạng thái hủy
+    A -> D : Ghi hủy đơn khi đã xác nhận
+  else Đã lấy hàng hoặc trạng thái không cho phép
+    A --> F : Từ chối yêu cầu hủy
+  end
 end
 @enduml

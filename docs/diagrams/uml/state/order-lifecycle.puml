@@ -23,11 +23,21 @@ state "Chuyển hoàn chiều đi" as CarrierReturn
 state "Đã hủy" as Cancelled
 [*] --> Pending : Đơn được tạo
 Pending -down-> Preparing : Shop xác nhận
-Pending -right-> Cancelled : Hủy hoặc quá hạn
+Pending -right-> Cancelled : Buyer hủy, shop từ chối\nhoặc quá hạn xác nhận
 Preparing -down-> Shipping : Bàn giao
-Preparing -right-> Cancelled : Hủy hợp lệ
+Preparing -right-> Cancelled : Chưa tạo vận đơn\nhoặc GHN xác nhận hủy
+note right of Preparing
+  Buyer gửi lý do hủy.
+  Có vận đơn và chưa lấy hàng:
+  vận đơn chờ GHN xác nhận (CANCEL_PENDING),
+  đơn vẫn đang chuẩn bị trong lúc chờ hủy.
+end note
 Shipping -down-> Delivered : Ghi nhận giao thành công
 Shipping -right-> CarrierReturn : GHN chuyển hoàn
+note left of Shipping
+  Đã lấy hàng: chặn yêu cầu
+  hủy trước khi bàn giao.
+end note
 CarrierReturn -up-> Cancelled : COD đủ điều kiện
 Delivered -down-> Completed : Xác nhận nhận hàng\nhoặc đủ hạn
 Delivered -right-> Dispute : Khiếu nại còn hạn
