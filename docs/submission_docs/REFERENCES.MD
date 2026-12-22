@@ -1,41 +1,40 @@
 # DANH MỤC TÀI LIỆU THAM KHẢO (REFERENCES)
 
-> **Đề tài:** Xây dựng Hệ thống Website bán quần áo đã qua sử dụng (**Re.wear**)  
-> **Sinh viên thực hiện:** Bùi Hải Dương (`23110197`) & Bùi Thành Tâm (`23110310`)  
-> **Ghi chú phân loại:** `[EN]` — Tài liệu ngoại ngữ (tiếng Anh) · `[VI]` — Tài liệu tiếng Việt
+- **Đề tài:** Xây dựng Hệ thống Website bán quần áo đã qua sử dụng (**Re.wear**) — Mã đề tài: `358`
+- **Sinh viên thực hiện:** Bùi Hải Dương (`23110197`) & Bùi Thành Tâm (`23110310`)
+- **Phân loại ngôn ngữ:** `[VI]` Tài liệu tiếng Việt (**4** tài liệu) · `[EN]` Tài liệu ngoại ngữ — tiếng Anh (**23** tài liệu)
 
 ---
 
-## 1. Tiêu chuẩn Kỹ thuật Phần mềm & Đánh giá Khả dụng
+## Tài liệu tiếng Việt (`[VI]`)
 
-1. `[EN]` IEEE Std 830-1998, *IEEE Recommended Practice for Software Requirements Specifications*, Institute of Electrical and Electronics Engineers, 1998.
-2. `[EN]` IEEE Std 1016-2009, *IEEE Standard for Information Technology—Systems Design—Software Design Descriptions*, Institute of Electrical and Electronics Engineers, 2009.
-3. `[EN]` J. Brooke, "SUS: A 'Quick and Dirty' Usability Scale," in *Usability Evaluation in Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland, Eds. London, UK: Taylor & Francis, 1996, pp. 189–194.
-4. `[EN]` OWASP Foundation, *OWASP Top 10:2021 — The Ten Most Critical Web Application Security Risks*, 2021. Available: https://owasp.org/Top10/
+1. `[VI]` Chợ Tốt. “Cơ chế giải quyết tranh chấp của Chợ Tốt,” *Trợ Giúp Chợ Tốt*. https://trogiup.chotot.com/nguoi-ban/co-che-giai-quyet-tranh-chap-cua-cho-tot/ (truy cập 03/10/2026).
+2. `[VI]` Chợ Tốt. “Mua bán quần áo,” *Chợ Tốt*. https://www.chotot.com/tags/mua-ban-quan-ao/ao-size-xs (truy cập 03/10/2026).
+3. `[VI]` Giao Hàng Nhanh. “Tổng quan API,” *GHN Developer*. https://developer.ghn.vn/vi/docs/getting-started/overview (truy cập 03/11/2026).
+4. `[VI]` payOS. “payOS API,” *Tài liệu payOS*. https://payos.vn/docs/api/ (truy cập 26/11/2026).
 
-## 2. Công nghệ Backend, Cơ sở dữ liệu & Kiến trúc Hệ thống
+## Tài liệu tiếng nước ngoài (`[EN]`)
 
-5. `[EN]` NestJS Documentation, *A progressive Node.js framework for building efficient, reliable and scalable server-side applications*, 2026. Available: https://docs.nestjs.com/
-6. `[EN]` PostgreSQL Global Development Group, *PostgreSQL 16 Documentation — Concurrency Control & Row-Level Locking (`SELECT ... FOR UPDATE`)*, 2026. Available: https://www.postgresql.org/docs/16/explicit-locking.html
-7. `[EN]` TypeORM Documentation, *Data Mapper, Transactions, Migrations & QueryBuilder*, 2026. Available: https://typeorm.io/
-8. `[EN]` Stately / XState Documentation, *State Machines and Statecharts for TypeScript/JavaScript*, 2026. Available: https://stately.ai/docs/xstate
-9. `[EN]` BullMQ Documentation, *Message Queue and Batch Processing for Node.js and Redis*, 2026. Available: https://docs.bullmq.io/
-10. `[EN]` C. Richardson, *Microservices Patterns: With examples in Java — Transactional Outbox Pattern*, Manning Publications, 2018. Available: https://microservices.io/patterns/data/transactional-outbox.html
-11. `[EN]` Cloudflare Documentation, *Cloudflare R2 Object Storage & Presigned URLs (S3-Compatible API)*, 2026. Available: https://developers.cloudflare.com/r2/
-12. `[EN]` Google AI for Developers, *Gemini API Documentation — Text Generation & Structured Outputs*, 2026. Available: https://ai.google.dev/gemini-api/docs
-
-## 3. Công nghệ Frontend, Hợp đồng API & Kiểm thử
-
-13. `[EN]` Vercel, *Next.js App Router Documentation*, 2026. Available: https://nextjs.org/docs
-14. `[EN]` TanStack, *TanStack Query (React Query) v5 Documentation*, 2026. Available: https://tanstack.com/query/latest
-15. `[EN]` OpenAPI Initiative, *OpenAPI Specification v3.1.0*, 2021. Available: https://spec.openapis.org/oas/v3.1.0
-16. `[EN]` Orval Documentation, *Generate TypeScript Clients and React Query Hooks from OpenAPI*, 2026. Available: https://orval.dev/
-17. `[EN]` Jest & Vitest Documentation, *JavaScript/TypeScript Unit & Integration Testing Frameworks*, 2026. Available: https://jestjs.io/ & https://vitest.dev/
-18. `[EN]` Oxc / Oxlint & Gitleaks Documentation, *Static Code Analysis and Secret Scanning in CI/CD*, 2026. Available: https://oxc.rs/ & https://github.com/gitleaks/gitleaks
-
-## 4. Dịch vụ Tích hợp Thực tế tại Việt Nam & Khảo sát Thị trường
-
-19. `[VI]` Giao Hàng Nhanh (GHN), *Tài liệu tích hợp API Vận chuyển & Báo giá cước GHN Open API (Sandbox/Production)*, 2026. Available: https://api.ghn.vn/home/docs/detail
-20. `[VI]` payOS (Casso), *Tài liệu tích hợp Cổng thanh toán VietQR payOS — Payment Link, Webhook HMAC-SHA256 & Tra soát giao dịch*, 2026. Available: https://payos.vn/docs/
-21. `[EN]` ThredUp, *Resale Report 2025 — Global Secondhand Apparel Market Analysis*, 2025. Available: https://www.thredup.com/resale
-22. `[VI]` Bộ Công Thương (Cục Thương mại điện tử và Kinh tế số), *Sách trắng Thương mại điện tử Việt Nam*, Hà Nội, 2024.
+5. `[EN]` BullMQ. “Architecture,” *BullMQ Documentation*. https://docs.bullmq.io/guide/architecture (truy cập 26/11/2026).
+6. `[EN]` BullMQ. “What is BullMQ?,” *BullMQ Documentation*. https://docs.bullmq.io/guide/introduction (truy cập 26/11/2026).
+7. `[EN]` Cloudflare. “R2 – Presigned URLs,” *Cloudflare R2 Documentation*. https://developers.cloudflare.com/r2/api/s3/presigned-urls/ (truy cập 19/10/2026).
+8. `[EN]` Depop. “How Does Depop Work?,” *Depop Blog*. https://www.depop.com/blog/how-does-depop-work/ (truy cập 03/10/2026).
+9. `[EN]` Depop. “What does Depop consider ‘significantly not as described’?,” *Depop Help Centre*. https://depophelp.zendesk.com/hc/en-gb/articles/360038455993 (truy cập 03/10/2026).
+10. `[EN]` Docker. “Docker Compose,” *Docker Docs*. https://docs.docker.com/compose/ (truy cập 24/11/2026).
+11. `[EN]` Google. “Gemini API – Text generation,” *Gemini API Documentation*. https://ai.google.dev/gemini-api/docs/text-generation (truy cập 28/11/2026).
+12. `[EN]` Microsoft. “The TypeScript Handbook,” *TypeScript Documentation*. https://www.typescriptlang.org/docs/handbook/intro.html (truy cập 21/12/2026).
+13. `[EN]` NestJS. “Documentation,” *NestJS Documentation*. https://docs.nestjs.com/ (truy cập 21/12/2026).
+14. `[EN]` Next.js. “App Router,” *Next.js Documentation*. https://nextjs.org/docs/app (truy cập 21/12/2026).
+15. `[EN]` OpenAPI Initiative. “OpenAPI Specification,” *OpenAPI Specification*. https://spec.openapis.org/oas/ (truy cập 19/10/2026).
+16. `[EN]` OWASP. “API1:2023 Broken Object Level Authorization,” *OWASP API Security Top 10*. https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/ (truy cập 17/11/2026).
+17. `[EN]` PostgreSQL Global Development Group. “Explicit Locking,” *PostgreSQL 16 Documentation*. https://www.postgresql.org/docs/16/explicit-locking.html (truy cập 03/11/2026).
+18. `[EN]` PostgreSQL Global Development Group. “Transactions,” *PostgreSQL Documentation*. https://www.postgresql.org/docs/current/tutorial-transactions.html (truy cập 03/11/2026).
+19. `[EN]` React. “Quick Start,” *React Documentation*. https://react.dev/learn (truy cập 21/12/2026).
+20. `[EN]` Stately. “XState v5 – Events and transitions,” *Stately Documentation*. https://stately.ai/docs/xstate/v5/transitions (truy cập 20/11/2026).
+21. `[EN]` Tailwind Labs. “Styling with utility classes,” *Tailwind CSS Documentation*. https://tailwindcss.com/docs/styling-with-utility-classes (truy cập 21/12/2026).
+22. `[EN]` TanStack. “TanStack Query Overview,” *TanStack Query React Documentation*. https://tanstack.com/query/latest/docs/framework/react/overview (truy cập 12/10/2026).
+23. `[EN]` ThredUp. “Newsroom,” *ThredUp Newsroom*. https://newsroom.thredup.com/ (truy cập 21/12/2026).
+24. `[EN]` ThredUp. “What are ThredUp’s acceptance standards?,” *ThredUp Help Center*. https://help.thredup.com/en_us/what-are-thredups-acceptance-standards-r1LK71jn (truy cập 21/12/2026).
+25. `[EN]` Vercel. “Server and Client Components,” *Next.js Learn – React Foundations*. https://nextjs.org/learn/react-foundations/server-and-client-components (truy cập 19/12/2026).
+26. `[EN]` Vinted. “How it works,” *Vinted*. https://www.vinted.com/how_it_works (truy cập 21/12/2026).
+27. `[EN]` Vinted. “Trust and Safety,” *Vinted*. https://www.vinted.com/safety (truy cập 21/12/2026).
