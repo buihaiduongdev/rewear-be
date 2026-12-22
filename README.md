@@ -2,7 +2,8 @@
 
 RESTful API service for **Re.wear**, a secondhand fashion marketplace built with NestJS 12, TypeORM, PostgreSQL 16, Redis 7 / BullMQ, and Swagger OpenAPI.
 
-- **Documentation & submission index:** [docs/README.md](docs/README.md)
+- **Documentation index:** [docs/README.md](docs/README.md)
+- **Submission package (`docs/submission_docs/`):** [Final Report (PDF)](docs/submission_docs/REPORT.PDF) · [Presentation](docs/submission_docs/REWEAR_Presentation.pptx) · [Demo Video](docs/submission_docs/VIDEO.TXT) · [SRS/SDD](docs/submission_docs/SRS_SDD.MD) · [Test Plan](docs/submission_docs/TEST_PLAN_AND_CASES.MD) · [UAT/SUS Report](docs/submission_docs/UAT_USABILITY_REPORT.MD) · [AI Log & Review](docs/submission_docs/AI_LOG.MD) · [Quality Reports](docs/submission_docs/quality_reports/) · [DB Dump](docs/submission_docs/database/dump.sql)
 - **Live Staging:** [Frontend (Vercel)](https://rewear-fe-bice.vercel.app) · [API Docs (Swagger)](https://13-212-149-134.sslip.io/api/docs)
 
 ---
