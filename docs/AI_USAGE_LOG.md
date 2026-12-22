@@ -2016,4 +2016,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Rà soát đối chiếu từng PR trong bảng phân công và ma trận truy vết `TC-01`–`TC-32`, phát hiện và chỉ định tách `disputeCount` chỉ chạy ở nhánh Admin của `ShopService`, chọn xuất `dump.sql` dạng `--schema-only` và xác nhận phạm vi cập nhật tài liệu nộp.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Build); `pnpm test:unit` pass 64/64 suites (389/389 tests); `test/integration/dispute-adjudication.spec.ts` pass 6/6 tests.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Bản đầu ghi đè trực tiếp `disputeDeadlineAt` làm lệch điều kiện cửa sổ xác minh giao hàng và chạy truy vấn `disputeCount` cả ở API cửa hàng công khai làm lỗi unit test mock; đã chuyển sang cờ `bypassWindow` và giới hạn truy vấn ở nhánh Admin.
-- **Minh chứng:** PR #TBD, branch `feat/admin-risk-and-submission-docs`.
+- **Minh chứng:** PR #146 (BE), PR #100 (FE), branch `feat/admin-risk-and-submission-docs`.
