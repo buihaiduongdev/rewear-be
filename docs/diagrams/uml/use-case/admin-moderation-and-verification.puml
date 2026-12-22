@@ -20,9 +20,11 @@ rectangle "Re.wear" {
   usecase "Duyệt, từ chối hoặc đình chỉ tin đăng" as M
   usecase "Quản lý danh mục" as C
   usecase "Xử lý báo cáo vi phạm" as R
+  usecase "Theo dõi rủi ro hoàn COD, khiếu nại\nvà khóa/mở tài khoản, cửa hàng" as U
 }
 A -- K
 A -- M
 A -- C
 A -- R
+A -- U
 @enduml

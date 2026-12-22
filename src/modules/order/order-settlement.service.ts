@@ -102,7 +102,7 @@ export class OrderSettlementService {
     });
   }
 
-  async settleOrder(orderId: string) {
+  async settleOrder(orderId: string, options?: { bypassWindow?: boolean }) {
     return this.db.transaction(async (manager) => {
       const now = new Date();
       const order = await manager.findOneOrFail(Order, {
@@ -126,7 +126,9 @@ export class OrderSettlementService {
         })
         .getExists();
       if (hasOpenDispute) return null;
-      const windowDue = isSettlementWindowDue(order, now);
+      const windowDue = options?.bypassWindow
+        ? true
+        : isSettlementWindowDue(order, now);
       if (windowDue && order.status === ORDER_STATUS.DELIVERED) {
         order.status = ORDER_STATUS.COMPLETED;
         await manager.save(order);

@@ -50,7 +50,12 @@ export const userProfileSchema = userSchema.extend({
     .nullable(),
 });
 
-export const userListSchema = paginatedSchema(userSchema);
+export const adminUserListItemSchema = userSchema.extend({
+  codReturnCount: z.number().int().nonnegative().default(0),
+  disputeCount: z.number().int().nonnegative().default(0),
+});
+
+export const userListSchema = paginatedSchema(adminUserListItemSchema);
 
 export type CreateUserInput = z.output<typeof createUserSchema>;
 export type UpdateUserInput = z.output<typeof updateUserSchema>;

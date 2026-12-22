@@ -8,7 +8,7 @@
   1. **Bùi Hải Dương** — MSSV: `23110197` — Nhóm trưởng, phụ trách `FEAT-01` → `FEAT-05`, UI/UX Design System, UML, SRS/SDD và đảm bảo chất lượng (`DOC-01`, `DOC-02`, `DOC-04`, `DOC-05`)
   2. **Bùi Thành Tâm** — MSSV: `23110310` — Thành viên, phụ trách `FEAT-06` → `FEAT-10`, khảo sát người dùng, kiểm thử tích hợp/E2E nghiệp vụ và UAT (`DOC-03`, `DOC-06`)
 - **Chuẩn tham chiếu:** IEEE Std 830-1998 (SRS) & IEEE Std 1016-2009 (SDD)
-- **Tài liệu liên quan:** [Mục tiêu đề tài](MUC_TIEU_DE_TAI.MD) · [Phạm vi đề tài](PHAM_VI_DE_TAI.MD) · [Danh mục tác vụ](LIST_TASK.MD) · [Nhật ký quyết định](../DECISIONS.md) · [Kế hoạch kiểm thử](TEST_PLAN_AND_CASES.MD) · [Mã nguồn 38 sơ đồ UML/ERD](../diagrams/README.md)
+- **Sơ đồ thiết kế đính kèm:** [Bộ 37 sơ đồ UML/ERD (PlantUML & SVG)](../diagrams/README.md)
 
 ---
 
@@ -20,7 +20,7 @@
 Tài liệu mô tả đầy đủ các yêu cầu chức năng (FR), yêu cầu phi chức năng định lượng (NFR), kiến trúc hệ thống, từ điển dữ liệu thực tế và ma trận truy vết của hệ thống **Re.wear** trước kỳ bảo vệ ngày **04/01/2027**.
 
 #### 1.2. Giải trình phạm vi tên đề tài
-Trên cổng quản lý đề tài, tên gọi tổng quát là *"Xây dựng Website bán hàng đã qua sử dụng"*. Trong quá trình phân tích nghiệp vụ và khảo sát nhu cầu người dùng tại TP.HCM ([SURVEY_EVIDENCE.MD](SURVEY_EVIDENCE.MD)), nhóm thống nhất **tập trung chuyên sâu vào ngành hàng thời trang/quần áo đã qua sử dụng (Secondhand Fashion — Re.wear)** vì các lý do kỹ thuật sau:
+Trên cổng quản lý đề tài, tên gọi tổng quát là *"Xây dựng Website bán hàng đã qua sử dụng"*. Trong quá trình phân tích nghiệp vụ và khảo sát nhu cầu người dùng tại TP.HCM (`SURVEY_EVIDENCE.MD`), nhóm thống nhất **tập trung chuyên sâu vào ngành hàng thời trang/quần áo đã qua sử dụng (Secondhand Fashion — Re.wear)** vì các lý do kỹ thuật sau:
 - **Đặc thù hàng đơn chiếc (`stock = 1`):** Mỗi sản phẩm secondhand là duy nhất, không nhân bản tồn kho theo size/màu như hàng mới, đòi hỏi cơ chế giữ hàng 10 phút và khóa bi quan chống mua trùng.
 - **Chuẩn hóa đóng gói & cước vận chuyển:** Nhóm ngành thời trang (Áo, Quần, Váy, Áo khoác, Giày, Phụ kiện) cho phép chuẩn hóa bảng kích thước/khối lượng kiện hàng gửi GHN theo từng shop mà không phát sinh biến thể hàng hóa cồng kềnh.
 - **Kiểm soát rủi ro sau giao hàng:** Độ mới, lỗi rách/ố bẩn hoặc giao nhầm món được giải quyết bằng quy trình ký quỹ **Escrow 72 giờ** và khiếu nại kèm video mở hộp (unbox).
@@ -62,8 +62,8 @@ Trên cổng quản lý đề tài, tên gọi tổng quát là *"Xây dựng We
 
 #### 2.5. `FEAT-08`, `FEAT-09`, `FEAT-10`: Escrow 72h, Khiếu nại, Ví, Rút tiền & Tương tác
 - **FR-15 (Vòng đời đơn & Escrow 72 giờ):** Quản lý chuyển trạng thái đơn hàng chặt chẽ bằng máy trạng thái XState (`uml/state/order-lifecycle.puml` — Hình 3.13). Sau khi đơn đạt `DELIVERED` kèm bằng chứng giao hàng, hệ thống giữ tiền **72 giờ** trước khi quyết toán vào số dư khả dụng của shop (trừ trường hợp có khiếu nại đang mở hoặc chưa đối soát COD).
-- **FR-16 (Khiếu nại, Trả hàng & Admin phân xử):** Buyer gửi khiếu nại trong hạn 72h kèm ảnh/video mở hộp theo từng món/vấn đề; Admin phân xử với SLA 3–5 ngày, cho phép tạo vận đơn trả hàng GHN (hoặc gắn mã thủ công) và thực thi hoàn tiền về ví Buyer (`uml/activity/dispute-return-and-refund.puml` — Hình 3.12; `seq/dispute-return-and-refund.puml` — Hình 4.11).
-- **FR-17 (Ví nội bộ, Rút tiền Shop & Tương tác):** Ví Buyer chỉ nhận tiền hoàn và chi tiêu nội bộ, không nạp/rút (`WALLET-SESSION-03`, `04`). Seller theo dõi sổ cái minh bạch (doanh thu, phí nền tảng, hoàn tiền, cước COD) và tạo yêu cầu rút tiền để Admin duyệt kèm ảnh ủy nhiệm chi (UNC) (`seq/cod-reconciliation-settlement-and-payout.puml` — Hình 4.12). Hỗ trợ Chat 1-1 Buyer–Shop (ảnh, video, thẻ sản phẩm/đơn), Đánh giá shop 1–5 sao, Thông báo và Báo cáo vi phạm.
+- **FR-16 (Khiếu nại, Trả hàng & Admin phân xử):** Buyer gửi khiếu nại trong hạn 72h kèm ảnh/video mở hộp theo từng món/vấn đề; hỗ trợ tự thỏa thuận 2 bên (Buyer tự rút khiếu nại để hệ thống quyết toán ngay cho shop, hoặc Seller tự chấp nhận hoàn tiền trực tiếp / yêu cầu trả hàng hoàn tiền kèm tự cấp mã vận đơn hoàn và khấu trừ phí ship chiều về vào số dư shop); nếu cần phân xử, Admin xử lý với SLA 3–5 ngày và cửa sổ kháng cáo 2 ngày (`uml/activity/dispute-return-and-refund.puml` — Hình 3.12; `seq/dispute-return-and-refund.puml` — Hình 4.11).
+- **FR-17 (Ví nội bộ, Rút tiền Shop, Quản trị rủi ro & Tương tác):** Ví Buyer chỉ nhận tiền hoàn và chi tiêu nội bộ, không nạp/rút (`WALLET-SESSION-03`, `04`). Seller theo dõi sổ cái minh bạch (doanh thu, phí nền tảng, hoàn tiền, phí ship hoàn hàng) và tạo yêu cầu rút tiền để Admin duyệt kèm ảnh ủy nhiệm chi (UNC) (`seq/cod-reconciliation-settlement-and-payout.puml` — Hình 4.12). Admin theo dõi chỉ số cảnh báo hoàn COD theo Buyer, số lượng khiếu nại theo Shop và khóa/mở tài khoản hoặc shop vi phạm. Hỗ trợ Chat 1-1 Buyer–Shop (ảnh, video, thẻ sản phẩm/đơn), Đánh giá shop 1–5 sao, Thông báo và Báo cáo vi phạm.
 
 ---
 
@@ -116,12 +116,12 @@ Cơ sở dữ liệu PostgreSQL hiện tại gồm **50 bảng thực thể** á
 | Mã Phân hệ | Yêu cầu Chức năng (FR) | Sơ đồ Thiết kế (`docs/diagrams/`) | Ca kiểm thử đối chiếu (`TEST_PLAN_AND_CASES.MD`) | Phụ trách chính |
 | --- | --- | --- | --- | --- |
 | **FEAT-01** | Kiến trúc nền tảng, Config, OpenAPI | Hình 1.1, Hình 1.3, Hình 4.13 | CI Static Analysis & Bootstrap tests | Bùi Hải Dương |
-| **FEAT-02** | FR-01, FR-02, FR-03, FR-04 | Hình 3.2, 3.7, 4.1, 4.6, 4.14 | `TC-01` → `TC-05`, `TC-17` | Bùi Hải Dương |
-| **FEAT-03** | FR-05, FR-06, FR-07 | Hình 3.5, 3.8, 3.14, 4.2, 4.7 | `TC-06` → `TC-09` | Bùi Hải Dương |
-| **FEAT-04** | FR-08, FR-09 | Hình 3.3, 3.10, 4.3, 4.8, 4.15 | `TC-10` → `TC-13` | Bùi Hải Dương |
-| **FEAT-05** | FR-10 | Hình 3.6, 4.3, 4.8 | `TC-14`, `TC-15` | Bùi Hải Dương |
-| **FEAT-06** | FR-11, FR-12 | Hình 3.15, 4.3, 4.9 | `TC-16`, `TC-18`, `TC-19` | Bùi Thành Tâm |
-| **FEAT-07** | FR-11, FR-13, FR-14 | Hình 3.6, 3.11, 4.5, 4.10, 4.12 | `TC-20` → `TC-23` | Bùi Thành Tâm |
-| **FEAT-08** | FR-15 | Hình 2.4, 3.13, 4.12, 4.16 | `TC-24`, `TC-25` | Bùi Thành Tâm |
-| **FEAT-09** | FR-16 | Hình 3.4, 3.9, 3.12, 3.16, 4.4, 4.11 | `TC-26` → `TC-29` | Bùi Thành Tâm |
-| **FEAT-10** | FR-17 | Hình 3.17, 4.1, 4.4, 4.5, 4.12 | `TC-30` → `TC-32` | Bùi Thành Tâm |
+| **FEAT-02** | FR-01, FR-02, FR-03, FR-04 | Hình 3.2, 3.7, 4.1, 4.6, 4.14 | `TC-01` → `TC-06` | Bùi Hải Dương |
+| **FEAT-03** | FR-05, FR-06, FR-07 | Hình 3.5, 3.8, 3.14, 4.2, 4.7 | `TC-07` → `TC-10` | Bùi Hải Dương |
+| **FEAT-04** | FR-08, FR-09 | Hình 3.3, 3.10, 4.3, 4.8, 4.15 | `TC-11` → `TC-13` | Bùi Hải Dương |
+| **FEAT-05** | FR-10 | Hình 3.6, 4.3, 4.8 | `TC-14` | Bùi Hải Dương |
+| **FEAT-06** | FR-11, FR-12 | Hình 3.15, 4.3, 4.9 | `TC-15`, `TC-16` | Bùi Thành Tâm |
+| **FEAT-07** | FR-11, FR-13, FR-14 | Hình 3.6, 3.11, 4.5, 4.10, 4.12 | `TC-18`, `TC-21`, `TC-23` | Bùi Thành Tâm |
+| **FEAT-08** | FR-15 | Hình 2.4, 3.13, 4.12, 4.16 | `TC-20` → `TC-22` | Bùi Thành Tâm |
+| **FEAT-09** | FR-16 | Hình 3.4, 3.9, 3.12, 3.16, 4.4, 4.11 | `TC-24` → `TC-28` | Bùi Thành Tâm |
+| **FEAT-10** | FR-17 | Hình 3.17, 4.1, 4.4, 4.5, 4.12 | `TC-17`, `TC-19`, `TC-29` → `TC-32` | Bùi Thành Tâm |

@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager, Not } from 'typeorm';
@@ -12,6 +13,7 @@ import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { MediaService } from '@/modules/media/media.service';
 import { ORDER_STATUS } from '@/modules/order/constants/order.constant';
+import { OrderSettlementService } from '@/modules/order/order-settlement.service';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { User } from '@/modules/user/entities';
 import { UserRole, UserStatus } from '@/modules/user/enums';
@@ -99,6 +101,8 @@ export class DisputeAdjudicationService {
     private readonly disputeReturnService: DisputeReturnService,
     private readonly outboxService: OutboxService,
     private readonly mediaService: MediaService,
+    @Optional()
+    private readonly orderSettlementService?: OrderSettlementService,
   ) {}
 
   private async lockOrderIssueAndDecision(
@@ -117,60 +121,78 @@ export class DisputeAdjudicationService {
     issueId: string,
     data: DisputeSelfResolveInput,
   ) {
-    return this.db.transaction(async (manager) => {
-      const now = new Date();
-      const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
-      const { party } = await assertDisputeParty(
-        manager,
-        userId,
-        row.orderId,
-        order,
-      );
-      if (party !== DISPUTE_PARTY.BUYER) {
-        throw new ForbiddenException(
-          'Only the buyer can withdraw this dispute',
+    const { issue, orderId, shouldSettle } = await this.db.transaction(
+      async (manager) => {
+        const now = new Date();
+        const { row, order, issue } = await lockOrderAndIssue(manager, issueId);
+        const { party } = await assertDisputeParty(
+          manager,
+          userId,
+          row.orderId,
+          order,
         );
-      }
-      if (
-        issue.status !== DISPUTE_ISSUE_STATE.ACTIVE ||
-        (await manager.existsBy(DisputeDecision, { issueId }))
-      ) {
-        throw new ConflictException(
-          'Only active disputes without a decision can be withdrawn',
+        if (party !== DISPUTE_PARTY.BUYER) {
+          throw new ForbiddenException(
+            'Only the buyer can withdraw this dispute',
+          );
+        }
+        if (
+          issue.status !== DISPUTE_ISSUE_STATE.ACTIVE ||
+          (await manager.existsBy(DisputeDecision, { issueId }))
+        ) {
+          throw new ConflictException(
+            'Only active disputes without a decision can be withdrawn',
+          );
+        }
+
+        const reason = data.reason ?? 'Buyer withdrew this dispute.';
+        await manager.save(
+          DisputeMessage,
+          manager.create(DisputeMessage, {
+            issueId: issue.id,
+            actorId: userId,
+            party: DISPUTE_PARTY.BUYER,
+            text: reason,
+            mediaIds: [],
+            createdAt: now,
+          }),
         );
+
+        issue.status = DISPUTE_ISSUE_STATE.RESOLVED_NO_REFUND;
+        await manager.save(issue);
+        await this.outboxService.record(manager, {
+          eventType: EVENT_TYPES.DISPUTE_UPDATED,
+          resourceId: row.id,
+          payload: {
+            disputeCaseId: row.id,
+            orderId: row.orderId,
+            buyerId: row.buyerId,
+            shopId: row.shopId,
+            event: `withdrawn:${issue.id}`,
+            includeAdmins: false,
+            sendEmail: true,
+          },
+        });
+        const cleared = await restoreDisputeCaseIfClear(manager, issue.caseId);
+        return { issue, orderId: row.orderId, shouldSettle: cleared };
+      },
+    );
+
+    if (shouldSettle && this.orderSettlementService) {
+      try {
+        await this.orderSettlementService.settleOrder(orderId, {
+          bypassWindow: true,
+        });
+      } catch (error) {
+        this.logger.warn({
+          orderId,
+          error,
+          message: 'Immediate settlement after buyer withdraw failed',
+        });
       }
+    }
 
-      const reason = data.reason ?? 'Buyer withdrew this dispute.';
-      await manager.save(
-        DisputeMessage,
-        manager.create(DisputeMessage, {
-          issueId: issue.id,
-          actorId: userId,
-          party: DISPUTE_PARTY.BUYER,
-          text: reason,
-          mediaIds: [],
-          createdAt: now,
-        }),
-      );
-
-      issue.status = DISPUTE_ISSUE_STATE.RESOLVED_NO_REFUND;
-      await manager.save(issue);
-      await this.outboxService.record(manager, {
-        eventType: EVENT_TYPES.DISPUTE_UPDATED,
-        resourceId: row.id,
-        payload: {
-          disputeCaseId: row.id,
-          orderId: row.orderId,
-          buyerId: row.buyerId,
-          shopId: row.shopId,
-          event: `withdrawn:${issue.id}`,
-          includeAdmins: false,
-          sendEmail: true,
-        },
-      });
-      await restoreDisputeCaseIfClear(manager, issue.caseId);
-      return issue;
-    });
+    return issue;
   }
 
   async sellerAccept(

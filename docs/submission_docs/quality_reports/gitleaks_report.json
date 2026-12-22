@@ -1,0 +1,96 @@
+{
+  "generatedAt": "2026-12-21T18:24:02.362Z",
+  "tool": "gitleaks",
+  "summary": {
+    "gitHistoryScanned": {
+      "backendCommits": 561,
+      "frontendCommits": 238
+    },
+    "trueSecretsLeaked": 0,
+    "triagedFalsePositives": 9,
+    "status": "PASS"
+  },
+  "repositories": {
+    "buihaiduongdev/rewear-be": {
+      "leaks": 0,
+      "findings": []
+    },
+    "buihaiduongdev/rewear-fe": {
+      "leaks": 0,
+      "triagedFalsePositives": [
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-597.json",
+          "line": 129,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-618.json",
+          "line": 112,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-618.json",
+          "line": 210,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-603.json",
+          "line": 112,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-603.json",
+          "line": 210,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-603.json",
+          "line": 269,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": ".figwright/snapshots/48-603.json",
+          "line": 345,
+          "commit": "c0ac9583e58fae9b8cf31443934a60a0e963fb4c",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Figma design snapshot hash (untracked/removed in FE PR #96); not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": "docs/designs/qu_n_l_c_a_h_ng_ph_n_quy_n_nh_n_vi_n_re.wear/code.html",
+          "line": 612,
+          "commit": "e29537c4c6052491fd2891dbc5fbe8b45c6e6147",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Static Stitch HTML design mockup asset hash; not a credential."
+        },
+        {
+          "ruleId": "generic-api-key",
+          "file": "docs/designs/qu_n_l_c_a_h_ng_ph_n_quy_n_nh_n_vi_n_re.wear/code.html",
+          "line": 95,
+          "commit": "74660349a5430fcee387546424f09b614a38f5a1",
+          "triage": "FALSE_POSITIVE",
+          "reason": "Static Stitch HTML design mockup asset hash; not a credential."
+        }
+      ]
+    }
+  }
+}

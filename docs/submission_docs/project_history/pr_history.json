@@ -1,0 +1,4661 @@
+{
+  "generatedAt": "2026-12-21T18:15:20.279Z",
+  "summary": {
+    "backendTotal": 137,
+    "frontendTotal": 80,
+    "total": 217
+  },
+  "repositories": {
+    "buihaiduongdev/rewear-be": [
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-21T15:23:03Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-21T17:15:57Z",
+        "number": 143,
+        "state": "MERGED",
+        "title": "feat(dispute,shop-finance): add buyer withdraw, seller self-accept with auto return label, webhook sync, and return shipping debit",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/143"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-21T13:28:16Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-21T13:47:46Z",
+        "number": 142,
+        "state": "MERGED",
+        "title": "fix(order,shipment,seed): support buyer cancel reasons, order updatedAt, GHN sync guards, and 6 new demo products",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/142"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-21T10:01:33Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-21T10:06:59Z",
+        "number": 141,
+        "state": "MERGED",
+        "title": "fix(payment,checkout,wallet,seed): harden PayOS reconcile, active checkout, wallet debits, UTC timezone, and demo seed",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/141"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T13:28:37Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-12-20T15:39:18Z",
+        "number": 140,
+        "state": "MERGED",
+        "title": "docs,refactor(test): clean up handover docs, README, and test structure",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/140"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T12:55:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-20T14:25:53Z",
+        "number": 139,
+        "state": "MERGED",
+        "title": "refactor(seed): remove unused seller-1 and seller-2 demo accounts",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/139"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T10:35:15Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-20T12:13:37Z",
+        "number": 138,
+        "state": "MERGED",
+        "title": "fix(ci,infra): use native ARM64 runner and fix OIDC/SSM permissions",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/138"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T08:48:16Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-12-20T12:14:35Z",
+        "number": 137,
+        "state": "MERGED",
+        "title": "docs: add IEEE SRS/SDD specification and coding convention",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/137"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T08:38:01Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-20T08:42:26Z",
+        "number": 136,
+        "state": "MERGED",
+        "title": "feat(admin,orders,shipping): add admin ops, revenue analytics, GHN fallback, and E2E fixes",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/136"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-20T07:31:01Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-12-20T08:41:20Z",
+        "number": 135,
+        "state": "MERGED",
+        "title": "docs: add report diagrams and AI records",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/135"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-18T10:00:58Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-18T10:04:46Z",
+        "number": 134,
+        "state": "MERGED",
+        "title": "refactor(dispute): drop dispute_evidence table and fake evidence tags validation",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/134"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T10:51:18Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-18T09:59:46Z",
+        "number": 133,
+        "state": "MERGED",
+        "title": "refactor(order): trim 8 redundant columns and derive cancel/receipt fields from order events",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/133"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T10:09:58Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-17T10:13:41Z",
+        "number": 132,
+        "state": "MERGED",
+        "title": "refactor(db): drop 5 redundant tables across cart, auth, ratings, reports, and delivery verification",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/132"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T05:00:33Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-17T07:27:23Z",
+        "number": 131,
+        "state": "MERGED",
+        "title": "refactor(coins): consolidate coin tables into coin_accounts and coin_transactions",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/131"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T04:34:04Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-17T04:38:29Z",
+        "number": 130,
+        "state": "MERGED",
+        "title": "refactor(db): consolidate wallet transactions and drop shop rating media",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/130"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T03:34:04Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-17T04:33:04Z",
+        "number": 129,
+        "state": "MERGED",
+        "title": "refactor(db): add missing FK indexes and upgrade money columns to bigint",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/129"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T02:56:00Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-17T02:58:37Z",
+        "number": 128,
+        "state": "MERGED",
+        "title": "fix(notifications): separate seller entityType for order and dispute notifications",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/128"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-16T08:24:27Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-16T09:05:52Z",
+        "number": 127,
+        "state": "MERGED",
+        "title": "feat(order,shipment): automate webhook delivery verification and seed multi-angle photos",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/127"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-16T02:02:03Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-16T02:37:37Z",
+        "number": 126,
+        "state": "MERGED",
+        "title": "feat(seed,shop): seed staff/kyc/reviews, expose shop location and owner verification",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/126"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-14T14:29:54Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-14T14:32:29Z",
+        "number": 125,
+        "state": "MERGED",
+        "title": "feat(ratings): verify delivery and expose shop review trust",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/125"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-14T13:01:07Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-14T14:25:03Z",
+        "number": 124,
+        "state": "MERGED",
+        "title": "fix(shipment): reconcile GHN cancellation by waybill",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/124"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T10:29:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-14T10:39:42Z",
+        "number": 123,
+        "state": "MERGED",
+        "title": "feat(chat,ratings): expose shop logo in chat, buyer name in public ratings, and align compose ports",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/123"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-13T10:51:46Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-13T11:06:37Z",
+        "number": 122,
+        "state": "MERGED",
+        "title": "fix(disputes): explain original GHN shop booking failures",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/122"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-13T06:20:13Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADIgU2Rw",
+            "name": "test",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-12-13T06:30:16Z",
+        "number": 121,
+        "state": "MERGED",
+        "title": "test(shop): support PostgreSQL 18 logo constraints",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/121"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-11T14:29:45Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-13T05:37:14Z",
+        "number": 120,
+        "state": "MERGED",
+        "title": "fix(orders): unify buyer cancellation and payment limits",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/120"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-11T14:07:24Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-11T14:13:32Z",
+        "number": 119,
+        "state": "MERGED",
+        "title": "fix(coins): restore spent coins and wait before granting rewards",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/119"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T10:45:36Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-11T10:59:16Z",
+        "number": 118,
+        "state": "MERGED",
+        "title": "refactor: remove remaining db clock queries and use manager.merge",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/118"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T10:27:56Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-11T10:39:36Z",
+        "number": 117,
+        "state": "MERGED",
+        "title": "refactor(shop-finance): replace payout allocations with shop-level balance totals",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/117"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T08:24:47Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-11T09:22:56Z",
+        "number": 116,
+        "state": "MERGED",
+        "title": "refactor(coins): simplify purchase rewards, remove clawback, and clean up CoinService",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/116"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T07:11:58Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-12-11T08:17:00Z",
+        "number": 115,
+        "state": "MERGED",
+        "title": "feat(cod): block new COD orders for 48h after five buyer cancellations",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/115"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T06:45:53Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-11T06:53:50Z",
+        "number": 114,
+        "state": "MERGED",
+        "title": "refactor(cod,order): drop CodPolicy restrictions and share checkout order creation helper",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/114"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-11T06:37:55Z",
+        "labels": [],
+        "mergedAt": "2026-12-11T06:43:00Z",
+        "number": 113,
+        "state": "MERGED",
+        "title": "feat(cod): reconcile remittances and recover GHN return waybills",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/113"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T06:17:21Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-11T06:40:05Z",
+        "number": 112,
+        "state": "MERGED",
+        "title": "refactor(wallet): simplify wallet checkout to one step and drop WalletCheckoutHold",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/112"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-11T05:18:43Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-11T05:27:50Z",
+        "number": 111,
+        "state": "MERGED",
+        "title": "refactor(payment): drop PaymentRefund queue and credit wallet directly on late PayOS capture",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/111"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-10T17:10:43Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-10T17:37:55Z",
+        "number": 110,
+        "state": "MERGED",
+        "title": "refactor(order,dispute): deduplicate business deadline, order event, ledger and lock helpers",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/110"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-10T16:21:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-10T16:39:42Z",
+        "number": 109,
+        "state": "MERGED",
+        "title": "refactor(shipping): move GHN config to ConfigModule and simplify infra helpers",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/109"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-10T15:47:30Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-10T15:56:54Z",
+        "number": 108,
+        "state": "MERGED",
+        "title": "refactor(payment): standardize payment gateway infra and move PayOS config to ConfigModule",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/108"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-10T14:40:53Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-10T14:48:35Z",
+        "number": 107,
+        "state": "MERGED",
+        "title": "refactor(backend): clean up dead code, lint patterns and remove MoMo",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/107"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-10T09:21:06Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-10T09:49:24Z",
+        "number": 106,
+        "state": "MERGED",
+        "title": "refactor(checkout,shipping): simplify checkout flow and unify shipping infra",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/106"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-08T10:34:16Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": null,
+        "number": 103,
+        "state": "CLOSED",
+        "title": "fix(orders): verify GHN delivery for dispute deadlines",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/103"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-08T02:32:58Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-08T03:04:06Z",
+        "number": 102,
+        "state": "MERGED",
+        "title": "refactor(lint): resolve slop-lint rule violations across modules",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/102"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-07T13:54:31Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-07T14:05:43Z",
+        "number": 101,
+        "state": "MERGED",
+        "title": "refactor(media,storage): simplify media and storage validation",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/101"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-07T05:28:44Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-07T06:29:01Z",
+        "number": 100,
+        "state": "MERGED",
+        "title": "refactor(product): simplify product moderation and AI",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/100"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-03T02:12:10Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-03T02:16:35Z",
+        "number": 99,
+        "state": "MERGED",
+        "title": "refactor(validation): simplify input handling",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/99"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-02T11:34:56Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-02T11:45:47Z",
+        "number": 98,
+        "state": "MERGED",
+        "title": "refactor(shop): simplify shop and KYC flows",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/98"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-02T11:27:22Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-02T11:31:57Z",
+        "number": 97,
+        "state": "MERGED",
+        "title": "revert(shop): revert shop and KYC refactor",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/97"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-02T11:16:59Z",
+        "labels": [],
+        "mergedAt": "2026-12-02T11:20:33Z",
+        "number": 96,
+        "state": "MERGED",
+        "title": "Revert \"fix(kyc): submit owner verification in one request\"",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/96"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T10:48:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-02T10:50:31Z",
+        "number": 95,
+        "state": "MERGED",
+        "title": "fix(kyc): submit owner verification in one request",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/95"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-02T04:23:52Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-02T10:55:13Z",
+        "number": 94,
+        "state": "MERGED",
+        "title": "refactor(shipping): simplify GHN pickup connection",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/94"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-01T09:02:43Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-12-02T10:52:24Z",
+        "number": 93,
+        "state": "MERGED",
+        "title": "refactor(shop): simplify shop and KYC flows",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/93"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-30T18:14:39Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piR-w",
+            "name": "fix",
+            "description": "",
+            "color": "827f25"
+          }
+        ],
+        "mergedAt": "2026-12-01T06:03:33Z",
+        "number": 92,
+        "state": "MERGED",
+        "title": "fix(checkout): refresh GHN quotes after delivery address changes",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/92"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-30T02:40:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-30T02:45:05Z",
+        "number": 91,
+        "state": "MERGED",
+        "title": "refactor(address): simplify user delivery addresses",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/91"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-29T14:46:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-29T14:50:26Z",
+        "number": 90,
+        "state": "MERGED",
+        "title": "refactor(finance,order,coins,ratings): remove mode split and unify sandbox flow",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/90"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-29T12:24:57Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-30T07:53:34Z",
+        "number": 89,
+        "state": "MERGED",
+        "title": "feat(shipping): auto-provision GHN pickup shops",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/89"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-29T11:29:09Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": null,
+        "number": 88,
+        "state": "CLOSED",
+        "title": "feat(shop-follows): add canonical followed-shop routes",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/88"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-28T14:13:45Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-28T14:17:32Z",
+        "number": 87,
+        "state": "MERGED",
+        "title": "refactor(reports,ratings,chat): sync PR #76 cleanup onto main",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/87"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T14:56:05Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:29:47Z",
+        "number": 84,
+        "state": "MERGED",
+        "title": "feat(payment,shop-finance): add MoMo sandbox gateway, late-payment refund flow, and payout UNC receipt",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/84"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T14:43:23Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:24:55Z",
+        "number": 83,
+        "state": "MERGED",
+        "title": "feat(product): add Gemini AI description suggestion, shop province filter, and price re-moderation fix",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/83"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T14:39:38Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:59:30Z",
+        "number": 81,
+        "state": "MERGED",
+        "title": "refactor(ops): simplify cod, order, dispute, and shop KYC modules",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/81"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T14:38:24Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:33:21Z",
+        "number": 80,
+        "state": "MERGED",
+        "title": "feat(chat): support order card attachments in messages",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/80"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T14:33:36Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:28:45Z",
+        "number": 79,
+        "state": "MERGED",
+        "title": "refactor(coins,payment,wallet,shop-finance): flatten modules, standardize DI, and optimize queries",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/79"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T14:29:12Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:23:29Z",
+        "number": 78,
+        "state": "MERGED",
+        "title": "refactor(checkout,product): simplify queries, fold helpers, and remove unused state machines",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/78"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T14:24:23Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:12:32Z",
+        "number": 77,
+        "state": "MERGED",
+        "title": "refactor(shop-follows): simplify shop follow service and remove redundant active-user checks",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/77"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T07:20:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T13:50:27Z",
+        "number": 76,
+        "state": "MERGED",
+        "title": "refactor(reports,ratings,chat): simplify auxiliary modules and remove audit/command overkill",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/76"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T03:21:18Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-26T07:17:48Z",
+        "number": 75,
+        "state": "MERGED",
+        "title": "feat(notifications): adopt transactional outbox, BullMQ queues, and SSE stream",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/75"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T02:22:02Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T03:05:59Z",
+        "number": 73,
+        "state": "MERGED",
+        "title": "refactor(core): remove over-engineered subflows and migrate background workers to NestJS Schedule",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/73"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T15:41:34Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T03:03:11Z",
+        "number": 72,
+        "state": "MERGED",
+        "title": "refactor(wave-4): simplify dispute and returns module structure and read paths",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/72"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T15:31:37Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T03:02:09Z",
+        "number": 71,
+        "state": "MERGED",
+        "title": "refactor(wave-3): migrate payment gateway to PayOS and simplify core commerce modules",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/71"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T15:03:22Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T02:58:38Z",
+        "number": 70,
+        "state": "MERGED",
+        "title": "refactor(wave-2): simplify product, shipping, shop, and coins modules",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/70"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T14:54:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T02:49:06Z",
+        "number": 69,
+        "state": "MERGED",
+        "title": "refactor(wave-1): simplify auxiliary modules, split entities, and remove overkill locks",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/69"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T09:46:31Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-26T02:29:14Z",
+        "number": 68,
+        "state": "MERGED",
+        "title": "refactor(chat): flatten module structure, remove dead policy checks, and fix N+1 queries",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/68"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T09:08:03Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-25T09:14:48Z",
+        "number": 67,
+        "state": "MERGED",
+        "title": "refactor(cart,product): simplify cart queries and remove redundant availability state",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/67"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T04:37:57Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-25T04:52:42Z",
+        "number": 66,
+        "state": "MERGED",
+        "title": "refactor(storage,media,divisions): enforce private bucket, soft-delete media, and simplify division lookup",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/66"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-25T02:15:30Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-25T03:37:28Z",
+        "number": 65,
+        "state": "MERGED",
+        "title": "refactor(media): unify media storage across modules",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/65"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-24T11:23:44Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-24T11:30:45Z",
+        "number": 64,
+        "state": "MERGED",
+        "title": "feat(shop): gia hạn giấy tờ Owner và kiểm soát giao dịch trong thời gian ân hạn",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/64"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-24T11:08:31Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-24T13:58:13Z",
+        "number": 63,
+        "state": "MERGED",
+        "title": "feat(infra): setup EC2 terraform, dockerfile and GitHub CD deployment workflow",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/63"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-23T18:53:28Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-24T06:56:07Z",
+        "number": 62,
+        "state": "MERGED",
+        "title": "feat(shipping): connect pickup locations to GHN sandbox and refactor 3-level address system",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/62"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-23T17:52:44Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-24T10:40:56Z",
+        "number": 61,
+        "state": "MERGED",
+        "title": "feat(shop): add private Owner KYC application and Admin approval",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/61"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-22T15:12:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-22T15:39:05Z",
+        "number": 60,
+        "state": "MERGED",
+        "title": "refactor(seed): refresh product catalog data",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/60"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-22T14:48:25Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-23T12:27:18Z",
+        "number": 59,
+        "state": "MERGED",
+        "title": "feat(wallet): recover verified excess credits with objections and MoMo",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/59"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-22T09:26:55Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-23T12:26:52Z",
+        "number": 58,
+        "state": "MERGED",
+        "title": "feat(reports): add private violation reports and versioned moderation",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/58"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-22T09:07:54Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-22T09:12:05Z",
+        "number": 57,
+        "state": "MERGED",
+        "title": "feat(seed): add commerce and buyer interaction data",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/57"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-21T16:54:18Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-22T08:49:50Z",
+        "number": 56,
+        "state": "MERGED",
+        "title": "refactor(product): optimize search columns and support shop logo",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/56"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-21T15:38:26Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-21T17:56:31Z",
+        "number": 55,
+        "state": "MERGED",
+        "title": "feat: implement Follow Shop and followed-Shop product feed",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/55"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-21T11:12:33Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-21T14:52:41Z",
+        "number": 54,
+        "state": "MERGED",
+        "title": "feat: implement buyer Shop chat and private media evidence",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/54"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-21T06:07:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-21T09:24:37Z",
+        "number": 53,
+        "state": "MERGED",
+        "title": "feat: implement central notifications and important-event email",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/53"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-20T20:22:36Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-21T05:44:04Z",
+        "number": 52,
+        "state": "MERGED",
+        "title": "feat: implement purchase coins and verified Shop ratings",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/52"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-20T09:39:29Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-20T09:46:07Z",
+        "number": 51,
+        "state": "MERGED",
+        "title": "refactor(machines): standardize domain state machines and lifecycle transitions with XState",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/51"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-20T01:28:20Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-20T08:53:15Z",
+        "number": 50,
+        "state": "MERGED",
+        "title": "feat(wishlist): add wishlist module and restore shop memberships endpoint",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/50"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-19T14:15:17Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-20T17:58:48Z",
+        "number": 49,
+        "state": "MERGED",
+        "title": "feat(finance): complete refunds, wallet payments, payouts and verified fees",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/49"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-19T07:18:56Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-19T08:41:30Z",
+        "number": 48,
+        "state": "MERGED",
+        "title": "feat(seed): add default addresses, pickup locations, cart and db:reset",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/48"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-18T07:43:55Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-11-19T08:32:16Z",
+        "number": 47,
+        "state": "MERGED",
+        "title": "docs: standardize step 3 submission documents and contingency plans",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/47"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-17T10:43:57Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-19T11:03:54Z",
+        "number": 46,
+        "state": "MERGED",
+        "title": "feat(dispute): add party appeals and final Admin review",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/46"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-17T07:39:55Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-17T08:53:29Z",
+        "number": 45,
+        "state": "MERGED",
+        "title": "refactor(commerce): batch loop queries with In operator in order and cod services",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/45"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-17T07:23:48Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-17T07:36:29Z",
+        "number": 44,
+        "state": "MERGED",
+        "title": "refactor(media): optimize drag-and-drop reorder and delete index compaction using CTE unnest",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/44"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-17T06:54:22Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-17T07:21:17Z",
+        "number": 43,
+        "state": "MERGED",
+        "title": "refactor(database): handle postgres constraints directly for conflict exceptions",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/43"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-17T05:18:33Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-17T06:37:35Z",
+        "number": 42,
+        "state": "MERGED",
+        "title": "feat(shop-rbac,cart,media): return rich entities on mutation for instant cache synchronization",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/42"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-17T04:22:46Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-17T09:13:49Z",
+        "number": 41,
+        "state": "MERGED",
+        "title": "feat(dispute): add initial Admin adjudication and appeal holds",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/41"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-16T10:48:40Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-17T02:22:37Z",
+        "number": 40,
+        "state": "MERGED",
+        "title": "feat(order): add settlement, dispute intake and commerce refactor",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/40"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-15T10:55:12Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-17T05:05:28Z",
+        "number": 39,
+        "state": "MERGED",
+        "title": "feat(authorization): centralize access policies and shop RBAC",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/39"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-15T06:33:42Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-15T06:35:06Z",
+        "number": 38,
+        "state": "MERGED",
+        "title": "refactor(database): consolidate database directory",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/38"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-15T06:28:17Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-15T06:33:46Z",
+        "number": 37,
+        "state": "MERGED",
+        "title": "refactor(media): extract constants and simplify storage key validation",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/37"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-15T06:16:38Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-15T06:23:56Z",
+        "number": 36,
+        "state": "MERGED",
+        "title": "refactor(seed): organize entity factories and seed runner",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/36"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-14T16:02:07Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-14T16:24:19Z",
+        "number": 35,
+        "state": "MERGED",
+        "title": "refactor(shipping): simplify shipping package to flat measurement schema",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/35"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-14T15:34:21Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-15T05:37:16Z",
+        "number": 34,
+        "state": "MERGED",
+        "title": "refactor(product): isolate moderation state",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/34"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-14T10:06:31Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-11-15T16:23:44Z",
+        "number": 33,
+        "state": "MERGED",
+        "title": "feat(order): add COD fulfillment, reconciliation and Shop ledger",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/33"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-13T08:50:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-14T08:38:17Z",
+        "number": 32,
+        "state": "MERGED",
+        "title": "refactor: standardize shop based commerce flow",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/32"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-13T07:25:08Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          },
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-11-14T08:39:18Z",
+        "number": 31,
+        "state": "MERGED",
+        "title": "feat(payment): add MoMo Sandbox checkout settlement and decisions",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/31"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-12T14:30:06Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-11-12T14:49:45Z",
+        "number": 30,
+        "state": "MERGED",
+        "title": "docs(submission): recover audit records for review",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/30"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-12T09:21:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-13T02:38:04Z",
+        "number": 29,
+        "state": "MERGED",
+        "title": "refactor(pagination): use nestjs-paginate",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/29"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-11T09:07:08Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-12T14:27:34Z",
+        "number": 28,
+        "state": "MERGED",
+        "title": "refactor(persistence): standardize entity updates and integration setup",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/28"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-11T07:17:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-11-12T14:26:57Z",
+        "number": 27,
+        "state": "MERGED",
+        "title": "refactor(validation): standardize string input sanitization with trimmedTextSchema",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/27"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-08T12:05:15Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-11-09T09:41:19Z",
+        "number": 26,
+        "state": "MERGED",
+        "title": "docs(submission): record app flow decisions and submission plan",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/26"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-06T16:10:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAADBfC30w",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-11-09T09:41:21Z",
+        "number": 25,
+        "state": "MERGED",
+        "title": "docs(submission): record seller, COD and refund decisions",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/25"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-03T04:00:17Z",
+        "labels": [],
+        "mergedAt": "2026-11-04T08:38:46Z",
+        "number": 24,
+        "state": "MERGED",
+        "title": "docs(submission): add project handoff and submission scaffold",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/24"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-31T09:21:16Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:53:17Z",
+        "number": 23,
+        "state": "MERGED",
+        "title": "feat(checkout): quote sandbox shipping per seller parcel",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/23"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-30T05:00:30Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:53:04Z",
+        "number": 22,
+        "state": "MERGED",
+        "title": "feat(shipping): add private pickup locations for sellers and shops",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/22"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-30T04:34:41Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:52:51Z",
+        "number": 21,
+        "state": "MERGED",
+        "title": "feat(shipping): add product packaging and checkout snapshots",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/21"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-29T14:13:32Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:52:35Z",
+        "number": 20,
+        "state": "MERGED",
+        "title": "feat(checkout): reserve selected cart items for ten minutes",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/20"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-28T15:08:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-29T03:02:22Z",
+        "number": 19,
+        "state": "MERGED",
+        "title": "feat(cart): add authenticated cart with live availability checks",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/19"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-27T14:47:20Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-29T02:59:39Z",
+        "number": 18,
+        "state": "MERGED",
+        "title": "feat(product): complete listing moderation and add marketplace seeds",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/18"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-27T13:31:21Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-10-29T02:40:57Z",
+        "number": 17,
+        "state": "MERGED",
+        "title": "refactor(auth): separate credentials and OAuth login contracts",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/17"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-21T09:25:55Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7SX42Q",
+            "name": "documentation",
+            "description": "Improvements or additions to documentation",
+            "color": "0075ca"
+          }
+        ],
+        "mergedAt": "2026-10-26T15:58:16Z",
+        "number": 16,
+        "state": "MERGED",
+        "title": "docs: align business specifications and report diagrams",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/16"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-21T02:15:57Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piVXg",
+            "name": "refact",
+            "description": "",
+            "color": "b93773"
+          }
+        ],
+        "mergedAt": "2026-10-22T05:28:00Z",
+        "number": 15,
+        "state": "MERGED",
+        "title": "refactor(validation): adopt native Standard Schema request validation",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/15"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-19T12:58:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-19T13:18:47Z",
+        "number": 14,
+        "state": "MERGED",
+        "title": "feat(openapi): document serialized API responses",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/14"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-19T11:00:07Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-19T11:22:53Z",
+        "number": 13,
+        "state": "MERGED",
+        "title": "feat(media): add product image management",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/13"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-18T14:17:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-18T14:21:31Z",
+        "number": 12,
+        "state": "MERGED",
+        "title": "feat(product): add product management APIs",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/12"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-18T13:25:01Z",
+        "labels": [],
+        "mergedAt": "2026-10-18T13:25:54Z",
+        "number": 11,
+        "state": "MERGED",
+        "title": "feat: add shop management module",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/11"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-18T13:07:02Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-18T13:07:46Z",
+        "number": 10,
+        "state": "MERGED",
+        "title": "feat: add Vietnam administrative division API",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/10"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-18T12:49:41Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-18T12:50:31Z",
+        "number": 9,
+        "state": "MERGED",
+        "title": "feat: implemenent user address module",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/9"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-18T12:20:29Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-18T12:21:28Z",
+        "number": 8,
+        "state": "MERGED",
+        "title": "feat(category): implement category module",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/8"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-13T07:41:45Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-13T07:42:38Z",
+        "number": 7,
+        "state": "MERGED",
+        "title": "feat(config): configure CORS and add controller unit tests",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/7"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-10-12T14:46:19Z",
+        "labels": [],
+        "mergedAt": "2026-10-12T14:47:03Z",
+        "number": 6,
+        "state": "MERGED",
+        "title": "feat: add diagram",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/6"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-12T07:36:02Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-12T07:37:13Z",
+        "number": 5,
+        "state": "MERGED",
+        "title": "feat(user): add pagination and Zod query validation",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/5"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-12T06:34:51Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-12T06:36:33Z",
+        "number": 4,
+        "state": "MERGED",
+        "title": "feat(auth): implement authentication and user management",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/4"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-08T10:56:45Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-08T10:58:13Z",
+        "number": 3,
+        "state": "MERGED",
+        "title": "feat(common): add HTTP infrastructure and rate limiting",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/3"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-08T09:44:55Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-08T09:56:09Z",
+        "number": 2,
+        "state": "MERGED",
+        "title": "feat(database): add database module",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/2"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-08T06:53:02Z",
+        "labels": [
+          {
+            "id": "LA_kwDOU-RAc88AAAAC7piOEg",
+            "name": "feat",
+            "description": "",
+            "color": "69bd93"
+          }
+        ],
+        "mergedAt": "2026-10-08T08:34:33Z",
+        "number": 1,
+        "state": "MERGED",
+        "title": "feat(config): add application configuration module",
+        "url": "https://github.com/buihaiduongdev/rewear-be/pull/1"
+      }
+    ],
+    "buihaiduongdev/rewear-fe": [
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-21T15:23:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-21T17:15:10Z",
+        "number": 99,
+        "state": "MERGED",
+        "title": "feat(disputes,orders,ui): add buyer withdraw, seller self-accept, return simulation, drawer refresh, and cleaner order/dispute layouts",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/99"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-21T13:28:38Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-21T13:47:53Z",
+        "number": 98,
+        "state": "MERGED",
+        "title": "fix(orders,disputes,ui): add cancel reason picker, recently-updated sort, refresh actions, dispute status UI, and suppress 404 query toasts",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/98"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-21T10:01:43Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-21T10:07:08Z",
+        "number": 97,
+        "state": "MERGED",
+        "title": "fix(checkout,wallet,orders,messages): sync active checkout, auto-reconcile PayOS, show wallet debits and polish chat layout",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/97"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T14:26:44Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADJ7lUGA",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-12-20T15:36:44Z",
+        "number": 96,
+        "state": "MERGED",
+        "title": "docs: archive stale testing notes and untrack figwright snapshots",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/96"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-20T08:38:07Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-20T08:42:29Z",
+        "number": 95,
+        "state": "MERGED",
+        "title": "refactor(admin,seller,buyer): unify UI, add orders/reports/analytics pages, and polish E2E UX",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/95"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-20T07:30:58Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADJ7lUGA",
+            "name": "docs",
+            "description": "",
+            "color": "ededed"
+          }
+        ],
+        "mergedAt": "2026-12-20T08:41:24Z",
+        "number": 94,
+        "state": "MERGED",
+        "title": "docs: update frontend AI usage log",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/94"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-18T10:19:12Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-18T10:25:46Z",
+        "number": 93,
+        "state": "MERGED",
+        "title": "fix(disputes,auth): validate dispute forms onTouched and redirect admin/seller to workspace",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/93"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-18T10:04:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-18T10:08:35Z",
+        "number": 92,
+        "state": "MERGED",
+        "title": "refactor(disputes): sync direct mediaIds evidence flow and drop fake tags",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/92"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T10:09:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-17T10:12:36Z",
+        "number": 91,
+        "state": "MERGED",
+        "title": "feat(seller,wallet,ux): refine seller workspace, sync coin and report APIs, and unify lightbox/reviews",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/91"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-17T02:56:06Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-17T02:58:04Z",
+        "number": 90,
+        "state": "MERGED",
+        "title": "feat(workspace,disputes): unify admin/seller layouts, shared dispute UI, and media picker",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/90"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-16T08:24:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-16T08:54:10Z",
+        "number": 89,
+        "state": "MERGED",
+        "title": "feat(seller,orders): unify status badges, order filters, left drawer, and shipper simulator",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/89"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-16T02:53:59Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-17T04:57:45Z",
+        "number": 88,
+        "state": "MERGED",
+        "title": "feat(seller): add quick hide, submit, and cancel actions to products table",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/88"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-16T02:02:14Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-16T02:26:27Z",
+        "number": 87,
+        "state": "MERGED",
+        "title": "feat(ui): polish checkout, orders, account, shop storefront, and seller workspace",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/87"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-15T14:42:30Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-15T14:56:05Z",
+        "number": 86,
+        "state": "MERGED",
+        "title": "refactor(ui): unify list pagination across buyer, seller, and admin pages",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/86"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-15T14:32:02Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-15T14:35:02Z",
+        "number": 85,
+        "state": "MERGED",
+        "title": "refactor(ui): sync typography to global sans font across pages",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/85"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-15T06:05:10Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-15T06:35:30Z",
+        "number": 84,
+        "state": "MERGED",
+        "title": "feat(product-card): add hover Add to cart button with shared cart cache",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/84"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-14T14:30:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-14T14:32:34Z",
+        "number": 83,
+        "state": "MERGED",
+        "title": "feat(ratings): show review media and shop trust badges",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/83"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T10:30:29Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-14T10:33:11Z",
+        "number": 82,
+        "state": "MERGED",
+        "title": "fix(fe): fix report CORS error, unify shop review cards, and show shop avatar in chat",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/82"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T09:04:51Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-14T09:14:22Z",
+        "number": 81,
+        "state": "MERGED",
+        "title": "refactor(test): reorganize tests into 3 layers, add property tests, and clean unused exports",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/81"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T08:24:36Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-14T08:33:53Z",
+        "number": 80,
+        "state": "MERGED",
+        "title": "feat(fe): sync filter, tab, and pagination URL state with nuqs",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/80"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T08:24:01Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-14T08:28:17Z",
+        "number": 79,
+        "state": "MERGED",
+        "title": "refactor(fe): migrate legacy multi-field forms to react-hook-form and zod",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/79"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T07:26:17Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-14T07:28:58Z",
+        "number": 78,
+        "state": "MERGED",
+        "title": "refactor(fe): reorganize admin and seller feature folders",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/78"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T06:52:42Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-14T06:55:59Z",
+        "number": 77,
+        "state": "MERGED",
+        "title": "refact: clean frontend architecture and resolve all slop-lint issues",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/77"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T03:53:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-14T04:09:57Z",
+        "number": 76,
+        "state": "MERGED",
+        "title": "refactor(test): clean redundant contract tests, extract shared test utils, and add property tests",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/76"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-14T03:24:31Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-14T03:33:18Z",
+        "number": 75,
+        "state": "MERGED",
+        "title": "refactor(fe): clean quick-win lint rules, dead state, and 1-line API wrappers",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/75"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T17:35:42Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-13T17:38:40Z",
+        "number": 74,
+        "state": "MERGED",
+        "title": "refactor(fe): unify shared date utils, address/bank dialogs, and status badges",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/74"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T17:24:35Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-13T17:35:48Z",
+        "number": 73,
+        "state": "MERGED",
+        "title": "refactor(fe): remove dead code and deduplicate shared UI dialogs",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/73"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T17:18:03Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-13T17:33:18Z",
+        "number": 72,
+        "state": "MERGED",
+        "title": "refactor(seller): remove unused COD cancel approval UI and endpoint",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/72"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T17:06:18Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-13T17:16:57Z",
+        "number": 71,
+        "state": "MERGED",
+        "title": "refactor(api): sync Orval clients and remove hand-written API wrappers",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/71"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T16:33:15Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-12-13T16:35:37Z",
+        "number": 70,
+        "state": "MERGED",
+        "title": "feat(seller): unify shop avatar, polish product detail, and add seller review replies",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/70"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T15:30:29Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-13T15:32:38Z",
+        "number": 69,
+        "state": "MERGED",
+        "title": "refactor(catalog): simplify product filters and clean up home catalog",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/69"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-13T14:41:58Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-13T14:58:58Z",
+        "number": 68,
+        "state": "MERGED",
+        "title": "refactor(marketplace): polish home, login, and policy modal UI",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/68"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-13T10:51:50Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-13T11:06:33Z",
+        "number": 67,
+        "state": "MERGED",
+        "title": "fix(storefront): show shop initials when the logo fails to load",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/67"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-13T06:20:11Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-13T06:30:20Z",
+        "number": 66,
+        "state": "MERGED",
+        "title": "fix(products): align listing and moderation API contracts",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/66"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-12T05:23:17Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-13T05:37:22Z",
+        "number": 65,
+        "state": "MERGED",
+        "title": "fix(checkout): unify order cancellation and checkout state",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/65"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-11T14:07:18Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-11T14:13:37Z",
+        "number": 64,
+        "state": "MERGED",
+        "title": "fix(wallet): show cash and coin refunds separately",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/64"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-11T06:37:26Z",
+        "labels": [],
+        "mergedAt": "2026-12-11T06:43:07Z",
+        "number": 63,
+        "state": "MERGED",
+        "title": "feat(cod): add remittance reconciliation workspace",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/63"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-12-10T10:55:49Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-10T10:57:37Z",
+        "number": 62,
+        "state": "MERGED",
+        "title": "chore(lint): ignore Orval generated API code and local report output",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/62"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-09T13:54:55Z",
+        "labels": [],
+        "mergedAt": "2026-12-09T13:57:08Z",
+        "number": 61,
+        "state": "MERGED",
+        "title": "fix(ui): keep admin navigation reachable on mobile",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/61"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-09T13:50:37Z",
+        "labels": [],
+        "mergedAt": "2026-12-09T13:53:32Z",
+        "number": 60,
+        "state": "MERGED",
+        "title": "fix(shipping): clarify GHN pickup and checkout errors",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/60"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-09T04:23:28Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-09T13:47:48Z",
+        "number": 59,
+        "state": "MERGED",
+        "title": "fix(disputes): clarify refunds, return details and appeal status",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/59"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-08T10:34:30Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": null,
+        "number": 55,
+        "state": "CLOSED",
+        "title": "fix(orders): add admin delivery verification",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/55"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T15:51:05Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-02T15:52:46Z",
+        "number": 53,
+        "state": "MERGED",
+        "title": "fix(cart): restore UTF-8 in cart copy and tests",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/53"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T15:28:06Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-02T15:33:19Z",
+        "number": 52,
+        "state": "MERGED",
+        "title": "fix(kyc): align seller and admin with reviewed shop API",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/52"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T11:04:34Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-02T11:05:28Z",
+        "number": 50,
+        "state": "MERGED",
+        "title": "fix(shop): align follow and shop pagination APIs",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/50"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T10:58:25Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-02T10:59:25Z",
+        "number": 49,
+        "state": "MERGED",
+        "title": "refact(shipping): handle GHN connection errors and retry",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/49"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T10:51:00Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-12-02T10:53:09Z",
+        "number": 47,
+        "state": "MERGED",
+        "title": "refact(kyc): align shop onboarding and approval",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/47"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-02T10:44:39Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-02T10:47:29Z",
+        "number": 46,
+        "state": "MERGED",
+        "title": "fix(checkout): clear completed reservations from the cart",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/46"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-01T17:03:02Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-02T07:11:55Z",
+        "number": 44,
+        "state": "MERGED",
+        "title": "fix(shop): align membership and invitation flows",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/44"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-01T12:40:03Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-01T15:32:23Z",
+        "number": 43,
+        "state": "MERGED",
+        "title": "fix(orders): handle unbooked GHN shipments in seller details",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/43"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-01T07:41:16Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-01T07:52:55Z",
+        "number": 42,
+        "state": "MERGED",
+        "title": "fix(api): sync frontend with unified commerce contracts",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/42"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-12-01T07:37:09Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-01T07:52:39Z",
+        "number": 41,
+        "state": "MERGED",
+        "title": "fix(wishlist): align mutations with 204 responses",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/41"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-30T18:14:53Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-12-01T06:03:39Z",
+        "number": 40,
+        "state": "MERGED",
+        "title": "fix(checkout): refresh shipping and recover checkout interactions",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/40"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-29T12:25:20Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-30T07:53:42Z",
+        "number": 34,
+        "state": "MERGED",
+        "title": "feat(payment): harden checkout and add admin refund workspace",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/34"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-29T11:29:34Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-30T07:45:00Z",
+        "number": 32,
+        "state": "MERGED",
+        "title": "feat(shop): add followed shops and chat product images",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/32"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-28T14:15:08Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-11-30T07:29:12Z",
+        "number": 29,
+        "state": "MERGED",
+        "title": "refactor(chat): fetch product and order context from query params",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/29"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-28T08:11:36Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": null,
+        "number": 28,
+        "state": "CLOSED",
+        "title": "feat(payment): add verified PayOS checkout, return pages, and local fonts",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/28"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T15:20:34Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:32:17Z",
+        "number": 24,
+        "state": "MERGED",
+        "title": "feat(wallet,payouts,chat,social): add wallet/coins, seller funds, admin UNC payouts, chat cards, and social features",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/24"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T15:12:38Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:25:51Z",
+        "number": 23,
+        "state": "MERGED",
+        "title": "feat(checkout,selling): add MoMo/PayOS/COD/Wallet/Coins payments, return pages, and seller fulfillment",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/23"
+      },
+      {
+        "author": {
+          "id": "U_kgDOC-GWWg",
+          "is_bot": false,
+          "login": "TamBTDev",
+          "name": "Tâm Bùi"
+        },
+        "createdAt": "2026-11-26T15:05:24Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:22:16Z",
+        "number": 22,
+        "state": "MERGED",
+        "title": "feat(disputes,kyc,admin): add buyer appeals, seller returns & KYC, and admin dispute/user/COD consoles",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/22"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T15:02:40Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:12:17Z",
+        "number": 20,
+        "state": "MERGED",
+        "title": "feat(account,shop): add buyer account, seller RBAC settings, public storefront, and help page",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/20"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-26T14:59:21Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-28T12:10:18Z",
+        "number": 19,
+        "state": "MERGED",
+        "title": "feat(catalog,admin): add Gemini AI listing helper, shop region filter, and admin product/category pages",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/19"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-23T19:43:57Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-11-24T06:56:33Z",
+        "number": 18,
+        "state": "MERGED",
+        "title": "refactor(pickup): consolidate pickup address to single 3-level form and direct GHN connection",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/18"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-23T18:13:51Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-23T18:17:23Z",
+        "number": 17,
+        "state": "MERGED",
+        "title": "feat(orders): implement buyer order detail, action dialogs, and skeleton loading",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/17"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-22T09:47:17Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-11-23T07:51:41Z",
+        "number": 16,
+        "state": "MERGED",
+        "title": "refact(fe): clean seller and buyer flows",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/16"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-20T02:19:34Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-22T08:29:18Z",
+        "number": 15,
+        "state": "MERGED",
+        "title": "feat(seller): redesign seller workspace with products management and listing editor",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/15"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-19T08:00:03Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAADD0hBEQ",
+            "name": "fix",
+            "description": "Fixes or security patches",
+            "color": "d73a4a"
+          }
+        ],
+        "mergedAt": "2026-11-20T08:27:17Z",
+        "number": 14,
+        "state": "MERGED",
+        "title": "fix(security): upgrade next from 16.4.1 to 16.4.6",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/14"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-19T05:26:04Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-11-20T01:49:39Z",
+        "number": 13,
+        "state": "MERGED",
+        "title": "refactor(checkout): align cart and checkout flow with figma design and add selection modals",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/13"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-11-19T03:48:51Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-11-19T04:58:34Z",
+        "number": 12,
+        "state": "MERGED",
+        "title": "feat(product): implement product detail page (/products/[id])",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/12"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-31T09:24:08Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:58:11Z",
+        "number": 11,
+        "state": "MERGED",
+        "title": "feat(checkout): display sandbox shipping estimates per parcel",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/11"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-30T05:03:33Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:56:27Z",
+        "number": 10,
+        "state": "MERGED",
+        "title": "feat(selling): manage personal and shop pickup addresses",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/10"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-30T04:35:52Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:55:42Z",
+        "number": 9,
+        "state": "MERGED",
+        "title": "feat(selling): add responsive product packaging forms",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/9"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-29T15:03:17Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:55:23Z",
+        "number": 8,
+        "state": "MERGED",
+        "title": "fix(security): upgrade Next.js to 16.4.1",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/8"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-29T14:49:58Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:55:03Z",
+        "number": 7,
+        "state": "MERGED",
+        "title": "feat(checkout): add a delivery address without leaving checkout",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/7"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-29T14:19:13Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:54:40Z",
+        "number": 6,
+        "state": "MERGED",
+        "title": "feat(checkout): review, reserve and cancel selected cart items",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/6"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-29T03:27:25Z",
+        "labels": [],
+        "mergedAt": "2026-11-03T03:54:24Z",
+        "number": 5,
+        "state": "MERGED",
+        "title": "feat(cart): add shopping cart frontend",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/5"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-28T15:08:47Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-10-29T03:06:23Z",
+        "number": 4,
+        "state": "MERGED",
+        "title": "feat(home): add public marketplace homepage",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/4"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-27T12:18:53Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC_4w-NA",
+            "name": "refact",
+            "description": "",
+            "color": "8AB16F"
+          }
+        ],
+        "mergedAt": "2026-10-29T03:04:26Z",
+        "number": 3,
+        "state": "MERGED",
+        "title": "refactor(auth): adopt Orval and simplify auth structure",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/3"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-13T07:20:25Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-10-13T07:22:41Z",
+        "number": 2,
+        "state": "MERGED",
+        "title": "feat(auth): add account flows and JWT session integration",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/2"
+      },
+      {
+        "author": {
+          "id": "U_kgDOCwHCCA",
+          "is_bot": false,
+          "login": "buihaiduongdev",
+          "name": "BuiHaiDuong"
+        },
+        "createdAt": "2026-10-12T10:12:07Z",
+        "labels": [
+          {
+            "id": "LA_kwDOVFsTXs8AAAAC8e_6tA",
+            "name": "feat",
+            "description": "",
+            "color": "32D8CF"
+          }
+        ],
+        "mergedAt": "2026-10-12T10:17:31Z",
+        "number": 1,
+        "state": "MERGED",
+        "title": "feat(api): set up axios and tanstack query",
+        "url": "https://github.com/buihaiduongdev/rewear-fe/pull/1"
+      }
+    ]
+  }
+}
