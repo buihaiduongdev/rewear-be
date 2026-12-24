@@ -2068,4 +2068,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Kiểm tra trực tiếp trên môi trường local (`localhost:5000` / `localhost:5001`), rà soát lại dữ liệu mẫu trong PostgreSQL và R2, xác nhận lại kiểm thử đơn vị và đóng gói PR.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (oxlint, prettier, TypeScript, Nest build); các test suite bị ảnh hưởng pass 11/11 suites (80/80 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** Pending PR, branch `feat/marketplace-search-notifications-and-seeds`.
+- **Minh chứng:** PR #151, branch `feat/marketplace-search-notifications-and-seeds`.
