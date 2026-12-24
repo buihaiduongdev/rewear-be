@@ -97,6 +97,86 @@ export class ShopService {
   }
 
   async findAll(query: PaginateQuery, includeInactive = false) {
+    if (!includeInactive && !query.sortBy?.length) {
+      const limit = Math.min(Math.max(Number(query.limit) || 20, 1), 100);
+      const page = Math.max(Number(query.page) || 1, 1);
+      const offset = (page - 1) * limit;
+      const totalItems = await this.shopRepository.countBy({
+        status: ShopStatus.ACTIVE,
+      });
+      const rankedRows = totalItems
+        ? ((await this.shopRepository.manager.query<
+            { id: string; ratingAverage: string | null; reviewCount: number }[]
+          >(
+            `WITH stats AS (
+               SELECT s.id,
+                      COUNT(r.id)::int AS cnt,
+                      AVG(r.stars)::float AS avg_stars
+               FROM shops s
+               LEFT JOIN shop_ratings r
+                 ON r."shopId" = s.id AND r.invalidated = false
+               WHERE s.status = $1
+               GROUP BY s.id
+             ),
+             global AS (
+               SELECT COALESCE(AVG(avg_stars), 0) AS prior,
+                      GREATEST(COALESCE(AVG(cnt) FILTER (WHERE cnt > 0), 1), 1) AS min_votes
+               FROM stats
+             )
+             SELECT s.id,
+                    ROUND(s.avg_stars::numeric, 2)::text AS "ratingAverage",
+                    s.cnt AS "reviewCount"
+             FROM stats s, global g
+             ORDER BY
+               CASE WHEN s.cnt > 0
+                 THEN (s.cnt * s.avg_stars + g.min_votes * g.prior) / (s.cnt + g.min_votes)
+                 ELSE -1
+               END DESC,
+               s.cnt DESC,
+               s.id DESC
+             LIMIT $2 OFFSET $3`,
+            [ShopStatus.ACTIVE, limit, offset],
+          )) ?? [])
+        : [];
+      const ids = rankedRows.map((r) => r.id);
+      const entities = ids.length
+        ? await this.shopRepository.find({
+            where: ids.map((id) => ({ id })),
+            relations: { logoMedia: true },
+          })
+        : [];
+      const entityById = new Map(entities.map((e) => [e.id, e]));
+      const totalPages = Math.max(Math.ceil(totalItems / limit), 1);
+      return {
+        data: rankedRows
+          .map((r) => {
+            const entity = entityById.get(r.id);
+            if (!entity) return null;
+            return {
+              ...this.toView(entity),
+              ratingAverage:
+                r.ratingAverage !== null ? Number(r.ratingAverage) : null,
+              reviewCount: Number(r.reviewCount),
+            };
+          })
+          .filter((item): item is NonNullable<typeof item> => item !== null),
+        meta: {
+          itemsPerPage: limit,
+          totalItems,
+          currentPage: page,
+          totalPages,
+          sortBy: [['ratingAverage', 'DESC']] as [string, string][],
+        },
+        links: {
+          first: '',
+          previous: '',
+          current: '',
+          next: '',
+          last: '',
+        },
+      };
+    }
+
     const qb = this.shopRepository
       .createQueryBuilder('shop')
       .leftJoinAndSelect('shop.logoMedia', 'logoMedia');
@@ -120,6 +200,28 @@ export class ShopService {
     const disputeByShop = new Map(
       disputeRows.map((r) => [r.shopId, Number(r.count)]),
     );
+    const ratingRows = ids.length
+      ? ((await this.shopRepository.manager.query<
+          { shopId: string; avg: string | null; count: number }[]
+        >(
+          `SELECT r."shopId" AS "shopId",
+                  ROUND(AVG(r.stars)::numeric, 2)::text AS avg,
+                  COUNT(*)::int AS count
+           FROM shop_ratings r
+           WHERE r."shopId" = ANY($1) AND r.invalidated = false
+           GROUP BY r."shopId"`,
+          [ids],
+        )) ?? [])
+      : [];
+    const ratingByShop = new Map(
+      ratingRows.map((r) => [
+        r.shopId,
+        {
+          ratingAverage: r.avg !== null ? Number(r.avg) : null,
+          reviewCount: Number(r.count),
+        },
+      ]),
+    );
     return {
       ...result,
       data: result.data.map((row) => ({
@@ -127,6 +229,10 @@ export class ShopService {
         ...(includeInactive
           ? { disputeCount: disputeByShop.get(row.id) ?? 0 }
           : {}),
+        ...(ratingByShop.get(row.id) ?? {
+          ratingAverage: null,
+          reviewCount: 0,
+        }),
       })),
     };
   }

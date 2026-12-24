@@ -48,8 +48,11 @@ async function uploadSeedImages() {
     [1, 'pending'],
     [2, 'pending'],
     [0, 'preparing'],
+    [1, 'preparing'],
     [1, 'shipping'],
+    [2, 'shipping'],
     [2, 'delivered'],
+    [3, 'delivered'],
   ] as const) {
     const { photo } = SEED_CATEGORIES[index];
     keys.push({
