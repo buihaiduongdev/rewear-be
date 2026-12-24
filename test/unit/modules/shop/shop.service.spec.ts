@@ -40,6 +40,7 @@ describe('ShopService', () => {
       | 'findOneOrFail'
       | 'findOneBy'
       | 'findOneByOrFail'
+      | 'countBy'
       | 'save'
       | 'merge'
     >
@@ -49,6 +50,7 @@ describe('ShopService', () => {
     findOneOrFail: jest.fn(),
     findOneBy: jest.fn(),
     findOneByOrFail: jest.fn(),
+    countBy: jest.fn(),
     save: jest.fn(),
     merge: jest.fn(),
   };
