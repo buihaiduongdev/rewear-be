@@ -12,6 +12,7 @@ export const SEED_CATEGORIES: {
   description: string;
   color: string;
   size: string;
+  brand?: string;
   measurements: Partial<Record<MeasurementKey, number>>;
 }[] = [
   {
@@ -23,6 +24,7 @@ export const SEED_CATEGORIES: {
       'A lightweight open-knit poncho in a soft cream shade, finished with a fringed hem. Easy to layer over a simple top for cooler evenings. Pre-loved and ready for another wardrobe.',
     color: 'Cream',
     size: 'One size',
+    brand: 'Uniqlo',
     measurements: { chest: 110, length: 65 },
     photo: 'photo-1434389677669-e08b4cac3105',
     sizeBytes: 166925,
@@ -38,6 +40,7 @@ export const SEED_CATEGORIES: {
       'Everyday denim with a timeless straight-leg silhouette and a classic five-pocket look. A versatile secondhand staple that pairs easily with shirts, knits and jackets.',
     color: 'Blue',
     size: 'M',
+    brand: "Levi's",
     measurements: { waist: 76, hip: 98, inseam: 74 },
     photo: 'photo-1542272604-787c3835535d',
     sizeBytes: 56365,
@@ -53,6 +56,7 @@ export const SEED_CATEGORIES: {
       'A blue floral dress with a relaxed summer feel. Light, easy to style and suitable for casual days. Please compare the measurements with a favourite dress before purchasing.',
     color: 'Blue',
     size: 'M',
+    brand: 'Zara',
     measurements: { chest: 92, waist: 76, length: 98 },
     photo: 'photo-1760097679488-f808c6aca11d',
     sizeBytes: 97456,
@@ -68,6 +72,7 @@ export const SEED_CATEGORIES: {
       'A black biker-style jacket with a notched collar and zip details. A statement layer for everyday outfits, offered pre-loved for its next owner.',
     color: 'Black',
     size: 'M',
+    brand: 'AllSaints',
     measurements: { chest: 96, shoulder: 42, sleeve: 58, length: 60 },
     photo: 'photo-1551028719-00167b16eac5',
     sizeBytes: 163062,
@@ -83,6 +88,7 @@ export const SEED_CATEGORIES: {
       'Brown low-top lace-up sneakers with a contrasting white sole. A comfortable-looking casual style for everyday outfits. Check the listed size before purchasing.',
     color: 'Brown',
     size: 'EU 40',
+    brand: 'Clarks',
     measurements: {},
     photo: 'photo-1549298916-b41d501d3772',
     sizeBytes: 109818,
@@ -98,6 +104,7 @@ export const SEED_CATEGORIES: {
       'A navy backpack with a front zip pocket and top handle. Its simple shape makes it a practical option for everyday essentials, commuting or short trips.',
     color: 'Navy',
     size: 'One size',
+    brand: 'Muji',
     measurements: {},
     photo: 'photo-1553062407-98eeb64c6a62',
     sizeBytes: 71738,
@@ -112,6 +119,7 @@ export interface SeedProductTemplate {
   description: string;
   color: string;
   size: string;
+  brand?: string;
   measurements: Partial<Record<MeasurementKey, number>>;
   photo: string;
   sizeBytes: number;
@@ -296,10 +304,10 @@ export const SEED_SHOPS = [
 export const SEED_ACCOUNTS = [
   { key: 'admin', fullName: 'Seed Admin' },
   { key: 'buyer', fullName: 'Minh Anh' },
-  { key: 'shop', fullName: 'Second Story (Owner)' },
-  { key: 'shop-2', fullName: 'The Vintage Edit (Owner)' },
-  { key: 'shop-3', fullName: 'Little Wardrobe (Owner)' },
-  { key: 'staff', fullName: 'Second Story (Staff)' },
+  { key: 'shop', fullName: 'Second Story' },
+  { key: 'shop-2', fullName: 'The Vintage Edit' },
+  { key: 'shop-3', fullName: 'Little Wardrobe' },
+  { key: 'staff', fullName: 'Second Story Staff' },
   { key: 'buyer-2', fullName: 'Hoàng Nam' },
 ] as const;
 

@@ -11,6 +11,7 @@ import {
 } from '@/modules/event/constants/event-type.constant';
 import type { TOutboxEventPayloadMap } from '@/modules/event/types/outbox-event.type';
 import { ORDER_EVENT_ACTION } from '@/modules/order/constants/order.constant';
+import { Order } from '@/modules/order/entities';
 import { ShopMember } from '@/modules/shop/entities';
 import { ShopMemberRole } from '@/modules/shop/enums';
 import { User } from '@/modules/user/entities';
@@ -37,6 +38,30 @@ export type TNotificationDraft = {
   sendEmail?: boolean;
 };
 
+const ORDER_ACTION_LABELS: Record<string, string> = {
+  [ORDER_EVENT_ACTION.ACCEPTED]: 'Order confirmed',
+  [ORDER_EVENT_ACTION.REJECTED]: 'Order rejected',
+  [ORDER_EVENT_ACTION.EXPIRED]: 'Order expired',
+  [ORDER_EVENT_ACTION.BUYER_CANCELLED]: 'Order cancelled',
+  [ORDER_EVENT_ACTION.CANCEL_APPROVED]: 'Cancellation approved',
+  [ORDER_EVENT_ACTION.SHIPPING]: 'Order shipped',
+  [ORDER_EVENT_ACTION.DELIVERED]: 'Order delivered',
+  [ORDER_EVENT_ACTION.DELIVERY_VERIFIED]: 'Delivery verified',
+  [ORDER_EVENT_ACTION.RECEIPT_CONFIRMED]: 'Receipt confirmed',
+  [ORDER_EVENT_ACTION.SETTLED]: 'Payout settled',
+  [ORDER_EVENT_ACTION.COMPLETED]: 'Order completed',
+  [ORDER_EVENT_ACTION.RETURNING]: 'Parcel returning',
+  [ORDER_EVENT_ACTION.RETURN_INSPECTED]: 'Return inspected',
+  [ORDER_EVENT_ACTION.CANCEL_REQUESTED]: 'Cancellation requested',
+  [ORDER_EVENT_ACTION.CANCEL_DECISION]: 'Cancellation updated',
+  [ORDER_EVENT_ACTION.CANCEL_REVIEW_REQUESTED]: 'Cancel review requested',
+  [ORDER_EVENT_ACTION.CANCEL_REVIEW_DECIDED]: 'Cancel review decided',
+};
+
+function formatVnd(amount: number): string {
+  return `${amount.toLocaleString('en-US')}₫`;
+}
+
 export async function buildNotificationDrafts(
   manager: EntityManager,
   data: TDomainEventJobData,
@@ -45,26 +70,46 @@ export async function buildNotificationDrafts(
     match(data)
       .returnType<Promise<TNotificationDraft[]> | TNotificationDraft[]>()
       .with({ eventType: EVENT_TYPES.ORDER_CREATED }, async ({ payload }) => {
-        const shopUsers = (
-          await resolveShopRecipients(
+        const [shopUsers, order] = await Promise.all([
+          resolveShopRecipients(
             manager,
             payload.shopId,
             SHOP_PERMISSIONS.ORDER_VIEW,
-          )
-        ).filter((id) => id !== payload.buyerId);
+          ),
+          manager.findOne(Order, {
+            where: { id: payload.orderId },
+            select: { id: true, orderCode: true, shopName: true, total: true },
+          }),
+        ]);
+        const filteredShopUsers = shopUsers.filter(
+          (id) => id !== payload.buyerId,
+        );
+        const fallback = NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_CREATED];
+        const buyerMessage = order
+          ? {
+              title: `Order placed · ${order.orderCode}`,
+              body: `Your order ${order.orderCode} from ${order.shopName} (${formatVnd(order.total)}) has been created. Open the order to view details and confirmation deadline.`,
+            }
+          : fallback;
+        const sellerMessage = order
+          ? {
+              title: `New order · ${order.orderCode}`,
+              body: `New order ${order.orderCode} (${formatVnd(order.total)}) is awaiting your confirmation. Open the order to accept and prepare for shipment.`,
+            }
+          : fallback;
         const drafts: TNotificationDraft[] = [
           {
             recipientId: payload.buyerId,
             type: EVENT_TYPES.ORDER_CREATED,
-            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_CREATED],
+            ...buyerMessage,
             entityType: 'order',
             entityId: payload.orderId,
             sendEmail: true,
           },
-          ...shopUsers.map((recipientId) => ({
+          ...filteredShopUsers.map((recipientId) => ({
             recipientId,
             type: EVENT_TYPES.ORDER_CREATED,
-            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_CREATED],
+            ...sellerMessage,
             entityType: 'seller_order',
             entityId: payload.orderId,
             sendEmail: true,
@@ -82,25 +127,47 @@ export async function buildNotificationDrafts(
         if (isInitial) {
           return [];
         }
-        const shopUsers = (
-          await resolveShopRecipients(
+        const [shopUsers, order] = await Promise.all([
+          resolveShopRecipients(
             manager,
             payload.shopId,
             SHOP_PERMISSIONS.ORDER_VIEW,
-          )
-        ).filter((id) => id !== payload.buyerId);
+          ),
+          manager.findOne(Order, {
+            where: { id: payload.orderId },
+            select: { id: true, orderCode: true, shopName: true, status: true },
+          }),
+        ]);
+        const filteredShopUsers = shopUsers.filter(
+          (id) => id !== payload.buyerId,
+        );
+        const fallback = NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_UPDATED];
+        const actionLabel =
+          ORDER_ACTION_LABELS[payload.action] ?? 'Order update';
+        const buyerMessage = order
+          ? {
+              title: `${actionLabel} · ${order.orderCode}`,
+              body: `Order ${order.orderCode} from ${order.shopName} has been updated (${actionLabel.toLowerCase()}). Open the order to view details and next steps.`,
+            }
+          : fallback;
+        const sellerMessage = order
+          ? {
+              title: `${actionLabel} · ${order.orderCode}`,
+              body: `Order ${order.orderCode} has been updated (${actionLabel.toLowerCase()}). Open the order to view details and next steps.`,
+            }
+          : fallback;
         return [
           {
             recipientId: payload.buyerId,
             type: EVENT_TYPES.ORDER_UPDATED,
-            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_UPDATED],
+            ...buyerMessage,
             entityType: 'order',
             entityId: payload.orderId,
           },
-          ...shopUsers.map((recipientId) => ({
+          ...filteredShopUsers.map((recipientId) => ({
             recipientId,
             type: EVENT_TYPES.ORDER_UPDATED,
-            ...NOTIFICATION_MESSAGES[EVENT_TYPES.ORDER_UPDATED],
+            ...sellerMessage,
             entityType: 'seller_order',
             entityId: payload.orderId,
           })),

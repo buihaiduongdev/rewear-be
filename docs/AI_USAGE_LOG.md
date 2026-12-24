@@ -2056,3 +2056,16 @@
 - **Cách kiểm chứng:** Kiểm tra kích thước tệp, quét rò rỉ bí mật trên `dump.sql` (0 secret), kiểm tra `git diff --check` và CI GitHub Actions.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #149, branch `docs/final-submission-artifacts`.
+
+
+### 2026-12-24 — Bổ sung xếp hạng cửa hàng Bayesian, mở rộng tìm kiếm sản phẩm, logo cửa hàng ở đơn hàng, chi tiết thông báo đơn hàng và đa dạng hóa dữ liệu mẫu
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Cải thiện độ chính xác khi xếp hạng cửa hàng nổi bật trên trang chủ, mở rộng khả năng tìm kiếm sản phẩm theo thương hiệu/màu sắc/danh mục/cửa hàng, bổ sung logo cửa hàng trên API đơn hàng, làm giàu nội dung thông báo đơn hàng và đa dạng hóa dữ liệu mẫu đồ secondhand.
+- **Prompt chính:** Xếp hạng danh sách cửa hàng mặc định bằng trung bình Bayesian dựa trên số lượt đánh giá và điểm trung bình; mở rộng tìm kiếm sản phẩm theo thương hiệu, màu sắc, danh mục và tên cửa hàng; bổ sung `shopLogoUrl` cho API đơn hàng; đưa mã đơn `RW-...`, tên cửa hàng, tổng tiền và hành động cụ thể vào thông báo đơn hàng; bổ sung ảnh thiếu trên R2 và làm khác biệt nhẹ tiêu đề, kích thước và tình trạng các sản phẩm mẫu trùng nhau.
+- **Đầu ra AI được sử dụng:** Cập nhật `shop.service.ts`, `shop.schema.ts`, `product.service.ts`, `order.module.ts`, `order.service.ts`, `order.schema.ts`, `notification-draft.builder.ts`, các file seed trong `src/database/seeds/` và cập nhật `test/unit/modules/shop/shop.service.spec.ts`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Kiểm tra trực tiếp trên môi trường local (`localhost:5000` / `localhost:5001`), rà soát lại dữ liệu mẫu trong PostgreSQL và R2, xác nhận lại kiểm thử đơn vị và đóng gói PR.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (oxlint, prettier, TypeScript, Nest build); các test suite bị ảnh hưởng pass 11/11 suites (80/80 tests).
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #151, branch `feat/marketplace-search-notifications-and-seeds`.

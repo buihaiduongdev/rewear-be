@@ -248,6 +248,45 @@ export async function runInitialDataSeed(manager: EntityManager) {
     { weightGrams: 4_200, lengthCm: 42, widthCm: 32, heightCm: 18 },
   ];
 
+  const seedConditions = [
+    ProductCondition.GOOD,
+    ProductCondition.EXCELLENT,
+    ProductCondition.PRISTINE,
+    ProductCondition.FAIR,
+  ];
+  const clothingSizes = ['S', 'M', 'L', 'XL'];
+  const footwearSizes = ['EU 38', 'EU 39', 'EU 40', 'EU 41', 'EU 42'];
+
+  const titlePrefixes = [
+    '',
+    'Vintage',
+    'Pre-loved',
+    'Relaxed',
+    'Everyday',
+    'Minimal',
+    'Refined',
+    'Soft',
+    'Curated',
+  ];
+
+  const varySeedTitle = (baseTitle: string, step: number) => {
+    const prefix = titlePrefixes[step % titlePrefixes.length];
+    if (!prefix || baseTitle.toLowerCase().startsWith(prefix.toLowerCase())) {
+      return baseTitle;
+    }
+    return `${prefix} ${baseTitle.charAt(0).toLowerCase()}${baseTitle.slice(1)}`;
+  };
+
+  const varySeedSize = (baseSize: string, slug: string, step: number) => {
+    if (baseSize === 'One size') return baseSize;
+    if (slug === 'footwear') {
+      const start = Math.max(0, footwearSizes.indexOf(baseSize));
+      return footwearSizes[(start + step) % footwearSizes.length];
+    }
+    const start = Math.max(0, clothingSizes.indexOf(baseSize));
+    return clothingSizes[(start + step) % clothingSizes.length];
+  };
+
   for (let index = 0; index < 36; index++) {
     const categoryIndex = index % categories.length;
     const category = categories[categoryIndex];
@@ -258,21 +297,28 @@ export async function runInitialDataSeed(manager: EntityManager) {
         (p) => p.categorySlug === baseItem.slug,
       ).map((p) => ({ ...p, isDemoSet: true })),
     ];
-    const item =
-      categoryVariants[
-        Math.floor(index / categories.length) % categoryVariants.length
-      ];
-    const shopIndex = Math.floor(index / categories.length) % shops.length;
+    const variantStep = Math.floor(index / categories.length);
+    const item = categoryVariants[variantStep % categoryVariants.length];
+    const shopIndex = variantStep % shops.length;
     const status = index < 30 ? ProductStatus.ACTIVE : states[index - 30];
     const product = await productFactory.create({
       categoryId: category.id,
       shopId: shops[shopIndex].id,
-      title: status === ProductStatus.DRAFT ? null : item.title,
+      title:
+        status === ProductStatus.DRAFT
+          ? null
+          : varySeedTitle(item.title, variantStep),
       description: status === ProductStatus.DRAFT ? null : item.description,
-      condition: status === ProductStatus.DRAFT ? null : ProductCondition.GOOD,
+      condition:
+        status === ProductStatus.DRAFT
+          ? null
+          : seedConditions[index % seedConditions.length],
       color: status === ProductStatus.DRAFT ? null : item.color,
-      size: status === ProductStatus.DRAFT ? null : item.size,
-      brand: null,
+      size:
+        status === ProductStatus.DRAFT
+          ? null
+          : varySeedSize(item.size, baseItem.slug, variantStep),
+      brand: status === ProductStatus.DRAFT ? null : (item.brand ?? null),
       measurements: status === ProductStatus.DRAFT ? {} : item.measurements,
       repairs:
         status !== ProductStatus.DRAFT && index === 3
@@ -751,7 +797,7 @@ export async function seedBuyerOrders(
       description: item.description,
       color: item.color,
       size: item.size,
-      brand: null,
+      brand: item.brand ?? null,
       measurements: item.measurements,
       status: delivered ? ProductStatus.SOLD : ProductStatus.HELD,
       heldUntil: null,
@@ -947,7 +993,7 @@ export async function seedBuyerOrders(
       description: item.description,
       color: item.color,
       size: item.size,
-      brand: null,
+      brand: item.brand ?? null,
       measurements: item.measurements,
       status: isCancelled ? ProductStatus.ACTIVE : ProductStatus.SOLD,
       heldUntil: null,
@@ -1200,6 +1246,10 @@ async function seedShopRatings(
   },
 ) {
   const productFactory = new ProductFactory(manager.getRepository(Product));
+  const mediaFactory = new MediaFactory(manager.getRepository(Media));
+  const linkFactory = new ProductMediaFactory(
+    manager.getRepository(ProductMedia),
+  );
   const checkoutFactory = new CheckoutFactory(manager.getRepository(Checkout));
   const checkoutOrderFactory = new CheckoutOrderFactory(
     manager.getRepository(CheckoutOrder),
@@ -1218,18 +1268,74 @@ async function seedShopRatings(
       const seedCat = SEED_CATEGORIES[catIndex];
       const subtotal = 220000;
       const shippingFee = 25000;
+      const reviewConditions = [
+        ProductCondition.GOOD,
+        ProductCondition.EXCELLENT,
+        ProductCondition.PRISTINE,
+        ProductCondition.FAIR,
+      ];
+      const reviewClothingSizes = ['S', 'M', 'L', 'XL'];
+      const reviewFootwearSizes = ['EU 38', 'EU 39', 'EU 40', 'EU 41', 'EU 42'];
+      const reviewSize =
+        seedCat.size === 'One size'
+          ? seedCat.size
+          : seedCat.slug === 'footwear'
+            ? reviewFootwearSizes[
+                (Math.max(0, reviewFootwearSizes.indexOf(seedCat.size)) +
+                  reviewIndex) %
+                  reviewFootwearSizes.length
+              ]
+            : reviewClothingSizes[
+                (Math.max(0, reviewClothingSizes.indexOf(seedCat.size)) +
+                  reviewIndex) %
+                  reviewClothingSizes.length
+              ];
+      const reviewPrefixes = [
+        'Vintage',
+        'Pre-loved',
+        'Relaxed',
+        'Everyday',
+        'Minimal',
+        'Refined',
+      ];
+      const reviewPrefix =
+        reviewPrefixes[(shopIndex + reviewIndex) % reviewPrefixes.length];
+      const reviewTitle = seedCat.title
+        .toLowerCase()
+        .startsWith(reviewPrefix.toLowerCase())
+        ? seedCat.title
+        : `${reviewPrefix} ${seedCat.title.charAt(0).toLowerCase()}${seedCat.title.slice(1)}`;
       const product = await productFactory.create({
         categoryId: category.id,
         shopId: shop.id,
-        title: seedCat.title,
+        title: reviewTitle,
         description: seedCat.description,
         color: seedCat.color,
-        size: seedCat.size,
-        brand: null,
+        size: reviewSize,
+        brand: seedCat.brand ?? null,
         measurements: seedCat.measurements,
         status: ProductStatus.SOLD,
-        condition: ProductCondition.GOOD,
+        condition:
+          reviewConditions[(shopIndex + reviewIndex) % reviewConditions.length],
         price: subtotal,
+      });
+      const storageKey = `seed/products/${seedCat.photo}-${catIndex}.jpg`;
+      const existingMedia = await manager
+        .getRepository(Media)
+        .findOneBy({ storageKey });
+      const media =
+        existingMedia ??
+        (await mediaFactory.create({
+          uploadedById: users[shopIndex + 2]?.id ?? users[0].id,
+          storageKey,
+          sizeBytes: seedCat.sizeBytes,
+        }));
+      await linkFactory.create({
+        mediaId: media.id,
+        productId: product.id,
+        role: MediaRole.COVER,
+        angle: 'FRONT',
+        sortOrder: 0,
       });
       const addressSnap = {
         recipientName: address.recipientName,

@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 
 import { paginate, type Paginated, type PaginateQuery } from 'nestjs-paginate';
 import {
+  Brackets,
   DataSource,
   type FindOptionsWhere,
   In,
@@ -75,7 +76,31 @@ export class ProductService {
         });
     }
 
-    const result = await paginate(query, builder, PRODUCT_PAGINATION_CONFIG);
+    const searchTerm = query.search?.trim();
+    const paginateQuery = searchTerm ? { ...query, search: undefined } : query;
+    if (searchTerm) {
+      builder.andWhere(
+        new Brackets((qb) => {
+          qb.where('product.title ILIKE :search', { search: `%${searchTerm}%` })
+            .orWhere('product.brand ILIKE :search', {
+              search: `%${searchTerm}%`,
+            })
+            .orWhere('product.color ILIKE :search', {
+              search: `%${searchTerm}%`,
+            })
+            .orWhere('category.name ILIKE :search', {
+              search: `%${searchTerm}%`,
+            })
+            .orWhere('shop.name ILIKE :search', { search: `%${searchTerm}%` });
+        }),
+      );
+    }
+
+    const result = await paginate(
+      paginateQuery,
+      builder,
+      PRODUCT_PAGINATION_CONFIG,
+    );
     return {
       ...result,
       data: result.data.map((product) =>

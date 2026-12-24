@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
+import { StorageModule } from '@/infrastructure/storage/storage.module';
 import { ShopLedgerEntry } from '@/modules/shop-finance/entities/shop-ledger.entity';
 import { ShopSettlement } from '@/modules/shop-finance/entities/shop-settlement.entity';
 import { WalletModule } from '@/modules/wallet/wallet.module';
@@ -16,6 +17,7 @@ import { OrderWorker } from './order.worker';
 
 @Module({
   imports: [
+    StorageModule,
     WalletModule,
     TypeOrmModule.forFeature([
       Order,

@@ -100,6 +100,7 @@ export const orderSchema = z.object({
   cancelState: z.enum(ORDER_CANCEL_STATE).nullable(),
   shopId: z.uuid(),
   shopName: z.string(),
+  shopLogoUrl: z.string().nullable().optional(),
   status: z.enum(ORDER_STATUS),
   subtotal: z.number().int(),
   shippingFee: z.number().int(),

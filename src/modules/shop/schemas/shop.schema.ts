@@ -21,6 +21,8 @@ export const shopSchema = z.object({
 
 export const shopListItemSchema = shopSchema.extend({
   disputeCount: z.number().int().nonnegative().optional(),
+  ratingAverage: z.number().min(0).max(5).nullable().optional(),
+  reviewCount: z.number().int().nonnegative().optional(),
 });
 
 export const shopListSchema = paginatedSchema(shopListItemSchema);

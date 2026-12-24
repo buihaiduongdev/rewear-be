@@ -3,10 +3,12 @@ import {
   ForbiddenException,
   Injectable,
   Logger,
+  Optional,
 } from '@nestjs/common';
 
 import { DataSource, EntityManager, ILike, In, MoreThanOrEqual } from 'typeorm';
 
+import { StorageService } from '@/infrastructure/storage/storage.service';
 import { Category } from '@/modules/category/entities';
 import { CoinService } from '@/modules/coins/coin.service';
 import { OutboxService } from '@/modules/event/outbox.service';
@@ -69,6 +71,7 @@ export class OrderService {
     private readonly walletService: WalletService,
     private readonly outboxService: OutboxService,
     private readonly coinService: CoinService,
+    @Optional() private readonly storageService?: StorageService,
   ) {}
 
   buyerList(buyerId: string, input: OrderListInput) {
@@ -246,7 +249,8 @@ export class OrderService {
     });
     if (orders.length === 0) return [];
     const orderIds = orders.map((order) => order.id);
-    const [shipments, events] = await Promise.all([
+    const shopIds = [...new Set(orders.map((o) => o.shopId))];
+    const [shipments, events, shops] = await Promise.all([
       manager.find(Shipment, {
         where: { orderId: In(orderIds) },
         select: { orderId: true, orderCode: true, deliveryEvidence: true },
@@ -258,8 +262,22 @@ export class OrderService {
         },
         order: { createdAt: 'ASC', id: 'ASC' },
       }),
+      shopIds.length
+        ? manager.find(Shop, {
+            where: { id: In(shopIds) },
+            relations: { logoMedia: true },
+          })
+        : Promise.resolve([]),
     ]);
     const shipmentByOrderId = new Map(shipments.map((s) => [s.orderId, s]));
+    const shopLogoById = new Map(
+      shops.map((shop) => [
+        shop.id,
+        this.storageService && shop.logoMedia && !shop.logoMedia.retiredAt
+          ? this.storageService.getPublicUrl(shop.logoMedia.storageKey)
+          : null,
+      ]),
+    );
     const eventsByOrderId = new Map<string, OrderEvent[]>();
     for (const event of events) {
       const list = eventsByOrderId.get(event.orderId);
@@ -271,6 +289,7 @@ export class OrderService {
       return toOrderResponse(order, eventsByOrderId.get(order.id) ?? [], {
         trackingCode: shipment?.orderCode ?? null,
         deliveryEvidence: shipment?.deliveryEvidence ?? null,
+        shopLogoUrl: shopLogoById.get(order.shopId) ?? null,
       });
     });
   }

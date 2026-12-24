@@ -40,6 +40,7 @@ describe('ShopService', () => {
       | 'findOneOrFail'
       | 'findOneBy'
       | 'findOneByOrFail'
+      | 'countBy'
       | 'save'
       | 'merge'
     >
@@ -49,6 +50,7 @@ describe('ShopService', () => {
     findOneOrFail: jest.fn(),
     findOneBy: jest.fn(),
     findOneByOrFail: jest.fn(),
+    countBy: jest.fn(),
     save: jest.fn(),
     merge: jest.fn(),
   };
@@ -145,33 +147,26 @@ describe('ShopService', () => {
     );
   });
 
-  it('lists only active shops in newest-first order', async () => {
-    const qb = {
-      leftJoinAndSelect: jest.fn().mockReturnThis(),
-      where: jest.fn().mockReturnThis(),
-      andWhere: jest.fn().mockReturnThis(),
-      orderBy: jest.fn().mockReturnThis(),
-      addOrderBy: jest.fn().mockReturnThis(),
-      take: jest.fn().mockReturnThis(),
-      skip: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockReturnThis(),
-      offset: jest.fn().mockReturnThis(),
-      getManyAndCount: jest.fn().mockResolvedValue([[shop], 1]),
-      clone: jest.fn().mockReturnThis(),
-      connection: { options: { type: 'postgres' } },
-      expressionMap: {
-        mainAlias: { name: 'shop', metadata: { columns: [] } },
-        aliases: [{ name: 'shop', metadata: { columns: [] } }],
-      },
-    };
+  it('lists only active shops ranked by Bayesian rating when no sortBy is provided', async () => {
     Object.assign(shopRepository, {
-      createQueryBuilder: jest.fn().mockReturnValue(qb),
+      countBy: jest.fn().mockResolvedValue(1),
+      find: jest.fn().mockResolvedValue([shop]),
+      manager: {
+        ...entityManager,
+        query: jest
+          .fn()
+          .mockResolvedValue([
+            { id: shop.id, ratingAverage: '4.75', reviewCount: 4 },
+          ]),
+      },
     });
 
     const result = await service.findAll({ path: '/api/shops' });
-    expect(result.data).toEqual([{ ...shop, logoUrl: null }]);
+    expect(result.data).toEqual([
+      { ...shop, logoUrl: null, ratingAverage: 4.75, reviewCount: 4 },
+    ]);
     expect(result.meta.totalItems).toBe(1);
-    expect(qb.where).toHaveBeenCalledWith('shop.status = :status', {
+    expect(shopRepository.countBy).toHaveBeenCalledWith({
       status: ShopStatus.ACTIVE,
     });
   });
