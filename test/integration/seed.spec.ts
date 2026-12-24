@@ -132,7 +132,7 @@ describe('Seed data (PostgreSQL)', () => {
     expect(await db.getRepository(UserAddress).count()).toBe(12);
     expect(await db.getRepository(PickupLocation).count()).toBe(3);
     expect(await db.getRepository(CartItem).count()).toBe(5);
-    expect(await db.getRepository(ProductMedia).count()).toBe(132);
+    expect(await db.getRepository(ProductMedia).count()).toBe(144);
     const admin = await db.getRepository(User).findOneOrFail({
       where: { id: seed.users[0].id },
       select: { id: true, password: true },
