@@ -4,7 +4,10 @@ import { SkipThrottle } from '@nestjs/throttler';
 
 import { DataSource } from 'typeorm';
 
+import { PublicAccess } from './modules/authorization/decorators/public-access.decorator';
+
 @ApiTags('Health')
+@PublicAccess()
 @SkipThrottle()
 @Controller('health')
 export class HealthController {
