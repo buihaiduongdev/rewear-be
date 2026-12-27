@@ -8,7 +8,7 @@
   1. **Bùi Hải Dương** — MSSV: `23110197` — Nhóm trưởng, phụ trách `FEAT-01` → `FEAT-05`, UI/UX Design System, UML, SRS/SDD và đảm bảo chất lượng (`DOC-01`, `DOC-02`, `DOC-04`, `DOC-05`)
   2. **Bùi Thành Tâm** — MSSV: `23110310` — Thành viên, phụ trách `FEAT-06` → `FEAT-10`, khảo sát người dùng, kiểm thử tích hợp/E2E nghiệp vụ và UAT (`DOC-03`, `DOC-06`)
 - **Chuẩn tham chiếu:** IEEE Std 830-1998 (SRS) & IEEE Std 1016-2009 (SDD)
-- **Sơ đồ thiết kế đính kèm:** [Bộ 37 sơ đồ UML/ERD (PlantUML & SVG)](../diagrams/README.md)
+- **Sơ đồ thiết kế đính kèm:** [Bộ 39 sơ đồ UML/ERD (PlantUML & SVG)](../diagrams/README.md)
 
 ---
 
@@ -125,3 +125,44 @@ Cơ sở dữ liệu PostgreSQL hiện tại gồm **50 bảng thực thể** á
 | **FEAT-08** | FR-15 | Hình 2.4, 3.13, 4.12, 4.16 | `TC-20` → `TC-22` | Bùi Thành Tâm |
 | **FEAT-09** | FR-16 | Hình 3.4, 3.9, 3.12, 3.16, 4.4, 4.11 | `TC-24` → `TC-28` | Bùi Thành Tâm |
 | **FEAT-10** | FR-17 | Hình 3.17, 4.1, 4.4, 4.5, 4.12 | `TC-17`, `TC-19`, `TC-29` → `TC-32` | Bùi Thành Tâm |
+
+---
+
+### 7. User Stories & Acceptance Criteria (Các luồng cốt lõi)
+
+Đặc tả dạng `User Story` kèm tiêu chí nghiệm thu (`Given / When / Then`) để nối trực tiếp từ yêu cầu chức năng (`FR`) sang ca kiểm thử (`TC`).
+
+- **US-01 (`FEAT-02` — `FR-01..FR-04` | Tài khoản & Shop RBAC):** Là Chủ shop, tôi muốn phân quyền nhân viên theo từng vai trò để họ xử lý đơn và sản phẩm mà không xem được số dư tài chính.
+  - **Given** nhân viên không có quyền `shop.owner`; **When** truy cập màn hình tài chính/rút tiền; **Then** hệ thống trả `403 Forbidden` và giao diện hiển thị trạng thái không có quyền.
+  - **Given** chủ shop tạo vai trò tùy chỉnh với nhiều quyền; **When** gán cho nhân viên; **Then** quyền hiệu lực là phép hợp `Set(permissions)` của các vai trò đang giữ.
+
+- **US-02 (`FEAT-03` — `FR-05..FR-07` | Sản phẩm & Gemini AI):** Là Người bán, tôi muốn nhờ AI gợi ý mô tả sản phẩm và đảm bảo tin sửa đổi được kiểm duyệt lại trước khi hiển thị công khai.
+  - **Given** người bán nhập đầy đủ thông tin sản phẩm; **When** yêu cầu gợi ý mô tả bằng Gemini AI; **Then** hệ thống trả về văn bản gợi ý có thể chỉnh sửa trước khi lưu.
+  - **Given** sản phẩm đang `ACTIVE`; **When** người bán sửa nội dung/giá nhạy cảm; **Then** sản phẩm tự động ẩn chờ Admin duyệt lại.
+
+- **US-03 (`FEAT-04` — `FR-08, FR-09` | Giỏ hàng & Tạm giữ 10 phút):** Là Người mua, tôi muốn hệ thống tạm giữ món đồ đơn chiếc trong 10 phút khi thanh toán để tránh bị người khác mua mất.
+  - **Given** món đồ đang `ACTIVE` và chưa bị giữ; **When** hai người mua cùng tạo phiên checkout; **Then** chỉ một người giữ được hàng (`heldUntil = now + 10m`), người còn lại nhận `409 Conflict`.
+  - **Given** phiên giữ hàng đã quá hạn và chưa thanh toán; **When** tiến trình nền (`@Interval(5_000)`) quét qua; **Then** món đồ tự động quay về `ACTIVE`.
+
+- **US-04 (`FEAT-05` — `FR-10` | Đóng gói & Báo cước GHN):** Là Người mua, tôi muốn thấy phí vận chuyển theo từng shop trước khi thanh toán.
+  - **Given** checkout gồm sản phẩm từ nhiều shop có kho lấy hàng riêng; **When** người mua chọn địa chỉ giao hàng; **Then** hệ thống tính riêng cước vận chuyển GHN cho từng kiện hàng theo quy chuẩn đóng gói.
+
+- **US-05 (`FEAT-06` — `FR-11, FR-12` | Thanh toán PayOS & Hoàn tiền muộn):** Là Người mua, tôi muốn thanh toán VietQR an toàn và được hoàn vào ví nếu giao dịch đến muộn.
+  - **Given** webhook PayOS hợp lệ (đúng chữ ký HMAC-SHA256) và phiên giữ hàng còn hiệu lực; **When** hệ thống xử lý webhook; **Then** đơn chuyển sang `pending` và đảm bảo idempotent nếu webhook gửi lại.
+  - **Given** tiền về sau khi phiên giữ hàng đã hết hạn và món đồ đã bán; **When** hệ thống đối soát; **Then** tiền được tự động hoàn vào ví nội bộ của người mua.
+
+- **US-06 (`FEAT-07` — `FR-13, FR-14` | COD & Đối soát vận chuyển):** Là Người bán và Admin, tôi muốn kiểm soát đơn COD và đối soát tiền thu hộ theo từng đợt để tránh thất thoát.
+  - **Given** người mua đã có tối đa 5 đơn COD đang hoạt động; **When** đặt thêm đơn COD mới; **Then** hệ thống từ chối để hạn chế lạm dụng.
+  - **Given** tiền thu hộ COD về từng đợt; **When** Admin ghi nhận biên nhận đối soát; **Then** hệ thống chặn nhập vượt số tiền phải thu hoặc trùng mã tham chiếu.
+
+- **US-07 (`FEAT-08` — `FR-15` | State Machine & Ký quỹ Escrow 72h):** Là Người mua, tôi muốn tiền được tạm giữ 72 giờ sau khi giao để kiểm tra sản phẩm trước khi giải ngân cho shop.
+  - **Given** đơn hàng chuyển sang `delivered`; **When** chưa hết 72 giờ và chưa xác nhận nhận hàng; **Then** tiền bán chưa được giải ngân sang số dư khả dụng của shop.
+  - **Given** đơn đã qua 72 giờ không có khiếu nại (hoặc người mua xác nhận sớm); **When** đối soát chạy; **Then** đơn chuyển sang `completed` và giải ngân cho shop.
+
+- **US-08 (`FEAT-09` — `FR-16` | Khiếu nại, Trả hàng & Phân xử):** Là Người mua, tôi muốn mở khiếu nại trong hạn 72 giờ khi hàng không đúng mô tả để được hoàn tiền hoặc trả hàng.
+  - **Given** đơn ở trạng thái `delivered` trong hạn 72 giờ; **When** người mua mở khiếu nại kèm ảnh bằng chứng; **Then** đơn chuyển sang `dispute` và tạm dừng giải ngân.
+  - **Given** khiếu nại đã có quyết định trả hàng (`returns`); **When** kiểm nhận hoàn hàng hoàn tất; **Then** đơn chuyển sang `cancelled` và tiền được hoàn về ví người mua (hoặc hoàn trả theo quyết định).
+
+- **US-09 (`FEAT-10` — `FR-17` | Ví hoàn tiền, Xu thưởng & Tương tác):** Là Người mua, tôi muốn dùng tiền hoàn từ ví nội bộ và xu thưởng để mua đơn tiếp theo cũng như trao đổi trực tiếp với shop.
+  - **Given** tài khoản có số dư ví hoàn tiền hoặc xu thưởng; **When** checkout đơn tiếp theo; **Then** ví hỗ trợ thanh toán đơn hàng và xu thưởng khấu trừ tối đa 10% giá trị tiền hàng.
+  - **Given** người mua gửi tin nhắn từ trang sản phẩm hoặc đơn hàng; **When** tin nhắn được gửi; **Then** cả người mua và shop đều thấy liên kết sản phẩm/đơn hàng tương ứng và nhận thông báo thời gian thực.

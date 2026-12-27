@@ -23,7 +23,7 @@ Nhằm tránh việc đặt ra các yêu cầu phần mềm dựa trên giả đ
 4. **Bài toán quản trị cửa hàng (Shop RBAC):** Nhu cầu phân quyền tác vụ giữa chủ shop và nhân viên (đăng bài, xử lý đơn, phản hồi tin nhắn) mà không làm lộ dữ liệu tài chính nhạy cảm.
 
 ### 1.2. Đối tượng và Phương pháp thu thập
-- **Khảo sát trực tuyến qua bảng hỏi cấu trúc (Google Forms):** Triển khai trong thời gian 18/09/2026 – 05/10/2026 tại khu vực TP.HCM. Thu về **38 phiếu phản hồi hợp lệ** (vượt ngưỡng yêu cầu tối thiểu $\ge 30$ phiếu của Rubric).
+- **Khảo sát trực tuyến qua bảng hỏi cấu trúc (Google Forms):** Triển khai trong thời gian 18/09/2026 – 05/10/2026 tại khu vực TP.HCM. Thu về **38 phiếu phản hồi hợp lệ** (vượt ngưỡng yêu cầu tối thiểu $\ge 30$ phiếu của Rubric) — dữ liệu gốc ẩn danh: [survey_responses.csv](./survey_responses.csv).
 - **Phỏng vấn bán cấu trúc (Semi-structured Interview) trực tiếp:** Thực hiện với **3 bên liên quan đại diện (Stakeholders)** thuộc 3 nhóm tác nhân chính của hệ thống.
 
 ---
@@ -109,7 +109,7 @@ Nhằm tránh việc đặt ra các yêu cầu phần mềm dựa trên giả đ
 * **Số liệu:**
   * **84.2%** người mua ngần ngại thanh toán online trước vì sợ sản phẩm nhận được bị lỗi kín, ố bẩn hoặc rách đường may không đúng như ảnh đăng.
   * **89.5%** (34/38 người) khẳng định sẽ sẵn sàng thanh toán trực tuyến qua ví/ngân hàng nếu nền tảng có **cơ chế giữ tiền 72 giờ (Escrow)** và chỉ giải ngân sau khi họ xác nhận đơn hàng không có tranh chấp.
-* **Ý nghĩa kỹ thuật:** Hệ thống không thể để tiền chảy trực tiếp từ người mua sang tài khoản người bán. Cần xây dựng **State Machine 9 trạng thái cho Đơn hàng**, trong đó trạng thái `DELIVERED` kích hoạt bộ đếm thời gian 72 giờ tại cơ sở dữ liệu sàn trước khi chuyển sang `SETTLED`.
+* **Ý nghĩa kỹ thuật:** Hệ thống không thể để tiền chảy trực tiếp từ người mua sang tài khoản người bán. Cần xây dựng **State Machine 8 trạng thái cho Đơn hàng**, trong đó trạng thái `DELIVERED` kích hoạt bộ đếm thời gian 72 giờ tại cơ sở dữ liệu sàn trước khi chuyển sang `SETTLED`.
 
 #### Phát hiện 3: Sai lệch cước phí và khó khăn trong đóng gói đa cửa hàng
 * **Số liệu:** **68.4%** người bán cá nhân gặp khó khăn trong việc ước lượng kích thước gói hàng và tính phí vận chuyển liên tỉnh; **62.5%** từng phải tự bù tiền ship do chênh lệch khối lượng quy đổi tại bưu cục.
@@ -225,7 +225,7 @@ Kết quả khảo sát thực tiễn 38 mẫu và phỏng vấn 3 bên liên qu
 | Kết quả khảo sát thực tiễn | Yêu cầu Kỹ thuật / Nghiệp vụ tương ứng | Phân hệ kỹ thuật trong `LIST_TASK.MD` |
 |---|---|---|
 | 76.3% người dùng gặp lỗi mua trùng hàng lẻ | Thuật toán khóa giữ tồn kho tạm thời (Atomic Hold 10 phút với TTL) | **FEAT-04** (Giỏ hàng & Giữ hàng) |
-| 89.5% người dùng yêu cầu cơ chế tạm giữ tiền an toàn | Ký quỹ Escrow 72 giờ, State Machine 9 trạng thái đơn hàng | **FEAT-08 & FEAT-09** (Đơn hàng, Escrow, Khiếu nại) |
+| 89.5% người dùng yêu cầu cơ chế tạm giữ tiền an toàn | Ký quỹ Escrow 72 giờ, State Machine 8 trạng thái đơn hàng | **FEAT-08 & FEAT-09** (Đơn hàng, Escrow, Khiếu nại) |
 | 68.4% người bán gặp rắc rối khi tính cước và giao hàng | Chuẩn hóa thông số gói hàng trang phục, kết nối API GHN Sandbox | **FEAT-05 & FEAT-07** (Đóng gói, Vận chuyển, COD) |
 | 63.2% người bán ngại viết mô tả sản phẩm đơn chiếc | Trợ lý Google Gemini AI tự động sinh mô tả từ bảng số đo form | **FEAT-03** (Sản phẩm & Gemini AI) |
 | Shop ký gửi cần phân quyền nhân viên nhưng bảo vệ ví tiền | Kiến trúc Shop RBAC 3 cấp (Owner duy nhất, Manager, Staff) | **FEAT-02** (Tài khoản & Shop RBAC) |

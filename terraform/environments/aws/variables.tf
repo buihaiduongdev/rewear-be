@@ -27,3 +27,9 @@ variable "github_repo" {
   type        = string
   default     = "buihaiduongdev/rewear-be"
 }
+
+variable "ssh_allowed_cidr" {
+  description = "CIDR block allowed for SSH (port 22). Restrict to your admin IP (e.g. 1.2.3.4/32) in production; GitHub Actions deploys via AWS SSM."
+  type        = string
+  default     = "0.0.0.0/0"
+}

@@ -6,6 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggingMiddleware, RequestIdMiddleware } from './common/middlewares';
 import { createRequestValidationPipe } from './common/validation';
 import { DatabaseModule } from './database';
+import { HealthController } from './health.controller';
 import { QueueModule } from './infrastructure/queue/queue.module';
 import { AdministrativeDivisionModule } from './modules/administrative-division';
 import { AuthModule } from './modules/auth';
@@ -74,6 +75,7 @@ import { WishlistModule } from './modules/wishlist';
       }),
     }),
   ],
+  controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useFactory: createRequestValidationPipe },
     {

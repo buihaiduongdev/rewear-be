@@ -2069,3 +2069,16 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (oxlint, prettier, TypeScript, Nest build); các test suite bị ảnh hưởng pass 11/11 suites (80/80 tests).
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #151, branch `feat/marketplace-search-notifications-and-seeds`.
+
+
+### 2026-12-27 — Bổ sung healthcheck, quét bảo mật CI, chỉnh interval giữ hàng, hoàn thiện hồ sơ nộp và báo cáo chất lượng
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Khắc phục các góp ý trong phiếu nhận xét trước bảo vệ gồm giám sát sức khỏe dịch vụ, quét bảo mật/phụ thuộc trên CI, đồng bộ chu kỳ quét giữ hàng theo cam kết KPI-01, dọn enum thừa, đồng bộ sơ đồ vòng đời đơn hàng và bổ sung đầy đủ minh chứng gốc vào hồ sơ nộp.
+- **Prompt chính:** Rà soát từng mục trong phiếu nhận xét, bổ sung endpoint kiểm tra sức khỏe và healthcheck cho container backend, thêm job quét secret và lỗ hổng phụ thuộc vào CI, tham số hóa CIDR SSH trong Terraform, chỉnh chu kỳ quét giữ hàng về 5 giây, gỡ enum `MOMO` thừa, đồng bộ `order-lifecycle.puml` với XState 8 trạng thái, chạy lại `k6` local đầy đủ, chạy `jscpd` đo mã trùng lặp, cập nhật tài liệu nộp và mở PR.
+- **Đầu ra AI được sử dụng:** Tạo `src/health.controller.ts`, cập nhật `src/app.module.ts`, `docker-compose.prod.yml`, `.github/workflows/ci.yml`, `terraform/environments/aws/`, `checkout.service.ts`, `payment.schema.ts`, `order-lifecycle.puml`, `AI_LOG.MD`, `SURVEY_EVIDENCE.MD`, `SRS_SDD.MD`, `LIST_TASK.MD`, `TEST_PLAN_AND_CASES.MD`, `REFERENCES.MD`, `PERFORMANCE_REPORT.MD`, `k6-local.txt`, `PLAGIARISM_REPORT.PDF`, bổ sung `uat_sus_responses.csv`, `survey_responses.csv`, `fe_coverage_report.json`, `duplication_report.json` và `docs/submission_docs/README.md`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Khởi động backend local để chạy lại `k6`, chỉnh và kiểm tra trực tiếp báo cáo trên Google Docs (căn bảng quốc hiệu, gắn hyperlink dữ liệu gốc, cập nhật mục lục) và rà soát toàn bộ thay đổi trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (oxlint, prettier, TypeScript, Nest build); payment unit tests pass 3/3 suites (11/11 tests); `k6` local 100/100 requests 0% lỗi (P95 `30.16 ms`); `jscpd` ghi nhận `2.21%` BE và `1.17%` FE.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện và sửa nguyên nhân bảng quốc hiệu bị cắt chữ do `indentStart: -182.2 pt` và căn lại độ rộng cột vừa lề A4.
+- **Minh chứng:** Pending PR, branch `feat/health-ci-security-and-submission-fixes`.

@@ -19,13 +19,13 @@ state "Đang giao" as Shipping
 state "Đã giao" as Delivered
 state "Hoàn tất" as Completed
 state "Đang khiếu nại" as Dispute
-state "Chuyển hoàn chiều đi" as CarrierReturn
+state "Trả hàng" as Returns
 state "Đã hủy" as Cancelled
 [*] --> Pending : Đơn được tạo
 Pending -down-> Preparing : Shop xác nhận
 Pending -right-> Cancelled : Buyer hủy, shop từ chối\nhoặc quá hạn xác nhận
 Preparing -down-> Shipping : Bàn giao
-Preparing -right-> Cancelled : Chưa tạo vận đơn\nhoặc GHN xác nhận hủy
+Preparing -right-> Cancelled : Chưa tạo vận đơn,\nGHN xác nhận hủy hoặc quá hạn
 note right of Preparing
   Buyer gửi lý do hủy.
   Có vận đơn và chưa lấy hàng:
@@ -33,15 +33,15 @@ note right of Preparing
   đơn vẫn đang chuẩn bị trong lúc chờ hủy.
 end note
 Shipping -down-> Delivered : Ghi nhận giao thành công
-Shipping -right-> CarrierReturn : GHN chuyển hoàn
 note left of Shipping
   Đã lấy hàng: chặn yêu cầu
   hủy trước khi bàn giao.
 end note
-CarrierReturn -up-> Cancelled : COD đủ điều kiện
-Delivered -down-> Completed : Xác nhận nhận hàng\nhoặc đủ hạn
+Delivered -down-> Completed : Xác nhận nhận hàng\nhoặc đủ hạn 72 giờ
 Delivered -right-> Dispute : Khiếu nại còn hạn
-Completed -right-> Dispute : Khiếu nại còn hạn
-Dispute --> Delivered : Đóng mọi hồ sơ\n[trước đó đã giao]
-Dispute --> Completed : Đóng mọi hồ sơ\n[trước đó đã hoàn tất]
+Dispute -down-> Returns : Chấp nhận trả hàng
+Dispute --> Completed : Đóng hồ sơ\n[bác bỏ khiếu nại]
+Returns -up-> Cancelled : Kiểm nhận hoàn hàng
+Completed --> [*]
+Cancelled --> [*]
 @enduml

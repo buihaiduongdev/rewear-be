@@ -13,7 +13,7 @@ Kịch bản: 5 người dùng ảo (VUs) chạy liên tục trong 15 giây, g�
 | Môi trường | Số request | Tỷ lệ lỗi | Trung bình (`avg`) | P90 | **P95** | Kết luận `KPI-02` (`≤ 200 ms`) |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Staging AWS EC2** (`http://13.212.149.134`, `t4g.micro`) | 90 | **0.00%** | 94.26 ms | 131.04 ms | **143.98 ms** | **Đạt** |
-| **Local Production** (`http://127.0.0.1:5001`, `node dist/main`) | 100 | **0.00%** | 14.42 ms | 24.95 ms | **29.75 ms** | **Đạt** |
+| **Local Production** (`http://127.0.0.1:5001`, `node dist/main`) | 100 | **0.00%** | 16.15 ms | 29.28 ms | **30.16 ms** | **Đạt** |
 
 - **Kiểm thử giới hạn tải (Rate Limit — `NFR-04`):** Khi tăng tải lên 10 VUs không nghỉ lâu (694 requests/15s) trên Staging EC2, 99 lượt đầu (`~198` requests) trả `200 OK` với P95 `152.16 ms`; các request vượt ngưỡng đều bị `@nestjs/throttler` chặn `429 Too Many Requests` đúng thiết kế chống spam/DDoS.
 

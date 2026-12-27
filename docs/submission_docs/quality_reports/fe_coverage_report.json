@@ -1,0 +1,48 @@
+{
+  "generatedAt": "2026-12-27T13:15:27+07:00",
+  "command": "pnpm vitest run --coverage",
+  "suitesPassed": 45,
+  "suitesTotal": 45,
+  "testsPassed": 266,
+  "testsTotal": 266,
+  "excluded": [
+    "src/shared/api/generated/**",
+    "src/shared/api/query-generated/**",
+    "src/shared/api/zod-generated/**",
+    "src/shared/api/models/**",
+    "src/types/**",
+    "**/*.d.ts"
+  ],
+  "total": {
+    "lines": {
+      "total": 6145,
+      "covered": 3683,
+      "skipped": 0,
+      "pct": 59.93
+    },
+    "statements": {
+      "total": 6541,
+      "covered": 3866,
+      "skipped": 0,
+      "pct": 59.1
+    },
+    "functions": {
+      "total": 2247,
+      "covered": 1101,
+      "skipped": 0,
+      "pct": 48.99
+    },
+    "branches": {
+      "total": 6908,
+      "covered": 3725,
+      "skipped": 0,
+      "pct": 53.92
+    },
+    "branchesTrue": {
+      "total": 0,
+      "covered": 0,
+      "skipped": 0,
+      "pct": 100
+    }
+  }
+}
