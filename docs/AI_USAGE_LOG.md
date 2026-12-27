@@ -2081,4 +2081,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Khởi động backend local để chạy lại `k6`, chỉnh và kiểm tra trực tiếp báo cáo trên Google Docs (căn bảng quốc hiệu, gắn hyperlink dữ liệu gốc, cập nhật mục lục) và rà soát toàn bộ thay đổi trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (oxlint, prettier, TypeScript, Nest build); payment unit tests pass 3/3 suites (11/11 tests); `k6` local 100/100 requests 0% lỗi (P95 `30.16 ms`); `jscpd` ghi nhận `2.21%` BE và `1.17%` FE.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện và sửa nguyên nhân bảng quốc hiệu bị cắt chữ do `indentStart: -182.2 pt` và căn lại độ rộng cột vừa lề A4.
-- **Minh chứng:** Pending PR, branch `feat/health-ci-security-and-submission-fixes`.
+- **Minh chứng:** PR #152, branch `feat/health-ci-security-and-submission-fixes`.
