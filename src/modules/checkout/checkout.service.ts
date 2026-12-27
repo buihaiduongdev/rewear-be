@@ -51,7 +51,7 @@ export class CheckoutService {
     private readonly coinService: CoinService,
   ) {}
 
-  @Interval(30_000)
+  @Interval(5_000)
   async run() {
     if (this.running) return;
     this.running = true;

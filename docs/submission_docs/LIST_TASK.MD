@@ -38,7 +38,7 @@ Phạm vi công việc kỹ thuật được phân rã trực tiếp từ Bản 
 | Mã | Hạng mục Thiết kế / Quy trình / Minh chứng | Mô tả sản phẩm đầu ra | Người chính | Người hỗ trợ | Tỷ trọng | Trạng thái | Nguồn đối chiếu / Nộp |
 |---|---|---|---|---|---|---|---|
 | **DOC-01** | **Thiết kế Giao diện UI/UX & Prototype** | Xây dựng bộ Design System, Responsive Web (Desktop/Mobile), các trạng thái tương tác và Prototype hoàn chỉnh. | **Dương** | Tâm | 20% | Đã hoàn thành | Bản thiết kế `Re.wear-design` |
-| **DOC-02** | **Hệ thống Biểu đồ Thiết kế UML** | Hệ thống 38 biểu đồ PlantUML hoàn chỉnh: usecases, sequences, activities, state machines, domain/ERD và staging deployment. | **Tâm** | Dương | 20% | Đã hoàn thành | BE [#6](https://github.com/buihaiduongdev/rewear-be/pull/6), [#135](https://github.com/buihaiduongdev/rewear-be/pull/135), [#144](https://github.com/buihaiduongdev/rewear-be/pull/144) (`docs/diagrams/`) |
+| **DOC-02** | **Hệ thống Biểu đồ Thiết kế UML** | Hệ thống 39 biểu đồ PlantUML hoàn chỉnh: usecases, sequences, activities, state machines, domain/ERD và staging deployment. | **Tâm** | Dương | 20% | Đã hoàn thành | BE [#6](https://github.com/buihaiduongdev/rewear-be/pull/6), [#135](https://github.com/buihaiduongdev/rewear-be/pull/135), [#144](https://github.com/buihaiduongdev/rewear-be/pull/144) (`docs/diagrams/`) |
 | **DOC-03** | **Khảo sát người dùng & Phân tích thị trường** | Thiết kế form khảo sát, thu thập ≥ 30 mẫu (38 phản hồi), phân tích số liệu, lập 2 User Persona và bảng so sánh 3 đối thủ. | **Tâm** | Dương | 15% | Đã hoàn thành | `SURVEY_EVIDENCE.MD` |
 | **DOC-04** | **Đặc tả yêu cầu & Kiến trúc hệ thống (SRS/SDD)** | Soạn thảo tài liệu đặc tả SRS/SDD chuẩn IEEE, Từ điển dữ liệu, 5 yêu cầu phi chức năng định lượng, ma trận truy vết. | **Dương** | Tâm | 15% | Đã hoàn thành | BE [#137](https://github.com/buihaiduongdev/rewear-be/pull/137), [#146](https://github.com/buihaiduongdev/rewear-be/pull/146) (`SRS_SDD.MD`) |
 | **DOC-05** | **Kế hoạch kiểm thử & Đảm bảo chất lượng** | Bảng kế hoạch test 4 tầng ánh xạ Acceptance Criteria, Unit/Integration/E2E test cases, Báo cáo Linter 0 lỗi, Gitleaks 0 leak. | **Dương** | Tâm | 15% | Đã hoàn thành | BE [#146](https://github.com/buihaiduongdev/rewear-be/pull/146) (`TEST_PLAN_AND_CASES.MD`, `quality_reports/`) |
@@ -124,7 +124,7 @@ Phạm vi công việc kỹ thuật được phân rã trực tiếp từ Bản 
    - Xây dựng hệ thống Chat Buyer - Shop (gắn kèm thẻ sản phẩm/đơn hàng), Chuông thông báo in-app & Email, Đánh giá shop 1–5 sao, Wishlist/Follow và Nút Báo cáo vi phạm (Report).
 
 6. **Mô hình hóa UML, Khảo sát người dùng & Nghiệm thu UAT (DOC-02, DOC-03, DOC-06)**:
-   - Phụ trách xây dựng và cập nhật hệ thống 38 biểu đồ PlantUML hoàn chỉnh: Use Cases, Sequences, Activities, State Machines, Domain/ERD và Staging Deployment (`BE #6`, `#135`, `#144`).
+   - Phụ trách xây dựng và cập nhật hệ thống 39 biểu đồ PlantUML hoàn chỉnh: Use Cases, Sequences, Activities, State Machines, Domain/ERD và Staging Deployment (`BE #6`, `#135`, `#144`).
    - Thiết kế phiếu khảo sát Google Forms, thu thập ≥ 30 phản hồi (38 mẫu) người dùng thời trang secondhand, phân tích số liệu và hoàn thiện `SURVEY_EVIDENCE.MD`.
    - Tổ chức thực nghiệm người dùng UAT với ≥ 10 người dùng (14 phản hồi, SUS đạt 81.79/100), hoàn thiện hồ sơ kiểm soát AI (`AI_LOG.MD`, `AI_REVIEW.MD`) và báo cáo luận văn tốt nghiệp.
 

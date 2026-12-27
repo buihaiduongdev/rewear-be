@@ -52,7 +52,7 @@ export const paymentRefundHistorySchema = z.object({
     z.object({
       paymentId: z.uuid(),
       checkoutId: z.uuid(),
-      provider: z.enum(['PAYOS', 'MOMO']),
+      provider: z.enum(['PAYOS']),
       providerTransId: z.string().nullable(),
       amount: safeBalanceSchema.nullable(),
       state: z.enum(PAYMENT_REFUND_STATUS),

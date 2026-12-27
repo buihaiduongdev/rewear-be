@@ -1,0 +1,22 @@
+{
+  "generatedAt": "2026-12-27T13:43:00+07:00",
+  "tool": "jscpd",
+  "rewearBe": {
+    "scope": "src/ (excluding dist, migrations)",
+    "sources": 314,
+    "lines": 29922,
+    "clones": 57,
+    "duplicatedLines": 661,
+    "percentage": 2.2090769333600697,
+    "percentageTokens": 2.2627236465852727
+  },
+  "rewearFe": {
+    "scope": "src/ (excluding generated Orval API/models, .d.ts)",
+    "sources": 411,
+    "lines": 45259,
+    "clones": 35,
+    "duplicatedLines": 528,
+    "percentage": 1.1666187940520119,
+    "percentageTokens": 1.408009580176404
+  }
+}

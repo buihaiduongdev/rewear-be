@@ -2,7 +2,7 @@
 
 - **Đề tài:** Xây dựng Hệ thống Website bán quần áo đã qua sử dụng (**Re.wear**) — Mã đề tài: `358`
 - **Sinh viên thực hiện:** Bùi Hải Dương (`23110197`) & Bùi Thành Tâm (`23110310`)
-- **Phân loại ngôn ngữ:** `[VI]` Tài liệu tiếng Việt (**4** tài liệu) · `[EN]` Tài liệu ngoại ngữ — tiếng Anh (**23** tài liệu)
+- **Phân loại ngôn ngữ:** `[VI]` Tài liệu tiếng Việt (**4** tài liệu) · `[EN]` Tài liệu ngoại ngữ — tiếng Anh (**26** tài liệu)
 
 ---
 
@@ -38,3 +38,6 @@
 25. `[EN]` Vercel. “Server and Client Components,” *Next.js Learn – React Foundations*. https://nextjs.org/learn/react-foundations/server-and-client-components (truy cập 19/12/2026).
 26. `[EN]` Vinted. “How it works,” *Vinted*. https://www.vinted.com/how_it_works (truy cập 21/12/2026).
 27. `[EN]` Vinted. “Trust and Safety,” *Vinted*. https://www.vinted.com/safety (truy cập 21/12/2026).
+28. `[EN]` Brooke, J. (1996). “SUS: A ‘quick and dirty’ usability scale,” in *Usability Evaluation in Industry*, P. W. Jordan, B. Thomas, B. A. Weerdmeester, and I. L. McClelland (Eds.), Taylor & Francis, pp. 189–194.
+29. `[EN]` IEEE Computer Society. *IEEE Std 830-1998: IEEE Recommended Practice for Software Requirements Specifications*. IEEE, 1998.
+30. `[EN]` IEEE Computer Society. *IEEE Std 1016-2009: IEEE Standard for Information Technology—Systems Design—Software Design Descriptions*. IEEE, 2009.

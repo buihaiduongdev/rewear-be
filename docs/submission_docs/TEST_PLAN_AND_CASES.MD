@@ -149,13 +149,15 @@ Hệ thống áp dụng chiến lược kiểm thử đa tầng (Test Pyramid) k
 
 ## 6. KẾT QUẢ THỰC THI TỰ ĐỘNG & MINH CHỨNG CI/CD
 
-### 6.1. Tổng hợp kết quả kiểm thử tự động (tính đến 19/12/2026)
+### 6.1. Tổng hợp kết quả kiểm thử tự động (tính đến 27/12/2026)
 
 | Repository | Nhánh / Commit | Workflow CI | Linter & Typecheck | Kết quả bộ Test | Trạng thái CI |
 | --- | --- | --- | --- | --- | --- |
-| **`rewear-be`** | `main` (`855b7b3`) | `.github/workflows/ci.yml` (`verify`) | `oxlint` 0 lỗi, `prettier` pass, `tsc` 0 lỗi, `nest build` pass | **108** files (64 unit + 5 node + 27 integration + 12 e2e) — **580/580 tests PASS** | **SUCCESS** |
-| **`rewear-fe`** | `main` (`586a708`) | `.github/workflows/ci.yml` (`FE checks`) | `tsc --noEmit` 0 lỗi, `eslint` 0 lỗi | **45/45** Vitest suites (**270/270 tests PASS**) | **SUCCESS** |
+| **`rewear-be`** | `main` (`635a328`) | `.github/workflows/ci.yml` (`verify`) | `oxlint` 0 lỗi, `prettier` pass, `tsc` 0 lỗi, `nest build` pass | **103/103** Jest suites (**584/584 tests PASS** trên CI; coverage `coverage_report.json` chốt ở mốc `581/581`) | **SUCCESS** |
+| **`rewear-fe`** | `main` (`201c675`) | `.github/workflows/ci.yml` (`FE checks`) | `tsc --noEmit` 0 lỗi, `eslint` 0 lỗi | **45/45** Vitest suites (**266/266 tests PASS**) | **SUCCESS** |
 | **`rewear-fe` (Local E2E)** | `docs/cleanup-stale-notes` | Local (`cypress run --browser electron`) | `test:e2e:typecheck` 0 lỗi | **6/6** Cypress specs (**9/9 tests PASS** với BE seed local) | **PASS (Local)** |
+
+> *Ghi chú: 12 bộ kiểm thử E2E HTTP phía backend (Supertest) đã chạy tự động trên GitHub Actions CI. Riêng 6 kịch bản Cypress E2E phía frontend (9/9 ca đạt) được thực thi cục bộ với backend seed và trình duyệt Electron; nhóm chưa tích hợp Cypress vào CI nhằm tránh phải dựng đồng thời PostgreSQL, Redis, backend và frontend trên cùng runner gây chậm và thiếu ổn định.*
 
 ### 6.2. Đối chiếu tiến độ đạt 5 KPI cam kết (`COMMITMENT_STEP3.MD`)
 
@@ -165,7 +167,7 @@ Hệ thống áp dụng chiến lược kiểm thử đa tầng (Test Pyramid) k
 | **KPI-02** | Hiệu năng API (≤ 200ms P95) & FCP (≤ 1.5s) | **Đạt** (k6 Staging P95 `143.98ms` / Local `29.75ms`, 0% lỗi; Lighthouse FCP `1.4s` Staging / `1.1s` Local) | Đã lưu báo cáo, bảng điểm & log gốc tại `quality_reports/PERFORMANCE_REPORT.MD` |
 | **KPI-03** | Toàn vẹn thanh toán, Escrow 72h, hoàn tiền ví | **Đạt** (100% pass ở `payment`, `cod`, `order-settlement`, `dispute-refunds`) | Chạy lại 1 lượt demo công khai để chụp minh chứng |
 | **KPI-04** | 0 lỗi lint/typecheck, 0 lộ secret, 100% CI pass, coverage ≥ 70% | **Đạt** (`GitGuardian` + `CI` 100% xanh; `103/103` Jest suites (`581/581` tests) đạt **85.94%** Lines, **85.63%** Statements, **78.39%** Functions, **70.81%** Branches) | Đã xuất báo cáo thật tại `quality_reports/coverage_report.json` |
-| **KPI-05** | Thực nghiệm người dùng thật (≥ 10 người, SUS ≥ 80) | **Chưa thực hiện** | Thực hiện UAT và hoàn thiện `UAT_USABILITY_REPORT.MD` |
+| **KPI-05** | Thực nghiệm người dùng thật (≥ 10 người, SUS ≥ 80) | **Đạt** (14 người dùng ẩn danh + 3 walkthrough; hoàn thành tác vụ cốt lõi `97.6%`; SUS `81.79/100`; 2 vòng cải tiến đã merge) | Đã lưu báo cáo & dữ liệu gốc tại `UAT_USABILITY_REPORT.MD` và `uat_sus_responses.csv` |
 
 ---
 

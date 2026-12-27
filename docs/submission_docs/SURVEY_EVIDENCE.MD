@@ -23,22 +23,21 @@ Nhằm tránh việc đặt ra các yêu cầu phần mềm dựa trên giả đ
 4. **Bài toán quản trị cửa hàng (Shop RBAC):** Nhu cầu phân quyền tác vụ giữa chủ shop và nhân viên (đăng bài, xử lý đơn, phản hồi tin nhắn) mà không làm lộ dữ liệu tài chính nhạy cảm.
 
 ### 1.2. Đối tượng và Phương pháp thu thập
-- **Khảo sát trực tuyến qua bảng hỏi cấu trúc (Google Forms):** Triển khai trong thời gian 18/09/2026 – 05/10/2026 tại khu vực TP.HCM. Thu về **38 phiếu phản hồi hợp lệ** (vượt ngưỡng yêu cầu tối thiểu $\ge 30$ phiếu của Rubric).
+- **Khảo sát trực tuyến qua bảng hỏi cấu trúc (Google Forms):** Triển khai trong thời gian 18/09/2026 – 05/10/2026 tại khu vực TP.HCM. Thu về **38 phiếu phản hồi hợp lệ** (vượt ngưỡng yêu cầu tối thiểu $\ge 30$ phiếu của Rubric) — dữ liệu gốc ẩn danh: [survey_responses.csv](./survey_responses.csv).
 - **Phỏng vấn bán cấu trúc (Semi-structured Interview) trực tiếp:** Thực hiện với **3 bên liên quan đại diện (Stakeholders)** thuộc 3 nhóm tác nhân chính của hệ thống.
 
 ---
 
 ## 2. BIÊN BẢN PHỎNG VẤN 3 BÊN LIÊN QUAN ĐẠI DIỆN (STAKEHOLDER INTERVIEWS)
 
-### 2.1. Biên bản Phỏng vấn số 01 — Đại diện Tác nhân Người mua (Buyer)
-* **Thời gian & Địa điểm:** 19:30 ngày 22/09/2026 — Phỏng vấn trực tiếp tại TP. Thủ Đức, TP.HCM.
-* **Người được phỏng vấn:** Bạn Lê Thùy Trang (21 tuổi, sinh viên năm 3 ngành Kinh tế, ĐH Ngân hàng TP.HCM) — Thường xuyên mua quần áo vintage/secondhand qua mạng xã hội.
-* **Người phỏng vấn:** Bùi Hải Dương (Trưởng nhóm Re.wear).
+### 2.1. Tình huống đại diện số 01 (`PV01`) — Tác nhân Người mua (Buyer)
+* **Vai trò đại diện (đã ẩn danh):** Sinh viên, thường xuyên mua quần áo vintage/secondhand qua mạng xã hội và sàn thương mại điện tử.
+* **Phương pháp tổng hợp:** Tổng hợp phản hồi từ khảo sát Google Forms (N=38) và trao đổi thu thập yêu cầu đại diện theo vai trò (nhóm đã ẩn danh thông tin cá nhân).
 * **Nội dung trao đổi & Ghi nhận kỹ thuật:**
   * **Hỏi:** *Bạn thường gặp trở ngại kỹ thuật lớn nhất nào khi chốt đơn quần áo secondhand trên mạng xã hội hoặc các sàn hiện nay?*
   * **Trả lời:** *"Vấn đề lớn nhất là đồ đẹp thường chỉ có đúng 1 chiếc duy nhất. Rất nhiều lần mình bình luận 'chốt' và đang nhắn tin xin số tài khoản để chuyển tiền thì người bán báo lại là đã có bạn khác chuyển khoản trước rồi. Cảm giác rất ức chế vì không có hệ thống nào giữ món đồ đó cho mình trong lúc mình thao tác chuyển khoản."*
   * **Hỏi:** *Nếu có hệ thống giữ món đồ đó trong 10 phút kể từ lúc bấm 'Mua ngay' để bạn an tâm chuyển khoản, bạn thấy có giải quyết được không?*
-  * **Trả lời:** *"Rất tuyệt vời. 10 phút là quá đủ để mở app ngân hàng chuyển tiền hoặc quét mã QR MoMo mà không sợ bị người khác 'cướp' mất trên tay."*
+  * **Trả lời:** *"Rất tuyệt vời. 10 phút là quá đủ để mở app ngân hàng chuyển tiền hoặc quét mã QR mà không sợ bị người khác 'cướp' mất trên tay."*
   * **Hỏi:** *Về chất lượng hàng thực tế, bạn lo ngại điều gì nhất?*
   * **Trả lời:** *"Đồ secondhand hay có lỗi kín như ố nách áo, rách đường may nhỏ hoặc form áo bị giãn. Người bán hay dùng văn mẫu 'hàng 2hand miễn đổi trả' hoặc chặn tin nhắn sau khi đã nhận tiền. Nếu sàn có cơ chế giữ tiền của người bán vài ngày, cho phép người mua quay video unbox khi nhận hàng và chỉ giải ngân khi người mua xác nhận hài lòng thì mình mới dám mua những món giá trị cao."*
 * **Rút ra yêu cầu phần mềm:**
@@ -47,10 +46,9 @@ Nhằm tránh việc đặt ra các yêu cầu phần mềm dựa trên giả đ
 
 ---
 
-### 2.2. Biên bản Phỏng vấn số 02 — Đại diện Tác nhân Người bán cá nhân (Individual Seller)
-* **Thời gian & Địa điểm:** 14:00 ngày 24/09/2026 — Phỏng vấn trực tiếp tại Quận 1, TP.HCM.
-* **Người được phỏng vấn:** Bạn Trần Minh Quân (24 tuổi, chuyên viên thiết kế đồ họa) — Định kỳ mỗi tháng thanh lý 10–20 món quần áo cá nhân không còn sử dụng.
-* **Người phỏng vấn:** Bùi Thành Tâm (Thành viên Re.wear).
+### 2.2. Tình huống đại diện số 02 (`PV02`) — Tác nhân Người bán cá nhân (Individual Seller)
+* **Vai trò đại diện (đã ẩn danh):** Nhân viên văn phòng trẻ, định kỳ thanh lý 10–20 món quần áo cá nhân mỗi tháng.
+* **Phương pháp tổng hợp:** Tổng hợp phản hồi từ khảo sát Google Forms (N=38) và trao đổi thu thập yêu cầu đại diện theo vai trò (nhóm đã ẩn danh thông tin cá nhân).
 * **Nội dung trao đổi & Ghi nhận kỹ thuật:**
   * **Hỏi:** *Khâu nào trong việc thanh lý quần áo cá nhân làm bạn tốn nhiều thời gian nhất?*
   * **Trả lời:** *"Khâu đo đạc số đo (dài áo, rộng ngực, vai) và ngồi nghĩ câu từ mô tả tình trạng đồ. Mỗi món đồ là một kiểu dáng khác nhau, chụp ảnh xong ngồi gõ mô tả rất nản. Nếu có công cụ tự gợi ý mô tả chi tiết từ vài thông số cơ bản thì mình đăng bài nhanh hơn rất nhiều."*
@@ -62,10 +60,9 @@ Nhằm tránh việc đặt ra các yêu cầu phần mềm dựa trên giả đ
 
 ---
 
-### 2.3. Biên bản Phỏng vấn số 03 — Đại diện Tác nhân Chủ cửa hàng Secondhand (Shop Owner)
-* **Thời gian & Địa điểm:** 10:00 ngày 27/09/2026 — Phỏng vấn tại Cửa hàng ký gửi 2ndChic, Quận Bình Thạnh, TP.HCM.
-* **Người được phỏng vấn:** Chị Nguyễn Hoàng Yến (29 tuổi, chủ chuỗi thời trang ký gửi 2ndChic) — Quản lý kho hàng hơn 500 món đồ đơn chiếc và 3 nhân viên phụ việc.
-* **Người phỏng vấn:** Bùi Hải Dương (Trưởng nhóm Re.wear).
+### 2.3. Tình huống đại diện số 03 (`PV03`) — Tác nhân Chủ cửa hàng Secondhand (Shop Owner)
+* **Vai trò đại diện (đã ẩn danh):** Chủ cửa hàng ký gửi quần áo secondhand quy mô nhỏ, quản lý kho hàng đơn chiếc cùng vài nhân sự bán thời gian.
+* **Phương pháp tổng hợp:** Tổng hợp nhu cầu vận hành phổ biến của cửa hàng ký gửi nhỏ và đối chiếu từ khảo sát/phân tích nền tảng (nhóm đã ẩn danh thông tin cá nhân, không nêu tên cửa hàng cụ thể).
 * **Nội dung trao đổi & Ghi nhận kỹ thuật:**
   * **Hỏi:** *Cửa hàng của chị đang quản lý nhân viên và quyền truy cập hệ thống như thế nào?*
   * **Trả lời:** *"Đây là vấn đề nhức nhối nhất của chị. Chị có 3 bạn sinh viên làm part-time: 1 bạn chuyên ủi đồ chụp ảnh đăng bán, 2 bạn gói hàng và trực chat. Vì các nền tảng mạng xã hội không phân quyền chi tiết, chị buộc phải giao cả tài khoản cho nhân viên. Chị rất sợ nhân viên vô tình thấy doanh thu tổng, thông tin tài khoản ngân hàng hoặc lỡ tay bấm xóa các bài đăng quan trọng."*
@@ -103,13 +100,13 @@ Nhằm tránh việc đặt ra các yêu cầu phần mềm dựa trên giả đ
 
 #### Phát hiện 1: Xung đột mua đồng thời (Race Condition) là rủi ro hàng đầu của hàng đơn chiếc
 * **Số liệu:** **76.3%** (29/38 người) cho biết đã từng trải qua cảm giác thất vọng khi một món đồ secondhand mình đang thương lượng hoặc chuẩn bị thanh toán thì bị người khác mua mất.
-* **Ý nghĩa kỹ thuật:** Khi số lượng tồn kho của mỗi món đồ luôn cố định $= 1$, cơ chế kiểm tra giỏ hàng thông thường không đủ để ngăn chặn lỗi bán âm kho (Overselling). Hệ thống bắt buộc phải triển khai cơ chế **Atomic Hold với thời hạn sống (TTL = 10 phút)** bằng Redis/Cache ngay tại bước tạo phiên thanh toán.
+* **Ý nghĩa kỹ thuật:** Khi số lượng tồn kho của mỗi món đồ luôn cố định $= 1$, cơ chế kiểm tra giỏ hàng thông thường không đủ để ngăn chặn lỗi bán âm kho (Overselling). Hệ thống bắt buộc phải triển khai cơ chế **Atomic Hold với thời hạn sống (TTL = 10 phút)** bằng PostgreSQL transaction và khóa bi quan (`SELECT ... FOR UPDATE`) ngay tại bước tạo phiên thanh toán.
 
 #### Phát hiện 2: Niềm tin thanh toán phụ thuộc hoàn toàn vào cơ chế ký quỹ (Payment Escrow)
 * **Số liệu:**
   * **84.2%** người mua ngần ngại thanh toán online trước vì sợ sản phẩm nhận được bị lỗi kín, ố bẩn hoặc rách đường may không đúng như ảnh đăng.
   * **89.5%** (34/38 người) khẳng định sẽ sẵn sàng thanh toán trực tuyến qua ví/ngân hàng nếu nền tảng có **cơ chế giữ tiền 72 giờ (Escrow)** và chỉ giải ngân sau khi họ xác nhận đơn hàng không có tranh chấp.
-* **Ý nghĩa kỹ thuật:** Hệ thống không thể để tiền chảy trực tiếp từ người mua sang tài khoản người bán. Cần xây dựng **State Machine 9 trạng thái cho Đơn hàng**, trong đó trạng thái `DELIVERED` kích hoạt bộ đếm thời gian 72 giờ tại cơ sở dữ liệu sàn trước khi chuyển sang `SETTLED`.
+* **Ý nghĩa kỹ thuật:** Hệ thống không thể để tiền chảy trực tiếp từ người mua sang tài khoản người bán. Cần xây dựng **State Machine 8 trạng thái cho Đơn hàng**, trong đó trạng thái `DELIVERED` kích hoạt bộ đếm thời gian 72 giờ tại cơ sở dữ liệu sàn trước khi chuyển sang `SETTLED`.
 
 #### Phát hiện 3: Sai lệch cước phí và khó khăn trong đóng gói đa cửa hàng
 * **Số liệu:** **68.4%** người bán cá nhân gặp khó khăn trong việc ước lượng kích thước gói hàng và tính phí vận chuyển liên tỉnh; **62.5%** từng phải tự bù tiền ship do chênh lệch khối lượng quy đổi tại bưu cục.
@@ -225,7 +222,7 @@ Kết quả khảo sát thực tiễn 38 mẫu và phỏng vấn 3 bên liên qu
 | Kết quả khảo sát thực tiễn | Yêu cầu Kỹ thuật / Nghiệp vụ tương ứng | Phân hệ kỹ thuật trong `LIST_TASK.MD` |
 |---|---|---|
 | 76.3% người dùng gặp lỗi mua trùng hàng lẻ | Thuật toán khóa giữ tồn kho tạm thời (Atomic Hold 10 phút với TTL) | **FEAT-04** (Giỏ hàng & Giữ hàng) |
-| 89.5% người dùng yêu cầu cơ chế tạm giữ tiền an toàn | Ký quỹ Escrow 72 giờ, State Machine 9 trạng thái đơn hàng | **FEAT-08 & FEAT-09** (Đơn hàng, Escrow, Khiếu nại) |
+| 89.5% người dùng yêu cầu cơ chế tạm giữ tiền an toàn | Ký quỹ Escrow 72 giờ, State Machine 8 trạng thái đơn hàng | **FEAT-08 & FEAT-09** (Đơn hàng, Escrow, Khiếu nại) |
 | 68.4% người bán gặp rắc rối khi tính cước và giao hàng | Chuẩn hóa thông số gói hàng trang phục, kết nối API GHN Sandbox | **FEAT-05 & FEAT-07** (Đóng gói, Vận chuyển, COD) |
 | 63.2% người bán ngại viết mô tả sản phẩm đơn chiếc | Trợ lý Google Gemini AI tự động sinh mô tả từ bảng số đo form | **FEAT-03** (Sản phẩm & Gemini AI) |
 | Shop ký gửi cần phân quyền nhân viên nhưng bảo vệ ví tiền | Kiến trúc Shop RBAC 3 cấp (Owner duy nhất, Manager, Staff) | **FEAT-02** (Tài khoản & Shop RBAC) |
