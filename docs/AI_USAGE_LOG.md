@@ -2094,4 +2094,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Phát hiện lỗi khi kiểm thử trực tiếp trang đăng sản phẩm `/selling/new` và đối chiếu kiểm tra tĩnh trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Nest build); `git diff --check` pass 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
-- **Minh chứng:** PR #PENDING, branch `fix/product-ai-description-language`.
+- **Minh chứng:** PR #154, branch `fix/product-ai-description-language`.
