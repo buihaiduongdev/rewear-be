@@ -2082,3 +2082,16 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (oxlint, prettier, TypeScript, Nest build); payment unit tests pass 3/3 suites (11/11 tests); `k6` local 100/100 requests 0% lỗi (P95 `30.16 ms`); `jscpd` ghi nhận `2.21%` BE và `1.17%` FE.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện và sửa nguyên nhân bảng quốc hiệu bị cắt chữ do `indentStart: -182.2 pt` và căn lại độ rộng cột vừa lề A4.
 - **Minh chứng:** PR #152, branch `feat/health-ci-security-and-submission-fixes`.
+
+
+### 2026-12-29 — Điều chỉnh prompt AI gợi ý mô tả sản phẩm tự theo ngôn ngữ đầu vào
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Khắc phục lỗi chức năng gợi ý mô tả sản phẩm bằng AI luôn trả về tiếng Việt kể cả khi người bán nhập tiêu đề và ghi chú bằng tiếng Anh.
+- **Prompt chính:** Kiểm tra prompt tạo mô tả sản phẩm bằng AI ở backend và chỉnh lại để nội dung trả về tự động theo ngôn ngữ của tiêu đề và ghi chú người bán nhập (mặc định tiếng Việt nếu không rõ).
+- **Đầu ra AI được sử dụng:** Cập nhật hằng số `PRODUCT_DESCRIPTION_INSTRUCTIONS` trong `src/modules/product/constants/product.constant.ts`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Phát hiện lỗi khi kiểm thử trực tiếp trang đăng sản phẩm `/selling/new` và đối chiếu kiểm tra tĩnh trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Nest build); `git diff --check` pass 0 lỗi.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
+- **Minh chứng:** PR #154, branch `fix/product-ai-description-language`.

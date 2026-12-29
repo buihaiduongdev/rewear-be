@@ -78,7 +78,7 @@ describe('ProductService.suggestProductDescription', () => {
       systemInstruction: { parts: { text: string }[] };
     };
     expect(body.systemInstruction.parts[0].text).toContain(
-      'description in Vietnamese',
+      'same language as the seller notes and title',
     );
     expect(body.contents[0].parts[0].text).toContain(
       'Product name: Áo khoác denim cổ điển',
