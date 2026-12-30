@@ -2107,4 +2107,4 @@
 - **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử thực tế các luồng Admin, Seller, Buyer và `/demo/shipper` trên môi trường local, phát hiện lỗi lọc mảng in-memory khi reset seed và mã vận đơn hoàn thiếu tiền tố `RET-`, rà soát toàn bộ diff trước khi mở PR.
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Nest build); 64/64 bộ kiểm thử đơn vị (389/389 tests) đạt; `git diff --check` pass 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu `seedDemoDisputesAndFinance` lọc đơn `DELIVERED` từ mảng in-memory nên sót 3 case khiếu nại khi chạy reset seed, và dữ liệu seed có sản phẩm trùng tên/ảnh; đã sửa sang truy vấn trực tiếp từ DB và đồng bộ lại ảnh `product_media`.
-- **Minh chứng:** Branch `feat/admin-dispute-shop-and-seed-polish`.
+- **Minh chứng:** PR #159, branch `feat/admin-dispute-shop-and-seed-polish`.
