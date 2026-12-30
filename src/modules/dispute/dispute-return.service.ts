@@ -295,9 +295,17 @@ export class DisputeReturnService {
         data.instructions,
       );
     }
-    if (!data.parcel) throw new ConflictException('Return parcel is required');
     const booking = await this.prepareGhnBooking(manager, id, data.parcel);
     if (booking.existing) return booking.existing;
+    if (booking.simulatedWaybill !== undefined) {
+      return this.installLabel(
+        manager,
+        adminId,
+        id,
+        booking.simulatedWaybill,
+        data.instructions,
+      );
+    }
     const { accountId, retry } = booking;
     const known = retry
       ? await this.findKnownGhnReturn(manager, id, accountId)
@@ -392,7 +400,7 @@ export class DisputeReturnService {
   private async prepareGhnBooking(
     session: EntityManager,
     id: string,
-    parcel: ReturnParcelInput,
+    parcel?: ReturnParcelInput,
   ) {
     return session.transaction(async (manager) => {
       const row = await this.lockOrderAndReturn(manager, id);
@@ -406,6 +414,15 @@ export class DisputeReturnService {
       const forward = await manager.findOneByOrFail(Shipment, {
         orderId: row.orderId,
       });
+      if (forward.payload?.simulated === true) {
+        return {
+          simulatedWaybill: `RET-${row.id.replaceAll('-', '').slice(0, 8).toUpperCase()}`,
+        };
+      }
+      const resolvedParcel = parcel ?? forward.quotedParcel;
+      if (!resolvedParcel) {
+        throw new ConflictException('Original shipment parcel is missing');
+      }
       const accountId = row.ghnBookingShopId ?? forward.carrierShopId;
       if (
         typeof accountId !== 'number' ||
@@ -414,7 +431,11 @@ export class DisputeReturnService {
       ) {
         throw new ServiceUnavailableException('GHN_BOOKING_UNAVAILABLE');
       }
-      const payload = reverseReturnPayload(forward.payload, row.id, parcel);
+      const payload = reverseReturnPayload(
+        forward.payload,
+        row.id,
+        resolvedParcel,
+      );
       const retry = row.ghnBookingShopId !== null;
       if (!retry) {
         row.ghnBookingShopId = accountId;

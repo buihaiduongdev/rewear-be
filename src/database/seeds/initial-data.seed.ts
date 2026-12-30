@@ -50,7 +50,7 @@ import { DisputeReturn } from '@/modules/dispute/entities/dispute-return.entity'
 import { EVENT_TYPES } from '@/modules/event/constants/event-type.constant';
 import { OutboxService } from '@/modules/event/outbox.service';
 import { Media, ProductMedia } from '@/modules/media/entities';
-import { MediaRole } from '@/modules/media/enums';
+import { MediaRole, MediaType } from '@/modules/media/enums';
 import { ProductModeration } from '@/modules/moderation/entities';
 import {
   ORDER_EVENT_ACTION,
@@ -59,9 +59,21 @@ import {
   ORDER_STATUS,
 } from '@/modules/order/constants';
 import { Order, OrderEvent } from '@/modules/order/entities';
+import {
+  PAYMENT_ATTEMPT_STATE,
+  PAYMENT_PROVIDER,
+  PAYOS_STATUS,
+} from '@/modules/payment/constants/payment.constant';
+import { PaymentAttempt } from '@/modules/payment/entities/payment-attempt.entity';
 import { Product } from '@/modules/product/entities';
 import { ProductCondition, ProductStatus } from '@/modules/product/enums';
 import { ShopRating } from '@/modules/ratings/entities';
+import {
+  REPORT_REASON,
+  REPORT_STATUS,
+  REPORT_TARGET,
+} from '@/modules/reports/constants/report.constant';
+import { ViolationReport } from '@/modules/reports/entities';
 import { SHIPMENT_STATE } from '@/modules/shipment/constants/shipment.constant';
 import { PickupLocation } from '@/modules/shipment/entities/pickup-location.entity';
 import { Shipment } from '@/modules/shipment/entities/shipment.entity';
@@ -702,6 +714,10 @@ export async function runInitialDataSeed(manager: EntityManager) {
   }
 
   const cartItems: CartItem[] = [...adminCartItems, ...buyerCartItems];
+
+  await seedViolationReports(manager, { users, products });
+  await seedWalletOrderDebits(manager, { users, orders });
+  await spreadSeedOrderDates(manager, orders);
 
   return {
     users,
@@ -1472,6 +1488,8 @@ async function seedDemoDisputesAndFinance(
   ];
 
   const bankAccountRepo = manager.getRepository(ShopBankAccount);
+  const orderRepo = manager.getRepository(Order);
+  const paymentAttemptRepo = manager.getRepository(PaymentAttempt);
   const ledgerRepo = manager.getRepository(ShopLedgerEntry);
   const settlementRepo = manager.getRepository(ShopSettlement);
   const payoutRepo = manager.getRepository(ShopPayout);
@@ -1480,6 +1498,28 @@ async function seedDemoDisputesAndFinance(
   const disputeMessageRepo = manager.getRepository(DisputeMessage);
   const disputeDecisionRepo = manager.getRepository(DisputeDecision);
   const disputeReturnRepo = manager.getRepository(DisputeReturn);
+  const mediaRepo = manager.getRepository(Media);
+
+  const ensureDisputeMedia = async (
+    storageKey: string,
+    uploadedById: string,
+  ): Promise<string> => {
+    const existing = await mediaRepo.findOneBy({ storageKey });
+    if (existing) return existing.id;
+    const saved = await mediaRepo.save(
+      mediaRepo.create({
+        uploadedById,
+        storageKey,
+        visibility: 'private',
+        mediaType: MediaType.IMAGE,
+        mimeType: 'image/jpeg',
+        sizeBytes: 800_000,
+        isAttached: true,
+        retiredAt: null,
+      }),
+    );
+    return saved.id;
+  };
 
   for (const [shopIndex, shop] of shops.entries()) {
     const owner = users[shopIndex + 2] ?? admin;
@@ -1501,14 +1541,70 @@ async function seedDemoDisputesAndFinance(
       (o) => o.shopId === shop.id && o.status === ORDER_STATUS.COMPLETED,
     );
 
-    // Reserve 3 completed orders of Second Story (primary demo shop) for live dispute/return cases
+    // Reserve 3 completed orders of Second Story for live dispute/return cases,
+    // 2 delivered orders of The Vintage Edit for Under review (ready to rule) & Overdue,
+    // and 1 delivered order of Little Wardrobe for Under review waiting for seller reply.
+    // Query delivered orders from DB because review-seeded delivered orders are not in the in-memory `orders` array.
     const disputeOrders =
-      shopIndex === 0 ? shopCompletedOrders.slice(0, 3) : [];
+      shopIndex === 0
+        ? shopCompletedOrders.slice(0, 3)
+        : shopIndex === 1
+          ? await orderRepo.find({
+              where: { shopId: shop.id, status: ORDER_STATUS.DELIVERED },
+              order: { createdAt: 'DESC' },
+              take: 2,
+            })
+          : shopIndex === 2
+            ? await orderRepo.find({
+                where: { shopId: shop.id, status: ORDER_STATUS.DELIVERED },
+                order: { createdAt: 'DESC' },
+                take: 1,
+              })
+            : [];
     const settledOrders =
       shopIndex === 0 ? shopCompletedOrders.slice(3) : shopCompletedOrders;
 
     let totalSettled = 0;
-    for (const order of settledOrders) {
+    for (const [orderIdx, order] of settledOrders.entries()) {
+      const paymentAttempt = order.checkoutId
+        ? await paymentAttemptRepo.save(
+            paymentAttemptRepo.create({
+              provider: PAYMENT_PROVIDER.PAYOS,
+              checkoutId: order.checkoutId,
+              buyerId: order.buyerId,
+              requestId: randomUUID(),
+              providerOrderCode: String(900000000 + shopIndex * 100 + orderIdx),
+              amount: order.total,
+              orders: [
+                {
+                  checkoutOrderId: order.checkoutOrderId ?? order.id,
+                  shopId: order.shopId,
+                  shopName: order.shopName,
+                  subtotal: order.subtotal,
+                  shippingFee: order.shippingFee,
+                  coinDiscount: order.coinDiscount ?? 0,
+                  address: order.address,
+                  items: order.items,
+                },
+              ],
+              state: PAYMENT_ATTEMPT_STATE.PAID,
+              payUrl: null,
+              providerTransId: `PAYOS-SEED-${shopIndex}-${orderIdx}`,
+              providerStatus: PAYOS_STATUS.PAID,
+              capturedAmount: order.total,
+              nextQueryAt: order.createdAt ?? now,
+              paidAt: order.createdAt ?? now,
+            }),
+          )
+        : null;
+      if (paymentAttempt) {
+        order.paymentMethod = ORDER_PAYMENT_METHOD.PAYOS;
+        order.paymentId = paymentAttempt.id;
+        await orderRepo.update(order.id, {
+          paymentMethod: ORDER_PAYMENT_METHOD.PAYOS,
+          paymentId: paymentAttempt.id,
+        });
+      }
       const credit = await ledgerRepo.save(
         ledgerRepo.create({
           shopId: shop.id,
@@ -1581,7 +1677,9 @@ async function seedDemoDisputesAndFinance(
       if (!item) continue;
 
       const disputeOrderStatus =
-        caseIndex === 1 ? ORDER_STATUS.RETURNS : ORDER_STATUS.DISPUTE;
+        shopIndex === 0 && caseIndex === 1
+          ? ORDER_STATUS.RETURNS
+          : ORDER_STATUS.DISPUTE;
       await manager.getRepository(Order).update(disputeOrder.id, {
         status: disputeOrderStatus,
       });
@@ -1590,14 +1688,165 @@ async function seedDemoDisputesAndFinance(
       const disputeCase = await disputeCaseRepo.save(
         disputeCaseRepo.create({
           orderId: disputeOrder.id,
-          buyerId: buyer.id,
+          buyerId: disputeOrder.buyerId,
           shopId: shop.id,
           previousOrderStatus: ORDER_STATUS.DELIVERED,
           state: DISPUTE_CASE_STATE.OPEN,
         }),
       );
 
+      const publicBase = (process.env.STORAGE_PUBLIC_BASE_URL ?? '').replace(
+        /\/+$/,
+        '',
+      );
+      const setDistinctOrderProduct = async (
+        nextTitle: string,
+        storageKey: string,
+      ) => {
+        const nextCoverUrl = publicBase
+          ? `${publicBase}/${storageKey}`
+          : item.coverUrl;
+        const updatedItems = disputeOrder.items.map((entry, idx) =>
+          idx === 0
+            ? { ...entry, title: nextTitle, coverUrl: nextCoverUrl }
+            : entry,
+        );
+        await manager.getRepository(Order).update(disputeOrder.id, {
+          items: updatedItems,
+        });
+        await manager.getRepository(Product).update(item.productId, {
+          title: nextTitle,
+        });
+        const targetMedia = await mediaRepo.findOneBy({ storageKey });
+        if (targetMedia) {
+          await manager
+            .getRepository(ProductMedia)
+            .update(
+              { productId: item.productId, role: MediaRole.COVER },
+              { mediaId: targetMedia.id },
+            );
+        }
+        disputeOrder.items = updatedItems;
+      };
+
+      if (shopIndex === 1 && caseIndex === 0) {
+        const missingLacesMediaId = await ensureDisputeMedia(
+          'seed/disputes/missing-sneaker-laces.jpg',
+          disputeOrder.buyerId,
+        );
+        const issue = await disputeIssueRepo.save(
+          disputeIssueRepo.create({
+            caseId: disputeCase.id,
+            productId: item.productId,
+            kind: DISPUTE_KIND.MISSING_ITEM,
+            description:
+              'The original shoelaces shown in the listing photos were missing from the sneaker box.',
+            mediaIds: [missingLacesMediaId],
+            status: DISPUTE_ISSUE_STATE.ACTIVE,
+            sellerRespondBy: new Date(now.getTime() + dayMs),
+            reviewDueAt: new Date(now.getTime() + 3 * dayMs),
+            maxReviewDueAt: new Date(now.getTime() + 5 * dayMs),
+            extendedAt: null,
+            extensionReason: null,
+            reviewOverdue: false,
+          }),
+        );
+        await disputeMessageRepo.save([
+          disputeMessageRepo.create({
+            issueId: issue.id,
+            actorId: disputeOrder.buyerId,
+            party: DISPUTE_PARTY.BUYER,
+            text: 'Checked the entire box twice, both sneakers arrived with no shoelaces included.',
+            mediaIds: [],
+          }),
+          disputeMessageRepo.create({
+            issueId: issue.id,
+            actorId: owner.id,
+            party: DISPUTE_PARTY.SELLER,
+            text: 'We double-checked our packing desk and found the shoelaces left behind. Happy to support a refund.',
+            mediaIds: [],
+          }),
+        ]);
+        continue;
+      }
+
+      if (shopIndex === 1 && caseIndex === 1) {
+        await setDistinctOrderProduct(
+          'Pre-loved indigo selvedge denim jacket',
+          'seed/products/demo-10-front.jpg',
+        );
+        const jammedZipperMediaId = await ensureDisputeMedia(
+          'seed/disputes/jammed-zipper-hem.jpg',
+          disputeOrder.buyerId,
+        );
+        const issue = await disputeIssueRepo.save(
+          disputeIssueRepo.create({
+            caseId: disputeCase.id,
+            productId: item.productId,
+            kind: DISPUTE_KIND.NOT_AS_DESCRIBED,
+            description:
+              'Zipper jams halfway and hem stitching is coming loose, not disclosed in listing.',
+            mediaIds: [jammedZipperMediaId],
+            status: DISPUTE_ISSUE_STATE.ACTIVE,
+            sellerRespondBy: new Date(now.getTime() - 3 * dayMs),
+            reviewDueAt: new Date(now.getTime() - dayMs),
+            maxReviewDueAt: new Date(now.getTime() + dayMs),
+            extendedAt: null,
+            extensionReason: null,
+            reviewOverdue: true,
+          }),
+        );
+        await disputeMessageRepo.save(
+          disputeMessageRepo.create({
+            issueId: issue.id,
+            actorId: disputeOrder.buyerId,
+            party: DISPUTE_PARTY.BUYER,
+            text: 'Attached photos of the stuck zipper; waiting on seller response.',
+            mediaIds: [],
+          }),
+        );
+        continue;
+      }
+
+      if (shopIndex === 2 && caseIndex === 0) {
+        await setDistinctOrderProduct(
+          'Vintage camel cotton trench coat',
+          'seed/products/demo-07-front.jpg',
+        );
+        const wrongCardiganMediaId = await ensureDisputeMedia(
+          'seed/disputes/wrong-item-cardigan.jpg',
+          disputeOrder.buyerId,
+        );
+        await disputeIssueRepo.save(
+          disputeIssueRepo.create({
+            caseId: disputeCase.id,
+            productId: item.productId,
+            kind: DISPUTE_KIND.WRONG_ITEM,
+            description:
+              'Received a navy cardigan instead of the camel trench coat ordered.',
+            mediaIds: [wrongCardiganMediaId],
+            status: DISPUTE_ISSUE_STATE.ACTIVE,
+            sellerRespondBy: new Date(now.getTime() + dayMs),
+            reviewDueAt: new Date(now.getTime() + 3 * dayMs),
+            maxReviewDueAt: new Date(now.getTime() + 5 * dayMs),
+            extendedAt: null,
+            extensionReason: null,
+            reviewOverdue: false,
+          }),
+        );
+        continue;
+      }
+
       if (caseIndex === 0) {
+        await setDistinctOrderProduct(
+          'Vintage sage linen button-down shirt',
+          'seed/products/demo-01-front.jpg',
+        );
+
+        const cuffStainMediaId = await ensureDisputeMedia(
+          'seed/disputes/cuff-stain.jpg',
+          buyer.id,
+        );
         const issue = await disputeIssueRepo.save(
           disputeIssueRepo.create({
             caseId: disputeCase.id,
@@ -1605,7 +1854,7 @@ async function seedDemoDisputesAndFinance(
             kind: DISPUTE_KIND.NOT_AS_DESCRIBED,
             description:
               'Cuff has a faint stain that was not disclosed in the listing photos.',
-            mediaIds: [],
+            mediaIds: [cuffStainMediaId],
             status: DISPUTE_ISSUE_STATE.ACTIVE,
             sellerRespondBy: new Date(now.getTime() + dayMs),
             reviewDueAt: new Date(now.getTime() + 3 * dayMs),
@@ -1632,6 +1881,10 @@ async function seedDemoDisputesAndFinance(
           }),
         ]);
       } else if (caseIndex === 1) {
+        const wrongSizeMediaId = await ensureDisputeMedia(
+          'seed/disputes/wrong-size-tag.jpg',
+          buyer.id,
+        );
         const issue = await disputeIssueRepo.save(
           disputeIssueRepo.create({
             caseId: disputeCase.id,
@@ -1639,7 +1892,7 @@ async function seedDemoDisputesAndFinance(
             kind: DISPUTE_KIND.WRONG_ITEM,
             description:
               'Received size S instead of the size M listed on the product page.',
-            mediaIds: [],
+            mediaIds: [wrongSizeMediaId],
             status: DISPUTE_ISSUE_STATE.AWAITING_EXECUTION,
             sellerRespondBy: new Date(now.getTime() - dayMs),
             reviewDueAt: new Date(now.getTime() + 2 * dayMs),
@@ -1676,7 +1929,7 @@ async function seedDemoDisputesAndFinance(
             buyerId: buyer.id,
             shopId: shop.id,
             state: RETURN_STATE.AWAITING_HANDOVER,
-            labelCode: 'GHN-RET-DEMO-01',
+            labelCode: 'RET-DEMO-01',
             ghnBookingShopId: null,
             ghnCanceledWaybillCode: null,
             labelIssuedBy: admin.id,
@@ -1688,6 +1941,18 @@ async function seedDemoDisputesAndFinance(
           }),
         );
       } else if (caseIndex === 2) {
+        await setDistinctOrderProduct(
+          'Pre-loved oatmeal ribbed knit cardigan',
+          'seed/products/demo-02-front.jpg',
+        );
+        const tornParcelMediaId = await ensureDisputeMedia(
+          'seed/disputes/torn-outer-parcel.jpg',
+          buyer.id,
+        );
+        const shopPackingMediaId = await ensureDisputeMedia(
+          'seed/disputes/shop-packing-proof.jpg',
+          owner.id,
+        );
         const issue = await disputeIssueRepo.save(
           disputeIssueRepo.create({
             caseId: disputeCase.id,
@@ -1695,7 +1960,7 @@ async function seedDemoDisputesAndFinance(
             kind: DISPUTE_KIND.TRANSIT_DAMAGE,
             description:
               'Outer packaging had a tear on arrival; requesting review.',
-            mediaIds: [],
+            mediaIds: [tornParcelMediaId],
             status: DISPUTE_ISSUE_STATE.AWAITING_APPEAL,
             sellerRespondBy: new Date(now.getTime() - dayMs),
             reviewDueAt: new Date(now.getTime() + 2 * dayMs),
@@ -1703,6 +1968,15 @@ async function seedDemoDisputesAndFinance(
             extendedAt: null,
             extensionReason: null,
             reviewOverdue: false,
+          }),
+        );
+        await disputeMessageRepo.save(
+          disputeMessageRepo.create({
+            issueId: issue.id,
+            actorId: owner.id,
+            party: DISPUTE_PARTY.SELLER,
+            text: 'Attached our packing-desk photo taken right before courier pickup. The garment was double-wrapped in tissue and completely intact.',
+            mediaIds: [shopPackingMediaId],
           }),
         );
         await disputeDecisionRepo.save(
@@ -1726,5 +2000,158 @@ async function seedDemoDisputesAndFinance(
         );
       }
     }
+  }
+}
+
+async function seedViolationReports(
+  manager: EntityManager,
+  ctx: { users: User[]; products: Product[] },
+) {
+  const reportRepo = manager.getRepository(ViolationReport);
+  if ((await reportRepo.count()) > 0) return;
+
+  const buyer = ctx.users.find((u) => u.email === 'buyer@demo.dev');
+  const buyer2 = ctx.users.find((u) => u.email === 'buyer-2@demo.dev') ?? buyer;
+  const activeProducts = ctx.products.filter(
+    (p) => p.status === ProductStatus.ACTIVE,
+  );
+  if (!buyer || !buyer2 || activeProducts.length < 2) return;
+
+  const firstProduct = activeProducts[0];
+  const secondProduct = activeProducts[1];
+  const thirdProduct = activeProducts[2] ?? firstProduct;
+
+  const rows: Partial<ViolationReport>[] = [
+    {
+      reporterId: buyer.id,
+      targetType: REPORT_TARGET.PRODUCT,
+      targetId: firstProduct.id,
+      target: {
+        type: REPORT_TARGET.PRODUCT,
+        id: firstProduct.id,
+        shopId: firstProduct.shopId,
+        label: firstProduct.title ?? 'Untitled listing',
+        contextOrderId: null,
+      },
+      reason: REPORT_REASON.MISLEADING_CONTENT,
+      description:
+        'Listing photos appear heavily filtered and do not clearly show the fabric condition described.',
+      mediaIds: [],
+      status: REPORT_STATUS.OPEN,
+    },
+    {
+      reporterId: buyer2.id,
+      targetType: REPORT_TARGET.PRODUCT,
+      targetId: secondProduct.id,
+      target: {
+        type: REPORT_TARGET.PRODUCT,
+        id: secondProduct.id,
+        shopId: secondProduct.shopId,
+        label: secondProduct.title ?? 'Untitled listing',
+        contextOrderId: null,
+      },
+      reason: REPORT_REASON.COUNTERFEIT,
+      description:
+        'Brand tag stitching looks inconsistent with authentic releases from this label.',
+      mediaIds: [],
+      status: REPORT_STATUS.OPEN,
+    },
+    {
+      reporterId: buyer.id,
+      targetType: REPORT_TARGET.PRODUCT,
+      targetId: thirdProduct.id,
+      target: {
+        type: REPORT_TARGET.PRODUCT,
+        id: thirdProduct.id,
+        shopId: thirdProduct.shopId,
+        label: thirdProduct.title ?? 'Untitled listing',
+        contextOrderId: null,
+      },
+      reason: REPORT_REASON.OTHER,
+      description:
+        'Duplicate listing suspected; buyer asked admin to verify whether the item is already sold.',
+      mediaIds: [],
+      status: REPORT_STATUS.OPEN,
+    },
+  ];
+
+  await reportRepo.save(rows.map((row) => reportRepo.create(row)));
+}
+
+async function seedWalletOrderDebits(
+  manager: EntityManager,
+  ctx: { users: User[]; orders: Order[] },
+) {
+  const buyer = ctx.users.find((u) => u.email === 'buyer@demo.dev');
+  if (!buyer) return;
+  const walletAccountRepo = manager.getRepository(WalletAccount);
+  const walletTxRepo = manager.getRepository(WalletTransaction);
+  const orderRepo = manager.getRepository(Order);
+  const account = await walletAccountRepo.findOneBy({ userId: buyer.id });
+  if (!account || account.balance <= 0) return;
+
+  const candidates = ctx.orders
+    .filter(
+      (o) =>
+        o.buyerId === buyer.id &&
+        o.paymentMethod === ORDER_PAYMENT_METHOD.COD &&
+        !o.walletDebitId &&
+        (o.status === ORDER_STATUS.PREPARING ||
+          o.status === ORDER_STATUS.SHIPPING),
+    )
+    .slice(0, 2);
+
+  let remaining = account.balance;
+  for (const order of candidates) {
+    if (remaining < order.total) break;
+    const debit = await walletTxRepo.save(
+      walletTxRepo.create({
+        type: 'DEBIT',
+        userId: buyer.id,
+        orderId: order.id,
+        checkoutId: order.checkoutId,
+        amount: order.total,
+        coinAmount: 0,
+        reason: null,
+        orders: [
+          {
+            checkoutOrderId: order.checkoutOrderId ?? order.id,
+            shopId: order.shopId,
+            shopName: order.shopName,
+            subtotal: order.subtotal,
+            shippingFee: order.shippingFee,
+            coinDiscount: order.coinDiscount ?? 0,
+            address: order.address,
+            items: order.items,
+          },
+        ],
+      }),
+    );
+    order.paymentMethod = ORDER_PAYMENT_METHOD.WALLET;
+    order.walletDebitId = debit.id;
+    await orderRepo.update(order.id, {
+      paymentMethod: ORDER_PAYMENT_METHOD.WALLET,
+      walletDebitId: debit.id,
+    });
+    remaining -= order.total;
+  }
+  if (remaining !== account.balance) {
+    await walletAccountRepo.update(account.id, { balance: remaining });
+  }
+}
+
+async function spreadSeedOrderDates(manager: EntityManager, orders: Order[]) {
+  if (orders.length <= 1) return;
+  const orderRepo = manager.getRepository(Order);
+  const now = Date.now();
+  const hourMs = 60 * 60 * 1000;
+  const dayMs = 24 * hourMs;
+  for (let i = 0; i < orders.length; i++) {
+    const daysAgo = Math.floor((i * 27) / Math.max(orders.length - 1, 1));
+    const createdAt = new Date(now - daysAgo * dayMs - (i % 8) * hourMs);
+    await orderRepo.update(orders[i].id, {
+      createdAt,
+      updatedAt: createdAt,
+    });
   }
 }

@@ -269,6 +269,88 @@ export class ShopService {
     return { ...this.toView(row), ownerVerified, followerCount, location };
   }
 
+  async adminFindOne(id: string) {
+    const row = await this.shopRepository.findOneOrFail({
+      where: { id },
+      relations: { logoMedia: true, pickupLocation: true },
+    });
+    const manager = this.shopRepository.manager;
+    const [ownerMember, kyc, statsRows] = await Promise.all([
+      manager.findOne(ShopMember, {
+        where: { shopId: id, memberRole: ShopMemberRole.OWNER },
+        relations: { user: true },
+      }),
+      manager.findOne(ShopKyc, {
+        where: { shopId: id },
+      }),
+      manager.query<
+        {
+          memberCount: number;
+          productCount: number;
+          orderCount: number;
+          disputeCount: number;
+          followerCount: number;
+          reviewCount: number;
+          ratingAverage: string | null;
+        }[]
+      >(
+        `SELECT
+           (SELECT COUNT(*)::int FROM shop_members WHERE "shopId" = $1) AS "memberCount",
+           (SELECT COUNT(*)::int FROM products WHERE "shopId" = $1) AS "productCount",
+           (SELECT COUNT(*)::int FROM orders WHERE "shopId" = $1) AS "orderCount",
+           (SELECT COUNT(*)::int FROM dispute_cases WHERE "shopId" = $1) AS "disputeCount",
+           (SELECT COUNT(*)::int FROM shop_follows WHERE "shopId" = $1) AS "followerCount",
+           (SELECT COUNT(*)::int FROM shop_ratings WHERE "shopId" = $1 AND invalidated = false) AS "reviewCount",
+           (SELECT ROUND(AVG(stars)::numeric, 2)::text FROM shop_ratings WHERE "shopId" = $1 AND invalidated = false) AS "ratingAverage"`,
+        [id],
+      ),
+    ]);
+    const stats = statsRows[0];
+    return {
+      ...this.toView(row),
+      owner: ownerMember?.user
+        ? {
+            id: ownerMember.user.id,
+            fullName: ownerMember.user.fullName,
+            email: ownerMember.user.email,
+          }
+        : null,
+      kyc: kyc
+        ? {
+            id: kyc.id,
+            documentNumber: kyc.documentNumber,
+            submittedAt: kyc.submittedAt,
+            reviewedAt: kyc.reviewedAt,
+            reason: kyc.reason,
+          }
+        : null,
+      pickupLocation: row.pickupLocation
+        ? {
+            contactName: row.pickupLocation.contactName,
+            phone: row.pickupLocation.phone,
+            addressLine1: row.pickupLocation.addressLine1,
+            wardName: row.pickupLocation.wardName,
+            districtName: row.pickupLocation.districtName,
+            provinceName: row.pickupLocation.provinceName,
+            ghnSyncStatus: row.pickupLocation.ghnSyncStatus,
+            ghnShopId: row.pickupLocation.ghnShopId,
+          }
+        : null,
+      stats: {
+        memberCount: stats?.memberCount ?? 0,
+        productCount: stats?.productCount ?? 0,
+        orderCount: stats?.orderCount ?? 0,
+        disputeCount: stats?.disputeCount ?? 0,
+        followerCount: stats?.followerCount ?? 0,
+        reviewCount: stats?.reviewCount ?? 0,
+        ratingAverage:
+          stats?.ratingAverage !== null && stats?.ratingAverage !== undefined
+            ? Number(stats.ratingAverage)
+            : null,
+      },
+    };
+  }
+
   async findMyMembership(userId: string) {
     const member = await this.shopMemberRepository.findOneOrFail({
       where: { userId },

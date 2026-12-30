@@ -357,22 +357,52 @@ export class DisputeService {
       }),
       manager.find(Order, {
         where: { id: In([...new Set(rows.map(({ orderId }) => orderId))]) },
-        select: { id: true, orderCode: true, items: true },
+        select: {
+          id: true,
+          orderCode: true,
+          shopName: true,
+          paymentMethod: true,
+          items: true,
+        },
       }),
     ]);
+    const issueIds = issues.map((issue) => issue.id);
+    const sellerMessages = issueIds.length
+      ? await manager.find(DisputeMessage, {
+          where: {
+            issueId: In(issueIds),
+            party: DISPUTE_PARTY.SELLER,
+          },
+          select: { issueId: true },
+        })
+      : [];
+    const sellerRepliedIds = new Set(
+      sellerMessages.map((message) => message.issueId),
+    );
     const ordersById = new Map(orders.map((order) => [order.id, order]));
-    return rows.map((row) => ({
-      ...row,
-      orderCode: ordersById.get(row.orderId)?.orderCode,
-      issues: issues
-        .filter((issue) => issue.caseId === row.id)
-        .map((issue) => ({
-          ...issue,
-          productTitle: ordersById
-            .get(row.orderId)
-            ?.items.find((item) => item.productId === issue.productId)?.title,
-        })),
-    }));
+    return rows.map((row) => {
+      const order = ordersById.get(row.orderId);
+      return {
+        ...row,
+        orderCode: order?.orderCode,
+        shopName: order?.shopName,
+        paymentMethod: order?.paymentMethod,
+        issues: issues
+          .filter((issue) => issue.caseId === row.id)
+          .map((issue) => {
+            const orderItem = order?.items.find(
+              (item) => item.productId === issue.productId,
+            );
+            return {
+              ...issue,
+              sellerReplied: sellerRepliedIds.has(issue.id),
+              productTitle: orderItem?.title,
+              productCoverUrl: orderItem?.coverUrl ?? null,
+              itemPrice: orderItem?.price,
+            };
+          }),
+      };
+    });
   }
 
   private async detail(
@@ -410,7 +440,12 @@ export class DisputeService {
       }),
       manager.findOne(Order, {
         where: { id: row.orderId },
-        select: { orderCode: true, items: true },
+        select: {
+          orderCode: true,
+          shopName: true,
+          paymentMethod: true,
+          items: true,
+        },
       }),
     ]);
     const decisionIds = decisions.map((decision) => decision.id);
@@ -449,12 +484,19 @@ export class DisputeService {
     return {
       ...row,
       orderCode: order?.orderCode,
-      issues: issues.map((issue) => ({
-        ...issue,
-        productTitle: order?.items.find(
+      shopName: order?.shopName,
+      paymentMethod: order?.paymentMethod,
+      issues: issues.map((issue) => {
+        const orderItem = order?.items.find(
           (item) => item.productId === issue.productId,
-        )?.title,
-      })),
+        );
+        return {
+          ...issue,
+          productTitle: orderItem?.title,
+          productCoverUrl: orderItem?.coverUrl ?? null,
+          itemPrice: orderItem?.price,
+        };
+      }),
       messages,
       evidence,
       decisions,

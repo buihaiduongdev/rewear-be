@@ -97,15 +97,11 @@ const returnParcelSchema = z.strictObject({
   heightCm: z.number().int().min(1).max(200),
 });
 
-export const returnLabelInputSchema = z
-  .strictObject({
-    waybillCode: trimmedTextSchema.min(1).max(128).optional(),
-    instructions: trimmedTextSchema.min(1).max(1000).optional(),
-    parcel: returnParcelSchema.optional(),
-  })
-  .refine((data) => Boolean(data.waybillCode || data.parcel), {
-    message: 'Provide either waybillCode or parcel dimensions for GHN booking',
-  });
+export const returnLabelInputSchema = z.strictObject({
+  waybillCode: trimmedTextSchema.min(1).max(128).optional(),
+  instructions: trimmedTextSchema.min(1).max(1000).optional(),
+  parcel: returnParcelSchema.optional(),
+});
 
 export const returnCarrierStatusSchema = z.strictObject({
   status: z.enum(['IN_TRANSIT', 'DELIVERED']),
@@ -125,6 +121,8 @@ export const disputeIssueViewSchema = z.object({
   caseId: z.uuid(),
   productId: z.uuid(),
   productTitle: z.string().optional(),
+  productCoverUrl: z.string().nullable().optional(),
+  itemPrice: vndAmountSchema.optional(),
   kind: disputeKindSchema,
   description: z.string(),
   mediaIds: z.array(z.uuid()),
@@ -135,6 +133,7 @@ export const disputeIssueViewSchema = z.object({
   extendedAt: dateTimeSchema.nullable(),
   extensionReason: z.string().nullable(),
   reviewOverdue: z.boolean(),
+  sellerReplied: z.boolean().optional(),
   createdAt: dateTimeSchema,
 });
 
@@ -196,6 +195,8 @@ const disputeCaseViewSchema = z.object({
   id: z.uuid(),
   orderId: z.uuid(),
   orderCode: z.string().optional(),
+  shopName: z.string().optional(),
+  paymentMethod: z.string().optional(),
   buyerId: z.uuid(),
   shopId: z.uuid(),
   state: disputeCaseStateSchema,
