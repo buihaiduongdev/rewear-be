@@ -132,3 +132,43 @@ export const shopFollowPageSchema = paginatedSchema(
     }),
   }),
 );
+
+export const adminShopDetailSchema = shopSchema.extend({
+  owner: z
+    .object({
+      id: z.uuid(),
+      fullName: z.string(),
+      email: z.email(),
+    })
+    .nullable(),
+  kyc: z
+    .object({
+      id: z.uuid(),
+      documentNumber: z.string(),
+      submittedAt: dateTimeSchema.nullable(),
+      reviewedAt: dateTimeSchema.nullable(),
+      reason: z.string().nullable(),
+    })
+    .nullable(),
+  pickupLocation: z
+    .object({
+      contactName: z.string(),
+      phone: z.string(),
+      addressLine1: z.string(),
+      wardName: z.string().nullable(),
+      districtName: z.string().nullable(),
+      provinceName: z.string().nullable(),
+      ghnSyncStatus: z.string(),
+      ghnShopId: z.number().int().nullable(),
+    })
+    .nullable(),
+  stats: z.object({
+    memberCount: z.number().int().nonnegative(),
+    productCount: z.number().int().nonnegative(),
+    orderCount: z.number().int().nonnegative(),
+    disputeCount: z.number().int().nonnegative(),
+    followerCount: z.number().int().nonnegative(),
+    reviewCount: z.number().int().nonnegative(),
+    ratingAverage: z.number().nullable(),
+  }),
+});

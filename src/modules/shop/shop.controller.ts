@@ -41,6 +41,7 @@ import {
 } from './schemas';
 import {
   acceptedShopMemberSchema,
+  adminShopDetailSchema,
   type CreateShopInput,
   createShopSchema,
   inviteSchema,
@@ -121,6 +122,15 @@ export class ShopController {
   @Serialize(shopListSchema)
   adminFindAll(@Paginate() query: PaginateQuery) {
     return this.shopService.findAll(query, true);
+  }
+
+  @Get('shops/admin/:shopId')
+  @ApiBearerAuth()
+  @AuthenticatedAccess()
+  @Roles(UserRole.ADMIN)
+  @Serialize(adminShopDetailSchema)
+  adminFindOne(@Param('shopId', { schema: uuidSchema }) shopId: string) {
+    return this.shopService.adminFindOne(shopId);
   }
 
   @Patch('shops/admin/:shopId/status')

@@ -2095,3 +2095,16 @@
 - **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Nest build); `git diff --check` pass 0 lỗi.
 - **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Không phát hiện.
 - **Minh chứng:** PR #154, branch `fix/product-ai-description-language`.
+
+
+### 2026-12-30 — Hoàn thiện API chi tiết cửa hàng cho Admin, luồng trả hàng khiếu nại và dữ liệu seed đầy đủ vòng đời
+
+- **Người thực hiện:** Bùi Hải Dương
+- **Công cụ:** Antigravity
+- **Mục đích và phạm vi:** Bổ sung API xem chi tiết cửa hàng dành cho quản trị viên, mở rộng dữ liệu trả về ở danh sách/chi tiết khiếu nại, tự động dùng lại thông số gói hàng và hỗ trợ tạo mã hoàn hàng mô phỏng cho đơn seed, đồng thời hoàn thiện dữ liệu seed đủ các phương thức thanh toán, mốc thời gian và bằng chứng khiếu nại.
+- **Prompt chính:** Thêm endpoint xem chi tiết shop kèm thông tin chủ shop, KYC, địa chỉ lấy hàng và số liệu thống kê cho trang quản trị; trả thêm thông tin đơn hàng, ảnh đại diện sản phẩm và trạng thái phản hồi người bán trong API khiếu nại; cho phép cấp vận đơn hoàn hàng tự động lấy lại kích thước gói hàng từ vận đơn gốc và hỗ trợ sinh mã `RET-...` cho đơn mô phỏng; hoàn thiện dữ liệu seed với đủ đơn PayOS/Wallet/COD, trải ngày trong 28 ngày gần nhất, báo cáo vi phạm và 6 case khiếu nại kèm ảnh bằng chứng khớp đúng sản phẩm.
+- **Đầu ra AI được sử dụng:** Cập nhật `src/modules/shop/` (`shop.schema.ts`, `shop.service.ts`, `shop.controller.ts`), `src/modules/dispute/` (`dispute.schema.ts`, `dispute.service.ts`, `dispute-return.service.ts`) và `src/database/seeds/initial-data.seed.ts`.
+- **Phần tự làm hoặc đã chỉnh sửa:** Trực tiếp kiểm thử thực tế các luồng Admin, Seller, Buyer và `/demo/shipper` trên môi trường local, phát hiện lỗi lọc mảng in-memory khi reset seed và mã vận đơn hoàn thiếu tiền tố `RET-`, rà soát toàn bộ diff trước khi mở PR.
+- **Cách kiểm chứng:** `pnpm check` đạt 0 lỗi (Oxlint, Prettier, TypeScript, Nest build); 64/64 bộ kiểm thử đơn vị (389/389 tests) đạt; `git diff --check` pass 0 lỗi.
+- **Lỗi hoặc đề xuất sai của AI đã phát hiện:** Phát hiện ban đầu `seedDemoDisputesAndFinance` lọc đơn `DELIVERED` từ mảng in-memory nên sót 3 case khiếu nại khi chạy reset seed, và dữ liệu seed có sản phẩm trùng tên/ảnh; đã sửa sang truy vấn trực tiếp từ DB và đồng bộ lại ảnh `product_media`.
+- **Minh chứng:** PR #159, branch `feat/admin-dispute-shop-and-seed-polish`.
